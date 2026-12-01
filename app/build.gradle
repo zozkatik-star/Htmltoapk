@@ -6,7 +6,16 @@ android {
         applicationId project.findProperty('appId') ?: 'com.zoz.app'
         minSdk 21
         targetSdk 34
-        versionCode 1
+        versionCode((project.findProperty('ver') ?: '1') as int)
         versionName '1.0'
     }
+    signingConfigs {
+        k {
+            storeFile file('../keystore.jks')
+            storePassword 'android'
+            keyAlias 'key'
+            keyPassword 'android'
+        }
+    }
+    buildTypes { debug { signingConfig signingConfigs.k } }
 }
