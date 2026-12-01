@@ -1,10 +1,14 @@
 name: build
-run-name: build ${{ inputs.id }}
+run-name: build ${{ inputs.id }} ${{ inputs.n }}
 on:
   workflow_dispatch:
     inputs:
       id:
         required: true
+        type: string
+      n:
+        required: false
+        default: '0'
         type: string
 permissions:
   contents: write
@@ -20,6 +24,17 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: 8.7
+      - name: Key
+        run: |
+          if [ ! -f keystore.jks ]; then
+            keytool -genkeypair -keystore keystore.jks -storepass android -keypass android -alias key -keyalg RSA -keysize 2048 -validity 36500 -dname "CN=App"
+            git config user.name bot
+            git config user.email bot@users.noreply.github.com
+            git add keystore.jks
+            git commit -m key
+            git pull --rebase origin "$GITHUB_REF_NAME"
+            git push origin "HEAD:$GITHUB_REF_NAME"
+          fi
       - name: Inject
         env:
           ID: ${{ inputs.id }}
@@ -31,11 +46,15 @@ jobs:
       - name: Build
         env:
           ID: ${{ inputs.id }}
-        run: gradle assembleDebug -PappId=com.zoz.a$ID --no-daemon
+        run: gradle assembleDebug -PappId=com.zoz.a$ID -Pver=${{ github.run_number }} --no-daemon
       - name: Release
         env:
           GH_TOKEN: ${{ github.token }}
           ID: ${{ inputs.id }}
         run: |
           cp app/build/outputs/apk/debug/app-debug.apk app-$ID.apk
-          gh release create "b$ID" "app-$ID.apk" --title "b$ID" --notes "apk" --target "$GITHUB_SHA"
+          if gh release view "b$ID" >/dev/null 2>&1; then
+            gh release upload "b$ID" "app-$ID.apk" --clobber
+          else
+            gh release create "b$ID" "app-$ID.apk" --title "b$ID" --notes "apk" --target "$GITHUB_SHA"
+          fi
