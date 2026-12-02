@@ -9,6 +9,8 @@ import android.webkit.WebResourceRequest;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
+import com.onesignal.Continue;
+import com.onesignal.OneSignal;
 
 public class MainActivity extends Activity {
     WebView w;
@@ -36,6 +38,7 @@ public class MainActivity extends Activity {
             }
         });
         w.loadUrl("file:///android_asset/index.html");
+        OneSignal.getNotifications().requestPermission(false, Continue.none());
     }
 
     @Override
