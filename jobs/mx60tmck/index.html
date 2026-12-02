@@ -4,29 +4,29 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>لعبة الثعبان الكلاسيكية</title>
+    <title>لعبة الثعبان القرمزي</title>
     <!-- استدعاء خط عربي عصري -->
     <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;900&display=swap" rel="stylesheet">
-    <!-- مكتبة Tailwind CSS للتنسيق السريع والمرن -->
+    <!-- مكتبة Tailwind CSS للتنسيق المرن -->
     <script src="https://cdn.tailwindcss.com"></script>
     <style>
-        /* تخصيص الخطوط والألوان والأنيميشن */
+        /* تخصيص الخطوط والألوان والأنيميشن - ثيم أحمر بالكامل */
         body {
             font-family: 'Cairo', sans-serif;
-            background: radial-gradient(circle at top, #1e293b, #0f172a);
-            color: #f8fafc;
+            background: radial-gradient(circle at top, #450a0a, #180303);
+            color: #fef2f2;
             touch-action: none; /* منع التمرير أثناء اللعب باللمس */
             overflow-x: hidden;
             user-select: none;
         }
 
-        /* حاوية الكانفاس بتأثير توهج عصري */
+        /* حاوية الكانفاس بتأثير توهج أحمر قرمزي */
         .game-board-wrapper {
             position: relative;
-            box-shadow: 0 0 30px rgba(16, 185, 129, 0.2), inset 0 0 20px rgba(0, 0, 0, 0.5);
-            border: 3px solid #334155;
+            box-shadow: 0 0 35px rgba(220, 38, 38, 0.35), inset 0 0 25px rgba(0, 0, 0, 0.7);
+            border: 3px solid #991b1b;
             border-radius: 16px;
-            background-color: #0b1120;
+            background-color: #120202;
             overflow: hidden;
         }
 
@@ -36,148 +36,280 @@
             height: 100%;
         }
 
-        /* تصميم أزرار التحكم باللمس للهواتف */
+        /* تصميم أزرار التحكم باللمس للهواتف باللون الأحمر */
         .d-pad-btn {
-            background: linear-gradient(145deg, #1e293b, #0f172a);
-            border: 2px solid #334155;
-            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.4);
+            background: linear-gradient(145deg, #450a0a, #270404);
+            border: 2px solid #991b1b;
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.6);
             transition: all 0.1s ease;
             -webkit-tap-highlight-color: transparent;
         }
 
         .d-pad-btn:active {
             transform: scale(0.92);
-            background: #10b981;
-            border-color: #34d399;
-            color: #0f172a;
+            background: #dc2626;
+            border-color: #f87171;
+            color: #fff;
         }
 
-        /* زر التشغيل الرئيسي */
+        /* زر التشغيل الرئيسي باللون الأحمر المتدرج */
         .primary-btn {
-            background: linear-gradient(135deg, #10b981 0%, #059669 100%);
-            box-shadow: 0 4px 15px rgba(16, 185, 129, 0.4);
+            background: linear-gradient(135deg, #ef4444 0%, #b91c1c 100%);
+            box-shadow: 0 4px 18px rgba(239, 68, 68, 0.45);
             transition: transform 0.2s, box-shadow 0.2s;
+            border: 1px solid #fca5a5;
         }
 
         .primary-btn:hover {
             transform: translateY(-2px);
-            box-shadow: 0 6px 20px rgba(16, 185, 129, 0.6);
+            box-shadow: 0 6px 24px rgba(239, 68, 68, 0.65);
         }
 
         .primary-btn:active {
             transform: translateY(1px);
         }
 
-        /* تأثير نبض خفيف للشارة */
+        /* زر ثانوي باللون العنابي الداكن */
+        .secondary-btn {
+            background: linear-gradient(135deg, #450a0a 0%, #2a0404 100%);
+            border: 1px solid #991b1b;
+            transition: all 0.2s;
+        }
+
+        .secondary-btn:hover {
+            background: #7f1d1d;
+            border-color: #f87171;
+        }
+
+        /* شريط التمرير المخصص لقائمة النتائج */
+        .custom-scrollbar::-webkit-scrollbar {
+            width: 6px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-track {
+            background: #270404;
+            border-radius: 8px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-thumb {
+            background: #991b1b;
+            border-radius: 8px;
+        }
+
+        /* تأثير نبض خفيف */
         @keyframes pulse-glow {
-            0%, 100% { opacity: 1; }
-            50% { opacity: 0.7; }
+            0%, 100% { opacity: 1; transform: scale(1); }
+            50% { opacity: 0.75; transform: scale(1.03); }
         }
         .animate-pulse-slow {
             animation: pulse-glow 2s infinite;
         }
     </style>
 </head>
-<body class="min-h-screen flex flex-col items-center justify-between p-3 sm:p-6">
+<body class="min-h-screen flex flex-col items-center justify-between p-2.5 sm:p-5">
 
-    <!-- الرأس: عنوان اللعبة ولوحة النقاط -->
-    <header class="w-full max-w-md flex flex-col items-center gap-3 mt-1">
-        <div class="flex items-center justify-between w-full bg-slate-800/80 backdrop-blur-md p-3 sm:p-4 rounded-2xl border border-slate-700 shadow-lg">
+    <!-- الرأس: عنوان اللعبة، أزرار الصوت وقائمة النتائج، ولوحة النقاط -->
+    <header class="w-full max-w-md flex flex-col items-center gap-2 mt-1">
+        <div class="flex items-center justify-between w-full bg-red-950/85 backdrop-blur-md p-2.5 sm:p-3.5 rounded-2xl border border-red-800/80 shadow-lg">
             <div class="flex items-center gap-2">
-                <span class="text-2xl sm:text-3xl">🐍</span>
+                <div class="w-10 h-10 rounded-xl bg-red-900/70 border border-red-600/50 flex items-center justify-center text-2xl shadow-inner">
+                    🐍
+                </div>
                 <div>
-                    <h1 class="text-lg sm:text-xl font-black text-emerald-400 tracking-wide">الثعبان الذكي</h1>
-                    <p class="text-xs text-slate-400">التقط الكرات لتكبر!</p>
+                    <h1 class="text-base sm:text-lg font-black text-red-400 tracking-wide">الثعبان القرمزي</h1>
+                    <div class="flex items-center gap-1.5 mt-0.5">
+                        <!-- زر كتم/تفعيل الصوت -->
+                        <button id="muteBtn" title="تبديل الصوت" class="text-xs bg-red-900/80 hover:bg-red-800 text-red-200 px-2 py-0.5 rounded-lg border border-red-700/70 flex items-center gap-1 cursor-pointer transition">
+                            <span id="muteIcon">🔊</span>
+                            <span id="muteText" class="hidden sm:inline">الصوت</span>
+                        </button>
+                        <!-- زر قائمة النتائج -->
+                        <button id="leaderboardOpenBtn" title="قائمة النتائج" class="text-xs bg-red-900/80 hover:bg-red-800 text-red-200 px-2 py-0.5 rounded-lg border border-red-700/70 flex items-center gap-1 cursor-pointer transition">
+                            <span>🏆</span>
+                            <span>النتائج</span>
+                        </button>
+                    </div>
                 </div>
             </div>
 
             <!-- عداد النقاط وأعلى نتيجة -->
-            <div class="flex gap-3 sm:gap-4 text-center">
-                <div class="bg-slate-900/90 px-3 py-1.5 rounded-xl border border-slate-700/80">
-                    <span class="block text-[11px] text-slate-400 font-semibold">النقاط</span>
-                    <span id="scoreDisplay" class="text-lg sm:text-xl font-black text-white">0</span>
+            <div class="flex gap-2 sm:gap-3 text-center">
+                <div class="bg-black/50 px-2.5 sm:px-3 py-1 rounded-xl border border-red-800/80">
+                    <span class="block text-[10px] sm:text-[11px] text-red-300 font-semibold">النقاط</span>
+                    <span id="scoreDisplay" class="text-base sm:text-xl font-black text-white">0</span>
                 </div>
-                <div class="bg-slate-900/90 px-3 py-1.5 rounded-xl border border-amber-500/30">
-                    <span class="block text-[11px] text-amber-400 font-semibold">أعلى نتيجة 🏆</span>
-                    <span id="highScoreDisplay" class="text-lg sm:text-xl font-black text-amber-400">0</span>
+                <div class="bg-black/50 px-2.5 sm:px-3 py-1 rounded-xl border border-red-500/50">
+                    <span class="block text-[10px] sm:text-[11px] text-red-400 font-semibold">الأعلى 🏆</span>
+                    <span id="highScoreDisplay" class="text-base sm:text-xl font-black text-red-400">0</span>
                 </div>
+            </div>
+        </div>
+
+        <!-- شريط حالة المؤثرات النشطة (تظهر عند التقاط عنصر خاص أو وجود عنصر على اللوحة) -->
+        <div class="w-full flex flex-col gap-1.5 min-h-[28px]">
+            <!-- شريط العد التنازلي للعنصر الخاص الموجود على اللوحة -->
+            <div id="itemTimerContainer" class="hidden w-full bg-red-950/90 border border-red-800 rounded-xl px-3 py-1 flex items-center justify-between gap-2 shadow">
+                <div class="flex items-center gap-1.5 text-xs font-bold text-red-200 whitespace-nowrap">
+                    <span id="activeSpawnIcon">✂️</span>
+                    <span id="activeSpawnName">عنصر خاص!</span>
+                </div>
+                <div class="w-full bg-black/60 h-2 rounded-full overflow-hidden border border-red-900">
+                    <div id="itemTimerBar" class="bg-gradient-to-l from-red-400 to-red-600 h-full transition-all duration-100" style="width: 100%"></div>
+                </div>
+            </div>
+
+            <!-- شارة التأثير النشط حالياً على الثعبان (سرعة أو تبطيء) -->
+            <div id="activeBuffBanner" class="hidden w-full bg-red-900/90 border border-red-500 rounded-xl px-3 py-1 flex items-center justify-between text-xs font-bold text-white shadow-md">
+                <span id="activeBuffText">⚡ سرعة مضاعفة (2x نقاط)</span>
+                <span id="activeBuffTime" class="bg-black/50 px-2 py-0.5 rounded-md text-red-300 font-mono">6.0s</span>
             </div>
         </div>
     </header>
 
     <!-- منطقة اللعب الرئيسية -->
-    <main class="w-full max-w-md my-auto flex flex-col items-center justify-center py-2">
+    <main class="w-full max-w-md my-auto flex flex-col items-center justify-center py-1">
         <!-- حاوية مربعة متجاوبة للكانفاس -->
-        <div id="canvasContainer" class="game-board-wrapper w-full aspect-square max-w-[420px]">
+        <div id="canvasContainer" class="game-board-wrapper w-full aspect-square max-w-[400px]">
             <canvas id="gameCanvas"></canvas>
 
             <!-- شاشة البداية (Overlay) -->
-            <div id="startScreen" class="absolute inset-0 bg-slate-900/90 backdrop-blur-sm flex flex-col items-center justify-center p-6 text-center z-10">
-                <div class="w-20 h-20 bg-emerald-500/20 rounded-full flex items-center justify-center mb-4 border-2 border-emerald-500/50 animate-pulse-slow">
-                    <span class="text-5xl">🐍</span>
+            <div id="startScreen" class="absolute inset-0 bg-[#180303]/95 backdrop-blur-sm flex flex-col items-center justify-center p-4 sm:p-5 text-center z-10">
+                <div class="w-16 h-16 bg-red-600/20 rounded-full flex items-center justify-center mb-2 border-2 border-red-500/60 animate-pulse-slow">
+                    <span class="text-4xl">🐍</span>
                 </div>
-                <h2 class="text-2xl sm:text-3xl font-black text-white mb-2">مستعد للتحدي؟</h2>
-                <p class="text-slate-300 text-sm sm:text-base mb-6 leading-relaxed">
-                    تحكم بالثعبان لالتقاط الكرات الحمراء. كل كرة تأكلها تزيد من طولك وسرعتك. احذر الاصطدام بالجدران أو بنفسك!
+                <h2 class="text-xl sm:text-2xl font-black text-red-400 mb-1">الثعبان القرمزي</h2>
+                <p class="text-red-200/90 text-xs sm:text-sm mb-3 leading-relaxed">
+                    التقط الكرات القرمزية لتكبر! تظهر أدوات مساعدة كل <b>5 كرات</b> أو كل <b>10 ثوانٍ</b>:
                 </p>
-                <button id="startBtn" class="primary-btn text-slate-950 font-black text-lg px-8 py-3.5 rounded-2xl w-full max-w-[240px] cursor-pointer">
-                    ابدأ اللعب الآن 🚀
-                </button>
+
+                <!-- دليل الأدوات الخاصة -->
+                <div class="grid grid-cols-2 gap-1.5 w-full text-right text-[11px] sm:text-xs bg-black/50 p-2.5 rounded-xl border border-red-900/80 mb-4">
+                    <div class="flex items-center gap-1.5 bg-red-950/60 p-1.5 rounded-lg border border-red-800/50">
+                        <span class="text-base">✂️</span>
+                        <div>
+                            <div class="font-bold text-red-300">الملقاط / المقص</div>
+                            <div class="text-red-400/80 text-[10px]">يقص الذيل 3 وحدات</div>
+                        </div>
+                    </div>
+                    <div class="flex items-center gap-1.5 bg-red-950/60 p-1.5 rounded-lg border border-red-800/50">
+                        <span class="text-base">⚡</span>
+                        <div>
+                            <div class="font-bold text-red-300">سرعة فائقة</div>
+                            <div class="text-red-400/80 text-[10px]">سرعة + نقاط مضاعفة</div>
+                        </div>
+                    </div>
+                    <div class="flex items-center gap-1.5 bg-red-950/60 p-1.5 rounded-lg border border-red-800/50">
+                        <span class="text-base">⏳</span>
+                        <div>
+                            <div class="font-bold text-red-300">تبطيء الوقت</div>
+                            <div class="text-red-400/80 text-[10px]">يهدئ السرعة للتحكم</div>
+                        </div>
+                    </div>
+                    <div class="flex items-center gap-1.5 bg-red-950/60 p-1.5 rounded-lg border border-red-800/50">
+                        <span class="text-base">💎</span>
+                        <div>
+                            <div class="font-bold text-red-300">جوهرة قرمزية</div>
+                            <div class="text-red-400/80 text-[10px]">+50 نقطة فورية</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="flex flex-col sm:flex-row gap-2 w-full max-w-[280px]">
+                    <button id="startBtn" class="primary-btn text-white font-black text-base px-6 py-3 rounded-2xl flex-1 cursor-pointer">
+                        ابدأ اللعب 🚀
+                    </button>
+                    <button id="startLeaderboardBtn" class="secondary-btn text-red-200 font-bold text-sm px-4 py-3 rounded-2xl cursor-pointer">
+                        النتائج 🏆
+                    </button>
+                </div>
             </div>
 
             <!-- شاشة نهاية اللعبة (Game Over Overlay) -->
-            <div id="gameOverScreen" class="hidden absolute inset-0 bg-slate-950/90 backdrop-blur-md flex flex-col items-center justify-center p-6 text-center z-20">
-                <div class="w-16 h-16 bg-rose-500/20 rounded-full flex items-center justify-center mb-3 border-2 border-rose-500/50">
-                    <span class="text-4xl">💥</span>
+            <div id="gameOverScreen" class="hidden absolute inset-0 bg-[#140202]/95 backdrop-blur-md flex flex-col items-center justify-center p-5 text-center z-20">
+                <div class="w-14 h-14 bg-red-600/20 rounded-full flex items-center justify-center mb-2 border-2 border-red-500">
+                    <span class="text-3xl">💀</span>
                 </div>
-                <h2 class="text-2xl sm:text-3xl font-black text-rose-500 mb-1">انتهت اللعبة!</h2>
-                <p id="newRecordBadge" class="hidden text-xs font-bold bg-amber-500/20 text-amber-300 border border-amber-500/40 px-3 py-1 rounded-full mb-3">
-                    🎉 رقم قياسي جديد!
+                <h2 class="text-2xl font-black text-red-500 mb-1">انتهت اللعبة!</h2>
+                <p id="newRecordBadge" class="hidden text-xs font-bold bg-red-600/30 text-red-200 border border-red-400 px-3 py-0.5 rounded-full mb-2 animate-pulse">
+                    🔥 رقم قياسي جديد!
                 </p>
-                <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 w-full max-w-[240px] mb-6">
-                    <div class="flex justify-between items-center mb-2">
-                        <span class="text-slate-400 text-sm">نتيجتك:</span>
+                <div class="bg-black/60 border border-red-800/80 rounded-2xl p-3.5 w-full max-w-[250px] mb-4">
+                    <div class="flex justify-between items-center mb-1.5">
+                        <span class="text-red-300 text-sm">نتيجتك الحالية:</span>
                         <span id="finalScore" class="text-xl font-black text-white">0</span>
                     </div>
-                    <div class="flex justify-between items-center">
-                        <span class="text-slate-400 text-sm">أعلى نتيجة:</span>
-                        <span id="finalHighScore" class="text-lg font-bold text-amber-400">0</span>
+                    <div class="flex justify-between items-center mb-1.5">
+                        <span class="text-red-300 text-sm">الكرات الملتقطة:</span>
+                        <span id="finalOrbs" class="text-base font-bold text-red-300">0</span>
+                    </div>
+                    <div class="flex justify-between items-center pt-1.5 border-t border-red-900/60">
+                        <span class="text-red-300 text-sm">أعلى نتيجة:</span>
+                        <span id="finalHighScore" class="text-lg font-black text-red-400">0</span>
                     </div>
                 </div>
-                <button id="restartBtn" class="primary-btn text-slate-950 font-black text-lg px-8 py-3.5 rounded-2xl w-full max-w-[240px] cursor-pointer">
-                    العب مرة أخرى 🔄
-                </button>
+                <div class="flex flex-col gap-2 w-full max-w-[250px]">
+                    <button id="restartBtn" class="primary-btn text-white font-black text-base px-6 py-3 rounded-2xl w-full cursor-pointer">
+                        العب مرة أخرى 🔄
+                    </button>
+                    <button id="gameOverLeaderboardBtn" class="secondary-btn text-red-200 font-bold text-sm px-6 py-2.5 rounded-2xl w-full cursor-pointer">
+                        عرض قائمة النتائج 🏆
+                    </button>
+                </div>
+            </div>
+
+            <!-- نافذة قائمة النتائج (Leaderboard Modal) -->
+            <div id="leaderboardModal" class="hidden absolute inset-0 bg-[#140202]/95 backdrop-blur-md flex flex-col items-center justify-between p-4 sm:p-5 text-center z-30">
+                <div class="w-full flex items-center justify-between border-b border-red-800/80 pb-2.5">
+                    <div class="flex items-center gap-2">
+                        <span class="text-xl">🏆</span>
+                        <h3 class="text-lg font-black text-red-400">قائمة أفضل النتائج</h3>
+                    </div>
+                    <button id="closeLeaderboardBtn" class="w-8 h-8 rounded-xl bg-red-900/80 hover:bg-red-700 text-white font-bold flex items-center justify-center cursor-pointer">
+                        ✕
+                    </button>
+                </div>
+
+                <!-- قائمة أفضل 10 نتائج -->
+                <div id="leaderboardList" class="w-full flex-1 my-3 overflow-y-auto custom-scrollbar flex flex-col gap-2 pr-1">
+                    <!-- يتم تعبئتها برمجياً -->
+                </div>
+
+                <div class="w-full flex gap-2 pt-2 border-t border-red-800/80">
+                    <button id="closeLeaderboardBottomBtn" class="primary-btn text-white font-bold text-sm py-2.5 px-4 rounded-xl flex-1 cursor-pointer">
+                        إغلاق والعودة
+                    </button>
+                    <button id="clearScoresBtn" class="secondary-btn text-red-300 hover:text-white font-bold text-xs py-2.5 px-3 rounded-xl cursor-pointer">
+                        مسح السجل 🗑️
+                    </button>
+                </div>
             </div>
         </div>
     </main>
 
-    <!-- أزرار التحكم باللمس (تظهر بشكل بارز ومريح للهواتف والأجهزة اللوحية) -->
-    <footer class="w-full max-w-md flex flex-col items-center pb-2">
-        <!-- أزرار الاتجاهات -->
+    <!-- أزرار التحكم باللمس للهواتف والأجهزة اللوحية -->
+    <footer class="w-full max-w-md flex flex-col items-center pb-1">
         <div class="grid grid-cols-3 gap-2 w-48 sm:w-52 select-none" dir="ltr">
             <div></div>
-            <button id="btnUp" aria-label="أعلى" class="d-pad-btn h-14 rounded-2xl flex items-center justify-center text-2xl text-emerald-400">
+            <button id="btnUp" aria-label="أعلى" class="d-pad-btn h-13 sm:h-14 rounded-2xl flex items-center justify-center text-2xl text-red-400">
                 ▲
             </button>
             <div></div>
-            <button id="btnLeft" aria-label="يسار" class="d-pad-btn h-14 rounded-2xl flex items-center justify-center text-2xl text-emerald-400">
+            <button id="btnLeft" aria-label="يسار" class="d-pad-btn h-13 sm:h-14 rounded-2xl flex items-center justify-center text-2xl text-red-400">
                 ◀
             </button>
-            <button id="btnDown" aria-label="أسفل" class="d-pad-btn h-14 rounded-2xl flex items-center justify-center text-2xl text-emerald-400">
+            <button id="btnDown" aria-label="أسفل" class="d-pad-btn h-13 sm:h-14 rounded-2xl flex items-center justify-center text-2xl text-red-400">
                 ▼
             </button>
-            <button id="btnRight" aria-label="يمين" class="d-pad-btn h-14 rounded-2xl flex items-center justify-center text-2xl text-emerald-400">
+            <button id="btnRight" aria-label="يمين" class="d-pad-btn h-13 sm:h-14 rounded-2xl flex items-center justify-center text-2xl text-red-400">
                 ▶
             </button>
         </div>
-        <p class="text-xs text-slate-500 mt-3 text-center">
-            استخدم أسهم لوحة المفاتيح أو اسحب على الشاشة أو اضغط الأزرار للتحكم
+        <p class="text-[11px] text-red-400/70 mt-2 text-center">
+            استخدم الأسهم أو WASD أو السحب بالإصبع أو الأزرار للتحكم
         </p>
     </footer>
 
     <script>
         /**
-         * إعدادات ومتغيرات لعبة الثعبان الكلاسيكية
+         * إعدادات ومتغيرات لعبة الثعبان القرمزي المحدثة
          */
         const canvas = document.getElementById('gameCanvas');
         const ctx = canvas.getContext('2d');
@@ -188,120 +320,350 @@
         const highScoreDisplay = document.getElementById('highScoreDisplay');
         const startScreen = document.getElementById('startScreen');
         const gameOverScreen = document.getElementById('gameOverScreen');
+        const leaderboardModal = document.getElementById('leaderboardModal');
+        const leaderboardList = document.getElementById('leaderboardList');
+
         const finalScore = document.getElementById('finalScore');
+        const finalOrbs = document.getElementById('finalOrbs');
         const finalHighScore = document.getElementById('finalHighScore');
         const newRecordBadge = document.getElementById('newRecordBadge');
+
+        // شريط المؤثرات الخاصة
+        const itemTimerContainer = document.getElementById('itemTimerContainer');
+        const activeSpawnIcon = document.getElementById('activeSpawnIcon');
+        const activeSpawnName = document.getElementById('activeSpawnName');
+        const itemTimerBar = document.getElementById('itemTimerBar');
+        const activeBuffBanner = document.getElementById('activeBuffBanner');
+        const activeBuffText = document.getElementById('activeBuffText');
+        const activeBuffTime = document.getElementById('activeBuffTime');
+
+        // أزرار التحكم والنوافذ
         const startBtn = document.getElementById('startBtn');
         const restartBtn = document.getElementById('restartBtn');
+        const muteBtn = document.getElementById('muteBtn');
+        const muteIcon = document.getElementById('muteIcon');
+        const muteText = document.getElementById('muteText');
 
         // إعدادات الشبكة (20x20 خلية)
         const TILE_COUNT = 20;
         let tileSize = 20;
 
-        // حالة اللعبة
+        // حالة اللعبة الأساسية
         let snake = [];
         let food = { x: 10, y: 10 };
-        let dx = 0; // الاتجاه الأفقي
-        let dy = 0; // الاتجاه الرأسي
-        let nextDx = 0; // لمنع الانعكاس السريع في نفس الإطار
+        let dx = 0;
+        let dy = 0;
+        let nextDx = 0;
         let nextDy = 0;
         let score = 0;
+        let orbsEaten = 0;
         let highScore = 0;
+        let leaderboard = [];
+
         let gameLoopId = null;
-        let gameSpeed = 135; // السرعة بالمللي ثانية
+        let baseSpeed = 135; // السرعة الأساسية بالمللي ثانية
         let isGameRunning = false;
-        let foodPulse = 0; // تأثير نبض الكرة
+        let isPausedForModal = false;
+        let foodPulse = 0;
 
-        // نظام صوتي بسيط مدمج (Web Audio API) بدون ملفات خارجية
+        // نظام العناصر الخاصة (Power-ups)
+        let specialItem = null; // { x, y, type, icon, name, spawnTime, duration }
+        let lastSpecialSpawnTime = 0;
+        let orbsSinceLastSpecial = 0;
+        const SPECIAL_SPAWN_INTERVAL = 10000; // كل 10 ثوانٍ
+        const SPECIAL_SPAWN_ORBS = 5;         // أو كل 5 كرات
+        const SPECIAL_LIFETIME = 8000;        // يبقى العنصر على اللوحة 8 ثوانٍ قبل أن يختفي
+
+        // التأثير النشط حالياً على الثعبان (سرعة أو تبطيء)
+        let activeBuff = null; // { type: 'speed' | 'slow', endTime: number }
+
+        // أنواع العناصر الخاصة
+        const SPECIAL_TYPES = [
+            { type: 'scissors', icon: '✂️', name: 'الملقاط (تقصير الذيل)' },
+            { type: 'speed',    icon: '⚡', name: 'سرعة فائقة (2x نقاط)' },
+            { type: 'slow',     icon: '⏳', name: 'تبطيء الوقت' },
+            { type: 'gem',      icon: '💎', name: 'جوهرة قرمزية (+50)' }
+        ];
+
+        // --- نظام المؤثرات الصوتية المدمج (Web Audio API) ---
         let audioCtx = null;
+        let isMuted = false;
 
-        function playSound(type) {
-            try {
-                if (!audioCtx) {
-                    audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-                }
-                if (audioCtx.state === 'suspended') {
-                    audioCtx.resume();
-                }
-
-                const osc = audioCtx.createOscillator();
-                const gainNode = audioCtx.createGain();
-                osc.connect(gainNode);
-                gainNode.connect(audioCtx.destination);
-
-                const now = audioCtx.currentTime;
-
-                if (type === 'eat') {
-                    // صوت التقاط الكرة (نغمة صاعدة مبهجة)
-                    osc.type = 'sine';
-                    osc.frequency.setValueAtTime(520, now);
-                    osc.frequency.exponentialRampToValueAtTime(880, now + 0.12);
-                    gainNode.gain.setValueAtTime(0.2, now);
-                    gainNode.gain.exponentialRampToValueAtTime(0.01, now + 0.12);
-                    osc.start(now);
-                    osc.stop(now + 0.12);
-                } else if (type === 'gameover') {
-                    // صوت الخسارة (نغمة هابطة)
-                    osc.type = 'sawtooth';
-                    osc.frequency.setValueAtTime(300, now);
-                    osc.frequency.exponentialRampToValueAtTime(90, now + 0.35);
-                    gainNode.gain.setValueAtTime(0.2, now);
-                    gainNode.gain.exponentialRampToValueAtTime(0.01, now + 0.35);
-                    osc.start(now);
-                    osc.stop(now + 0.35);
-                }
-            } catch (e) {
-                // تجاهل أخطاء الصوت في حال عدم دعم المتصفح
+        function initAudio() {
+            if (!audioCtx) {
+                audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            }
+            if (audioCtx.state === 'suspended') {
+                audioCtx.resume();
             }
         }
 
+        function playSound(type) {
+            if (isMuted) return;
+            try {
+                initAudio();
+                const now = audioCtx.currentTime;
+
+                if (type === 'eat') {
+                    // صوت التهام الكرة الحمراء
+                    const osc = audioCtx.createOscillator();
+                    const gain = audioCtx.createGain();
+                    osc.connect(gain);
+                    gain.connect(audioCtx.destination);
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(480, now);
+                    osc.frequency.exponentialRampToValueAtTime(860, now + 0.11);
+                    gain.gain.setValueAtTime(0.22, now);
+                    gain.gain.exponentialRampToValueAtTime(0.01, now + 0.11);
+                    osc.start(now);
+                    osc.stop(now + 0.11);
+
+                } else if (type === 'spawn') {
+                    // صوت ظهور أداة خاصة (رنين مزدوج خفيف)
+                    [660, 880].forEach((freq, idx) => {
+                        const osc = audioCtx.createOscillator();
+                        const gain = audioCtx.createGain();
+                        osc.connect(gain);
+                        gain.connect(audioCtx.destination);
+                        osc.type = 'triangle';
+                        osc.frequency.setValueAtTime(freq, now + idx * 0.08);
+                        gain.gain.setValueAtTime(0.15, now + idx * 0.08);
+                        gain.gain.exponentialRampToValueAtTime(0.01, now + idx * 0.08 + 0.12);
+                        osc.start(now + idx * 0.08);
+                        osc.stop(now + idx * 0.08 + 0.12);
+                    });
+
+                } else if (type === 'scissors') {
+                    // صوت قص الذيل بالملقاط/المقص (صوت حاد سريع مزدوج)
+                    [900, 600].forEach((freq, idx) => {
+                        const osc = audioCtx.createOscillator();
+                        const gain = audioCtx.createGain();
+                        osc.connect(gain);
+                        gain.connect(audioCtx.destination);
+                        osc.type = 'square';
+                        osc.frequency.setValueAtTime(freq, now + idx * 0.07);
+                        gain.gain.setValueAtTime(0.14, now + idx * 0.07);
+                        gain.gain.exponentialRampToValueAtTime(0.01, now + idx * 0.07 + 0.09);
+                        osc.start(now + idx * 0.07);
+                        osc.stop(now + idx * 0.07 + 0.09);
+                    });
+
+                } else if (type === 'speed') {
+                    // صوت السرعة الفائقة (موجة صاعدة سريعة)
+                    const osc = audioCtx.createOscillator();
+                    const gain = audioCtx.createGain();
+                    osc.connect(gain);
+                    gain.connect(audioCtx.destination);
+                    osc.type = 'sawtooth';
+                    osc.frequency.setValueAtTime(300, now);
+                    osc.frequency.exponentialRampToValueAtTime(1200, now + 0.25);
+                    gain.gain.setValueAtTime(0.18, now);
+                    gain.gain.exponentialRampToValueAtTime(0.01, now + 0.25);
+                    osc.start(now);
+                    osc.stop(now + 0.25);
+
+                } else if (type === 'slow') {
+                    // صوت تبطيء الوقت (موجة هابطة ناعمة)
+                    const osc = audioCtx.createOscillator();
+                    const gain = audioCtx.createGain();
+                    osc.connect(gain);
+                    gain.connect(audioCtx.destination);
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(750, now);
+                    osc.frequency.exponentialRampToValueAtTime(280, now + 0.3);
+                    gain.gain.setValueAtTime(0.22, now);
+                    gain.gain.exponentialRampToValueAtTime(0.01, now + 0.3);
+                    osc.start(now);
+                    osc.stop(now + 0.3);
+
+                } else if (type === 'gem') {
+                    // صوت الجوهرة (+50 نقطة) - نغمة ثلاثية مبهجة
+                    [523.25, 659.25, 783.99, 1046.50].forEach((freq, idx) => {
+                        const osc = audioCtx.createOscillator();
+                        const gain = audioCtx.createGain();
+                        osc.connect(gain);
+                        gain.connect(audioCtx.destination);
+                        osc.type = 'triangle';
+                        osc.frequency.setValueAtTime(freq, now + idx * 0.06);
+                        gain.gain.setValueAtTime(0.2, now + idx * 0.06);
+                        gain.gain.exponentialRampToValueAtTime(0.01, now + idx * 0.06 + 0.15);
+                        osc.start(now + idx * 0.06);
+                        osc.stop(now + idx * 0.06 + 0.15);
+                    });
+
+                } else if (type === 'gameover') {
+                    // صوت نهاية اللعبة
+                    const osc = audioCtx.createOscillator();
+                    const gain = audioCtx.createGain();
+                    osc.connect(gain);
+                    gain.connect(audioCtx.destination);
+                    osc.type = 'sawtooth';
+                    osc.frequency.setValueAtTime(320, now);
+                    osc.frequency.exponentialRampToValueAtTime(75, now + 0.45);
+                    gain.gain.setValueAtTime(0.25, now);
+                    gain.gain.exponentialRampToValueAtTime(0.01, now + 0.45);
+                    osc.start(now);
+                    osc.stop(now + 0.45);
+                }
+            } catch (e) {
+                // تجاهل في حال حظر الصوت
+            }
+        }
+
+        // تبديل كتم الصوت
+        muteBtn.addEventListener('click', () => {
+            isMuted = !isMuted;
+            muteIcon.textContent = isMuted ? '🔇' : '🔊';
+            muteText.textContent = isMuted ? 'صامت' : 'الصوت';
+            if (!isMuted) playSound('eat');
+        });
+
         /**
-         * ضبط حجم الكانفاس ليتناسب مع حاويته بدقة عالية
+         * ضبط حجم الكانفاس ليتناسب مع حاويته بدقة
          */
         function resizeCanvas() {
             const rect = container.getBoundingClientRect();
-            // جعل الأبعاد مضاعفات عدد الخلايا لضمان رسم حاد ونظيف
             const size = Math.floor(rect.width / TILE_COUNT) * TILE_COUNT;
             canvas.width = size;
             canvas.height = size;
             tileSize = size / TILE_COUNT;
 
-            if (!isGameRunning) {
+            if (!isGameRunning || isPausedForModal) {
                 drawGame();
             }
         }
 
         /**
-         * تحميل أعلى نتيجة محفوظة من التخزين المحلي
+         * إدارة قائمة النتائج (Leaderboard) في التخزين المحلي
          */
-        function loadHighScore() {
+        const STORAGE_KEY = 'crimson_snake_leaderboard_v1';
+
+        function loadLeaderboard() {
             try {
-                const saved = localStorage.getItem('arabic_snake_high_score');
-                if (saved) {
-                    highScore = parseInt(saved, 10) || 0;
-                    highScoreDisplay.textContent = highScore;
-                }
+                const raw = localStorage.getItem(STORAGE_KEY);
+                leaderboard = raw ? JSON.parse(raw) : [];
+                if (!Array.isArray(leaderboard)) leaderboard = [];
             } catch (e) {
-                console.warn('تعذر الوصول للتخزين المحلي');
+                leaderboard = [];
+            }
+            highScore = leaderboard.length > 0 ? leaderboard[0].score : 0;
+            highScoreDisplay.textContent = highScore;
+        }
+
+        function recordScoreToLeaderboard(finalPts, orbsCount) {
+            if (finalPts <= 0) return false;
+
+            const prevHigh = highScore;
+            const now = new Date();
+            const dateStr = now.toLocaleDateString('ar-EG', {
+                month: 'short',
+                day: 'numeric',
+                hour: '2-digit',
+                minute: '2-digit'
+            });
+
+            leaderboard.push({
+                score: finalPts,
+                orbs: orbsCount,
+                date: dateStr
+            });
+
+            // ترتيب تنازلي حسب النقاط والاحتفاظ بأفضل 10 نتائج فقط
+            leaderboard.sort((a, b) => b.score - a.score);
+            leaderboard = leaderboard.slice(0, 10);
+
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(leaderboard));
+            } catch (e) {
+                console.warn('تعذر حفظ قائمة النتائج');
+            }
+
+            highScore = leaderboard[0].score;
+            highScoreDisplay.textContent = highScore;
+
+            return finalPts > prevHigh;
+        }
+
+        function renderLeaderboardUI() {
+            leaderboardList.innerHTML = '';
+
+            if (leaderboard.length === 0) {
+                leaderboardList.innerHTML = `
+                    <div class="flex flex-col items-center justify-center h-full text-red-400/70 py-8">
+                        <span class="text-4xl mb-2">🐍</span>
+                        <p class="text-sm font-bold">لا توجد نتائج مسجلة بعد!</p>
+                        <p class="text-xs mt-1">ابدأ اللعب وسجل أول رقم قياسي</p>
+                    </div>
+                `;
+                return;
+            }
+
+            leaderboard.forEach((entry, index) => {
+                const rankIcons = ['🥇', '🥈', '🥉'];
+                const rankBadge = index < 3 ? rankIcons[index] : `#${index + 1}`;
+                const isTop = index === 0;
+
+                const row = document.createElement('div');
+                row.className = `flex items-center justify-between px-3 py-2 rounded-xl border ${
+                    isTop
+                        ? 'bg-red-900/60 border-red-500 shadow-md'
+                        : 'bg-black/50 border-red-900/60'
+                }`;
+
+                row.innerHTML = `
+                    <div class="flex items-center gap-2.5">
+                        <span class="w-7 text-center font-black ${isTop ? 'text-lg' : 'text-sm text-red-400'}">${rankBadge}</span>
+                        <div class="text-right">
+                            <div class="text-sm font-black text-white">${entry.score} <span class="text-[11px] font-normal text-red-300">نقطة</span></div>
+                            <div class="text-[10px] text-red-400/80">${entry.date} • ${entry.orbs || 0} كرة</div>
+                        </div>
+                    </div>
+                    ${isTop ? '<span class="text-[10px] font-bold bg-red-600 text-white px-2 py-0.5 rounded-full">البطل</span>' : ''}
+                `;
+                leaderboardList.appendChild(row);
+            });
+        }
+
+        // فتح وإغلاق قائمة النتائج
+        function openLeaderboard() {
+            renderLeaderboardUI();
+            if (isGameRunning) {
+                isPausedForModal = true;
+                clearTimeout(gameLoopId);
+            }
+            leaderboardModal.classList.remove('hidden');
+        }
+
+        function closeLeaderboard() {
+            leaderboardModal.classList.add('hidden');
+            if (isGameRunning && isPausedForModal) {
+                isPausedForModal = false;
+                runGameLoop();
             }
         }
 
-        /**
-         * حفظ أعلى نتيجة جديدة
-         */
-        function saveHighScore(newScore) {
+        document.getElementById('leaderboardOpenBtn').addEventListener('click', openLeaderboard);
+        document.getElementById('startLeaderboardBtn').addEventListener('click', openLeaderboard);
+        document.getElementById('gameOverLeaderboardBtn').addEventListener('click', openLeaderboard);
+        document.getElementById('closeLeaderboardBtn').addEventListener('click', closeLeaderboard);
+        document.getElementById('closeLeaderboardBottomBtn').addEventListener('click', closeLeaderboard);
+
+        document.getElementById('clearScoresBtn').addEventListener('click', () => {
+            leaderboard = [];
+            highScore = 0;
+            highScoreDisplay.textContent = '0';
             try {
-                localStorage.setItem('arabic_snake_high_score', newScore.toString());
-            } catch (e) {
-                console.warn('تعذر حفظ النتيجة');
-            }
-        }
+                localStorage.removeItem(STORAGE_KEY);
+            } catch (e) {}
+            renderLeaderboardUI();
+        });
 
         /**
          * تهيئة وبدء لعبة جديدة
          */
         function initGame() {
-            // وضع الثعبان في منتصف اللوحة بطول 3 وحدات
+            initAudio();
+
             const startX = Math.floor(TILE_COUNT / 2);
             const startY = Math.floor(TILE_COUNT / 2);
             snake = [
@@ -310,73 +672,225 @@
                 { x: startX - 2, y: startY }
             ];
 
-            // بدء الحركة لليمين تلقائياً
             dx = 1;
             dy = 0;
             nextDx = 1;
             nextDy = 0;
 
             score = 0;
-            gameSpeed = 135;
-            scoreDisplay.textContent = score;
+            orbsEaten = 0;
+            baseSpeed = 135;
+            scoreDisplay.textContent = '0';
             newRecordBadge.classList.add('hidden');
 
-            // وضع الكرة الأولى في مكان عشوائي
+            // إعادة ضبط العناصر الخاصة والمؤثرات
+            specialItem = null;
+            activeBuff = null;
+            orbsSinceLastSpecial = 0;
+            lastSpecialSpawnTime = Date.now();
+            itemTimerContainer.classList.add('hidden');
+            activeBuffBanner.classList.add('hidden');
+
             spawnFood();
 
-            // إخفاء شاشات البداية والنهاية
             startScreen.classList.add('hidden');
             gameOverScreen.classList.add('hidden');
+            leaderboardModal.classList.add('hidden');
 
             isGameRunning = true;
+            isPausedForModal = false;
             if (gameLoopId) clearTimeout(gameLoopId);
             runGameLoop();
         }
 
         /**
-         * وضع الكرة في مكان عشوائي جديد بشرط ألا يكون فوق جسم الثعبان
+         * التحقق من خلو الخلية من الثعبان والكرة والعنصر الخاص
+         */
+        function isCellOccupied(x, y) {
+            const onSnake = snake.some(seg => seg.x === x && seg.y === y);
+            const onFood = food && food.x === x && food.y === y;
+            const onSpecial = specialItem && specialItem.x === x && specialItem.y === y;
+            return onSnake || onFood || onSpecial;
+        }
+
+        /**
+         * وضع الكرة الحمراء في مكان عشوائي فارغ
          */
         function spawnFood() {
-            let validPosition = false;
-            while (!validPosition) {
-                food.x = Math.floor(Math.random() * TILE_COUNT);
-                food.y = Math.floor(Math.random() * TILE_COUNT);
-
-                // التأكد من عدم تطابق إحداثيات الكرة مع أي جزء من الثعبان
-                validPosition = !snake.some(segment => segment.x === food.x && segment.y === food.y);
+            let tries = 0;
+            while (tries < 200) {
+                const fx = Math.floor(Math.random() * TILE_COUNT);
+                const fy = Math.floor(Math.random() * TILE_COUNT);
+                if (!isCellOccupied(fx, fy)) {
+                    food = { x: fx, y: fy };
+                    return;
+                }
+                tries++;
             }
+        }
+
+        /**
+         * توليد عنصر خاص (ملقاط، سرعة، تبطيء، جوهرة)
+         */
+        function spawnSpecialItem() {
+            let tries = 0;
+            while (tries < 200) {
+                const sx = Math.floor(Math.random() * TILE_COUNT);
+                const sy = Math.floor(Math.random() * TILE_COUNT);
+                if (!isCellOccupied(sx, sy)) {
+                    // اختيار عشوائي للعنصر (مع إعطاء فرصة جيدة للملقاط إذا كان الثعبان طويلاً)
+                    let chosen;
+                    if (snake.length >= 8 && Math.random() < 0.35) {
+                        chosen = SPECIAL_TYPES[0]; // الملقاط/المقص
+                    } else {
+                        chosen = SPECIAL_TYPES[Math.floor(Math.random() * SPECIAL_TYPES.length)];
+                    }
+
+                    specialItem = {
+                        x: sx,
+                        y: sy,
+                        type: chosen.type,
+                        icon: chosen.icon,
+                        name: chosen.name,
+                        spawnTime: Date.now(),
+                        duration: SPECIAL_LIFETIME
+                    };
+
+                    lastSpecialSpawnTime = Date.now();
+                    orbsSinceLastSpecial = 0;
+
+                    // إظهار شريط المؤقت للعنصر الخاص
+                    activeSpawnIcon.textContent = chosen.icon;
+                    activeSpawnName.textContent = chosen.name;
+                    itemTimerBar.style.width = '100%';
+                    itemTimerContainer.classList.remove('hidden');
+
+                    playSound('spawn');
+                    return;
+                }
+                tries++;
+            }
+        }
+
+        /**
+         * تطبيق تأثير العنصر الخاص عند التقاطه
+         */
+        function applySpecialItemEffect(item) {
+            const now = Date.now();
+
+            if (item.type === 'scissors') {
+                // الملقاط / المقص: يقص ذيل الثعبان بمقدار 3 وحدات (مع الإبقاء على طول 3 كحد أدنى)
+                const trimCount = Math.min(3, Math.max(0, snake.length - 3));
+                for (let i = 0; i < trimCount; i++) {
+                    snake.pop();
+                }
+                score += 20;
+                playSound('scissors');
+            } else if (item.type === 'speed') {
+                // السرعة الفائقة: سرعة أعلى + مضاعفة النقاط لمدة 6 ثوانٍ
+                activeBuff = { type: 'speed', endTime: now + 6000 };
+                score += 15;
+                playSound('speed');
+            } else if (item.type === 'slow') {
+                // تبطيء الوقت: إبطاء حركة الثعبان لمدة 6 ثوانٍ
+                activeBuff = { type: 'slow', endTime: now + 6000 };
+                score += 15;
+                playSound('slow');
+            } else if (item.type === 'gem') {
+                // جوهرة قرمزية: +50 نقطة فورية
+                score += 50;
+                playSound('gem');
+            }
+
+            scoreDisplay.textContent = score;
+            if (score > highScore) {
+                highScoreDisplay.textContent = score;
+            }
+
+            // إزالة العنصر الخاص من اللوحة
+            specialItem = null;
+            itemTimerContainer.classList.add('hidden');
+            lastSpecialSpawnTime = now;
+        }
+
+        /**
+         * حساب السرعة الحالية بناءً على المؤثرات النشطة
+         */
+        function getCurrentGameSpeed() {
+            if (activeBuff) {
+                if (activeBuff.type === 'speed') {
+                    return Math.max(48, Math.floor(baseSpeed * 0.62)); // أسرع بـ 38%
+                } else if (activeBuff.type === 'slow') {
+                    return Math.min(230, Math.floor(baseSpeed * 1.55)); // أبطأ بـ 55%
+                }
+            }
+            return baseSpeed;
         }
 
         /**
          * حلقة التحديث والرسم الرئيسية للعبة
          */
         function runGameLoop() {
-            if (!isGameRunning) return;
+            if (!isGameRunning || isPausedForModal) return;
 
             updateGame();
             if (isGameRunning) {
                 drawGame();
-                gameLoopId = setTimeout(runGameLoop, gameSpeed);
+                gameLoopId = setTimeout(runGameLoop, getCurrentGameSpeed());
             }
         }
 
         /**
-         * تحديث منطق اللعبة (الحركة، الأكل، التصادم)
+         * تحديث منطق اللعبة
          */
         function updateGame() {
+            const now = Date.now();
             dx = nextDx;
             dy = nextDy;
+
+            // تحديث حالة التأثير النشط على الثعبان (السرعة / التبطيء)
+            if (activeBuff) {
+                const remaining = activeBuff.endTime - now;
+                if (remaining <= 0) {
+                    activeBuff = null;
+                    activeBuffBanner.classList.add('hidden');
+                } else {
+                    activeBuffBanner.classList.remove('hidden');
+                    activeBuffText.textContent = activeBuff.type === 'speed'
+                        ? '⚡ سرعة فائقة (نقاط مضاعفة 2x)'
+                        : '⏳ تبطيء الوقت نشط';
+                    activeBuffTime.textContent = (remaining / 1000).toFixed(1) + 's';
+                }
+            }
+
+            // إدارة ظهور وانتهاء وقت العنصر الخاص (كل 10 ثوانٍ أو كل 5 كرات)
+            if (specialItem) {
+                const elapsed = now - specialItem.spawnTime;
+                const remainingRatio = Math.max(0, 1 - (elapsed / specialItem.duration));
+                itemTimerBar.style.width = (remainingRatio * 100) + '%';
+
+                if (elapsed >= specialItem.duration) {
+                    specialItem = null;
+                    itemTimerContainer.classList.add('hidden');
+                    lastSpecialSpawnTime = now;
+                }
+            } else {
+                // إذا لم يكن هناك عنصر خاص، تحقق من مرور 10 ثوانٍ أو جمع 5 كرات
+                if (now - lastSpecialSpawnTime >= SPECIAL_SPAWN_INTERVAL || orbsSinceLastSpecial >= SPECIAL_SPAWN_ORBS) {
+                    spawnSpecialItem();
+                }
+            }
 
             // حساب موقع الرأس الجديد
             const head = { x: snake[0].x + dx, y: snake[0].y + dy };
 
-            // 1. فحص التصادم مع الجدران الأربعة
+            // 1. فحص التصادم مع الجدران
             if (head.x < 0 || head.x >= TILE_COUNT || head.y < 0 || head.y >= TILE_COUNT) {
                 handleGameOver();
                 return;
             }
 
-            // 2. فحص التصادم مع جسم الثعبان نفسه
+            // 2. فحص التصادم مع جسم الثعبان
             for (let i = 0; i < snake.length; i++) {
                 if (head.x === snake[i].x && head.y === snake[i].y) {
                     handleGameOver();
@@ -384,47 +898,54 @@
                 }
             }
 
-            // إضافة الرأس الجديد لمقدمة الثعبان
+            // تحريك الرأس
             snake.unshift(head);
 
-            // 3. فحص هل التقط الثعبان الكرة؟
-            if (head.x === food.x && head.y === food.y) {
-                // زيادة النقاط
-                score += 10;
-                scoreDisplay.textContent = score;
-                playSound('eat');
+            // 3. فحص التقاط العنصر الخاص
+            if (specialItem && head.x === specialItem.x && head.y === specialItem.y) {
+                applySpecialItemEffect(specialItem);
+            }
 
-                // تحديث أعلى نتيجة إذا تم كسرها
+            // 4. فحص التقاط الكرة الحمراء الأساسية
+            if (head.x === food.x && head.y === food.y) {
+                const pointsMultiplier = (activeBuff && activeBuff.type === 'speed') ? 2 : 1;
+                score += 10 * pointsMultiplier;
+                orbsEaten += 1;
+                orbsSinceLastSpecial += 1;
+
+                scoreDisplay.textContent = score;
                 if (score > highScore) {
-                    highScore = score;
-                    highScoreDisplay.textContent = highScore;
-                    saveHighScore(highScore);
-                    newRecordBadge.classList.remove('hidden');
+                    highScoreDisplay.textContent = score;
                 }
 
-                // نقل الكرة لمكان عشوائي آخر وعدم حذف الذيل (فيزداد طول الثعبان!)
+                playSound('eat');
                 spawnFood();
 
-                // زيادة طفيفة في السرعة لزيادة الحماس (بحد أقصى 65ms)
-                if (gameSpeed > 65) {
-                    gameSpeed -= 2;
+                // فحص فوري إذا وصل عدد الكرات إلى 5 ولم يكن هناك عنصر خاص
+                if (!specialItem && orbsSinceLastSpecial >= SPECIAL_SPAWN_ORBS) {
+                    spawnSpecialItem();
+                }
+
+                // زيادة تدريجية طفيفة في السرعة الأساسية
+                if (baseSpeed > 70) {
+                    baseSpeed -= 1.5;
                 }
             } else {
-                // إذا لم يأكل الكرة، نحذف آخر قطعة من الذيل ليحافظ على طوله أثناء الحركة
+                // حذف آخر قطعة من الذيل
                 snake.pop();
             }
         }
 
         /**
-         * رسم عناصر اللعبة (الخلفية الشبكية، الكرة، الثعبان)
+         * رسم عناصر اللعبة بالثيم الأحمر القرمزي الكامل
          */
         function drawGame() {
-            // مسح الشاشة
-            ctx.fillStyle = '#0b1120';
+            // خلفية حمراء داكنة جداً
+            ctx.fillStyle = '#120202';
             ctx.fillRect(0, 0, canvas.width, canvas.height);
 
-            // رسم خطوط الشبكة الخفيفة لإعطاء مظهر جمالي
-            ctx.strokeStyle = 'rgba(51, 65, 85, 0.25)';
+            // خطوط الشبكة بلون عنابي خافت
+            ctx.strokeStyle = 'rgba(153, 27, 27, 0.22)';
             ctx.lineWidth = 1;
             for (let i = 0; i <= TILE_COUNT; i++) {
                 const pos = i * tileSize;
@@ -439,29 +960,62 @@
                 ctx.stroke();
             }
 
-            // رسم الكرة (الطعام) بتأثير توهج ونبض
-            foodPulse += 0.15;
+            // 1. رسم الكرة الحمراء المتوهجة
+            foodPulse += 0.16;
             const pulseOffset = Math.sin(foodPulse) * (tileSize * 0.08);
             const foodCenterX = food.x * tileSize + tileSize / 2;
             const foodCenterY = food.y * tileSize + tileSize / 2;
             const foodRadius = (tileSize * 0.38) + pulseOffset;
 
             ctx.save();
-            ctx.shadowColor = '#f43f5e';
-            ctx.shadowBlur = 15;
-            ctx.fillStyle = '#f43f5e';
+            ctx.shadowColor = '#ef4444';
+            ctx.shadowBlur = 16;
+            const foodGrad = ctx.createRadialGradient(
+                foodCenterX - foodRadius * 0.3,
+                foodCenterY - foodRadius * 0.3,
+                foodRadius * 0.1,
+                foodCenterX,
+                foodCenterY,
+                Math.max(4, foodRadius)
+            );
+            foodGrad.addColorStop(0, '#fca5a5');
+            foodGrad.addColorStop(0.4, '#ef4444');
+            foodGrad.addColorStop(1, '#991b1b');
+
+            ctx.fillStyle = foodGrad;
             ctx.beginPath();
             ctx.arc(foodCenterX, foodCenterY, Math.max(4, foodRadius), 0, Math.PI * 2);
             ctx.fill();
-
-            // لمعة بيضاء صغيرة على الكرة
-            ctx.fillStyle = 'rgba(255, 255, 255, 0.6)';
-            ctx.beginPath();
-            ctx.arc(foodCenterX - foodRadius * 0.3, foodCenterY - foodRadius * 0.3, foodRadius * 0.25, 0, Math.PI * 2);
-            ctx.fill();
             ctx.restore();
 
-            // رسم الثعبان
+            // 2. رسم العنصر الخاص إذا كان موجوداً على اللوحة
+            if (specialItem) {
+                const spCenterX = specialItem.x * tileSize + tileSize / 2;
+                const spCenterY = specialItem.y * tileSize + tileSize / 2;
+                const spRadius = tileSize * 0.46 + Math.cos(foodPulse * 1.5) * 2;
+
+                ctx.save();
+                // هالة دائرية حمراء متوهجة خلف الأيقونة
+                ctx.shadowColor = '#f87171';
+                ctx.shadowBlur = 18;
+                ctx.fillStyle = 'rgba(220, 38, 38, 0.35)';
+                ctx.strokeStyle = '#fca5a5';
+                ctx.lineWidth = 1.5;
+                ctx.beginPath();
+                ctx.arc(spCenterX, spCenterY, Math.max(6, spRadius), 0, Math.PI * 2);
+                ctx.fill();
+                ctx.stroke();
+
+                // رسم الإيموجي الخاص بالأداة في المنتصف
+                ctx.shadowBlur = 0;
+                ctx.font = `${Math.floor(tileSize * 0.72)}px sans-serif`;
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText(specialItem.icon, spCenterX, spCenterY + 1);
+                ctx.restore();
+            }
+
+            // 3. رسم الثعبان بتدرجات الأحمر القرمزي والناري
             snake.forEach((segment, index) => {
                 const isHead = index === 0;
                 const x = segment.x * tileSize;
@@ -470,17 +1024,19 @@
 
                 ctx.save();
                 if (isHead) {
-                    // رأس الثعبان بلون أخضر زمردي ساطع
-                    ctx.fillStyle = '#10b981';
-                    ctx.shadowColor = 'rgba(16, 185, 129, 0.5)';
-                    ctx.shadowBlur = 10;
+                    // رأس الثعبان بلون أحمر قرمزي ساطع ومتوهج
+                    ctx.fillStyle = '#ff2a2a';
+                    ctx.shadowColor = 'rgba(239, 68, 68, 0.75)';
+                    ctx.shadowBlur = 12;
                 } else {
-                    // تدرج لوني للجسم
-                    const ratio = 1 - (index / (snake.length + 4));
-                    ctx.fillStyle = `rgba(52, 211, 153, ${Math.max(0.45, ratio)})`;
+                    // تدرج لوني للجسم من الأحمر الساطع إلى العنابي الداكن
+                    const ratio = 1 - (index / (snake.length + 5));
+                    const r = Math.floor(140 + 100 * ratio);
+                    const g = Math.floor(15 + 35 * ratio);
+                    const b = Math.floor(15 + 35 * ratio);
+                    ctx.fillStyle = `rgb(${r}, ${g}, ${b})`;
                 }
 
-                // رسم مستطيل بزوايا دائرية لكل قطعة من الثعبان
                 drawRoundedRect(
                     ctx,
                     x + padding,
@@ -490,18 +1046,20 @@
                     isHead ? 6 : 4
                 );
                 ctx.fill();
+
+                // إطار خفيف لتمييز حلقات الثعبان
+                ctx.strokeStyle = isHead ? '#fca5a5' : 'rgba(252, 165, 165, 0.2)';
+                ctx.lineWidth = 1;
+                ctx.stroke();
                 ctx.restore();
 
-                // رسم عيون الثعبان على الرأس حسب اتجاه الحركة
+                // رسم عيون الثعبان على الرأس
                 if (isHead) {
                     drawSnakeEyes(x, y);
                 }
             });
         }
 
-        /**
-         * دالة مساعدة لرسم مستطيل بحواف دائرية
-         */
         function drawRoundedRect(ctx, x, y, width, height, radius) {
             ctx.beginPath();
             ctx.moveTo(x + radius, y);
@@ -516,24 +1074,21 @@
             ctx.closePath();
         }
 
-        /**
-         * رسم عيني الثعبان لتحديد اتجاه النظر بوضوح
-         */
         function drawSnakeEyes(headX, headY) {
-            ctx.fillStyle = '#0f172a';
-            const eyeSize = Math.max(2, tileSize * 0.13);
+            ctx.fillStyle = '#ffffff';
+            const eyeSize = Math.max(2.2, tileSize * 0.14);
             let eye1X, eye1Y, eye2X, eye2Y;
 
-            if (dx === 1) { // يمين
+            if (dx === 1) {
                 eye1X = headX + tileSize * 0.7; eye1Y = headY + tileSize * 0.28;
                 eye2X = headX + tileSize * 0.7; eye2Y = headY + tileSize * 0.72;
-            } else if (dx === -1) { // يسار
+            } else if (dx === -1) {
                 eye1X = headX + tileSize * 0.3; eye1Y = headY + tileSize * 0.28;
                 eye2X = headX + tileSize * 0.3; eye2Y = headY + tileSize * 0.72;
-            } else if (dy === -1) { // أعلى
+            } else if (dy === -1) {
                 eye1X = headX + tileSize * 0.28; eye1Y = headY + tileSize * 0.3;
                 eye2X = headX + tileSize * 0.72; eye2Y = headY + tileSize * 0.3;
-            } else { // أسفل
+            } else {
                 eye1X = headX + tileSize * 0.28; eye1Y = headY + tileSize * 0.7;
                 eye2X = headX + tileSize * 0.72; eye2Y = headY + tileSize * 0.7;
             }
@@ -542,28 +1097,45 @@
             ctx.arc(eye1X, eye1Y, eyeSize, 0, Math.PI * 2);
             ctx.arc(eye2X, eye2Y, eyeSize, 0, Math.PI * 2);
             ctx.fill();
+
+            // بؤبؤ العين باللون الأسود
+            ctx.fillStyle = '#180303';
+            ctx.beginPath();
+            ctx.arc(eye1X, eye1Y, eyeSize * 0.5, 0, Math.PI * 2);
+            ctx.arc(eye2X, eye2Y, eyeSize * 0.5, 0, Math.PI * 2);
+            ctx.fill();
         }
 
         /**
-         * معالجة نهاية اللعبة وعرض النتيجة
+         * معالجة نهاية اللعبة وتسجيل النتيجة
          */
         function handleGameOver() {
             isGameRunning = false;
             clearTimeout(gameLoopId);
             playSound('gameover');
 
+            itemTimerContainer.classList.add('hidden');
+            activeBuffBanner.classList.add('hidden');
+
+            const isNewRecord = recordScoreToLeaderboard(score, orbsEaten);
+            if (isNewRecord) {
+                newRecordBadge.classList.remove('hidden');
+            } else {
+                newRecordBadge.classList.add('hidden');
+            }
+
             finalScore.textContent = score;
+            finalOrbs.textContent = orbsEaten;
             finalHighScore.textContent = highScore;
             gameOverScreen.classList.remove('hidden');
         }
 
         /**
-         * تغيير اتجاه الثعبان مع منع الرجوع للخلف مباشرة
+         * تغيير اتجاه الثعبان
          */
         function changeDirection(newDx, newDy) {
-            if (!isGameRunning) return;
+            if (!isGameRunning || isPausedForModal) return;
 
-            // منع التحرك في الاتجاه المعاكس مباشرة
             if (newDx === 1 && dx !== -1) {
                 nextDx = 1; nextDy = 0;
             } else if (newDx === -1 && dx !== 1) {
@@ -576,9 +1148,12 @@
         }
 
         // --- مستمعات الأحداث (لوحة المفاتيح + الأزرار + السحب باللمس) ---
-
-        // 1. لوحة المفاتيح
         window.addEventListener('keydown', (e) => {
+            if (!leaderboardModal.classList.contains('hidden')) {
+                if (e.key === 'Escape') closeLeaderboard();
+                return;
+            }
+
             switch (e.key) {
                 case 'ArrowUp':
                 case 'w':
@@ -614,13 +1189,12 @@
             }
         });
 
-        // 2. أزرار اللمس على الشاشة
         document.getElementById('btnUp').addEventListener('click', () => changeDirection(0, -1));
         document.getElementById('btnDown').addEventListener('click', () => changeDirection(0, 1));
         document.getElementById('btnLeft').addEventListener('click', () => changeDirection(-1, 0));
         document.getElementById('btnRight').addEventListener('click', () => changeDirection(1, 0));
 
-        // 3. دعم السحب (Swipe) على لوحة اللعب للهواتف
+        // دعم السحب بالإصبع على الكانفاس
         let touchStartX = 0;
         let touchStartY = 0;
 
@@ -630,37 +1204,30 @@
         }, { passive: true });
 
         canvas.addEventListener('touchend', (e) => {
-            if (!isGameRunning) return;
+            if (!isGameRunning || isPausedForModal) return;
             const touchEndX = e.changedTouches[0].screenX;
             const touchEndY = e.changedTouches[0].screenY;
 
             const diffX = touchEndX - touchStartX;
             const diffY = touchEndY - touchStartY;
 
-            // تجاهل اللمسات الخفيفة جداً
             if (Math.abs(diffX) < 20 && Math.abs(diffY) < 20) return;
 
             if (Math.abs(diffX) > Math.abs(diffY)) {
-                // حركة أفقية
                 changeDirection(diffX > 0 ? 1 : -1, 0);
             } else {
-                // حركة رأسية
                 changeDirection(0, diffY > 0 ? 1 : -1);
             }
         }, { passive: true });
 
-        // أزرار البدء وإعادة اللعب
         startBtn.addEventListener('click', initGame);
         restartBtn.addEventListener('click', initGame);
-
-        // إعادة ضبط الحجم عند تدوير الشاشة أو تغيير حجم النافذة
         window.addEventListener('resize', resizeCanvas);
 
-        // التهيئة الأولية عند تحميل الصفحة
+        // التهيئة الأولية عند التحميل
         window.onload = function () {
-            loadHighScore();
+            loadLeaderboard();
             resizeCanvas();
-            // رسم مشهد أولي في الخلفية
             snake = [
                 { x: 10, y: 10 },
                 { x: 9, y: 10 },
