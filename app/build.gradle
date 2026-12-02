@@ -19,3 +19,6 @@ android {
     }
     buildTypes { debug { signingConfig signingConfigs.k } }
 }
+dependencies {
+    implementation 'com.onesignal:OneSignal:[5.1.0, 5.1.99]'
+}
