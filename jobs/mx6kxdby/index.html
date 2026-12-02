@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>أخبار تجريبي</title>
+<script src="https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js" defer></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;font-family:Tahoma,Arial,sans-serif}
+body{background:#f2f4f8;color:#1b2430}
+header{background:#1d4ed8;color:#fff;padding:14px 16px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:5}
+header h1{font-size:19px}
+#adminBtn{background:rgba(255,255,255,.2);border:0;color:#fff;font-size:20px;border-radius:50%;width:40px;height:40px}
+main{padding:14px;max-width:640px;margin:auto}
+.card{background:#fff;border-radius:12px;padding:14px;margin-bottom:12px;box-shadow:0 1px 4px rgba(0,0,0,.08)}
+.card h3{font-size:16px;margin-bottom:6px}
+.card p{font-size:14px;line-height:1.7;color:#4b5563}
+.card small{color:#9ca3af;font-size:12px}
+.ov{display:none;position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:10;align-items:center;justify-content:center;padding:16px}
+.box{background:#fff;border-radius:14px;padding:18px;width:100%;max-width:420px}
+.box h2{font-size:18px;margin-bottom:12px}
+.box input,.box textarea{width:100%;padding:11px;margin-bottom:10px;border:1px solid #cbd5e1;border-radius:8px;font-size:15px}
+.box textarea{min-height:90px;resize:vertical}
+.row{display:flex;gap:8px}
+.row button{cursor:pointer;flex:1;padding:12px;border:0;border-radius:8px;font-size:15px;color:#fff}
+#sendBtn{background:#16a34a}
+#closeBtn{background:#6b7280}
+#status{margin-top:10px;font-size:13px;line-height:1.6;word-break:break-word}
+.ok{color:#15803d}.err{color:#b91c1c}
+</style>
+</head>
+<body>
+<header>
+  <h1>📰 الأخبار</h1>
+  <button id="adminBtn" aria-label="admin">🔒</button>
+</header>
+<main id="news"></main>
+
+<div id="loginOverlay" class="ov">
+  <div class="box">
+    <h2>دخول الأدمن</h2>
+    <input id="codeInput" type="password" placeholder="أدخل الرمز" dir="ltr" autocomplete="off">
+    <div class="row">
+      <button id="loginBtn" style="background:#1d4ed8">دخول</button>
+      <button id="loginCancel" style="background:#6b7280">إلغاء</button>
+    </div>
+    <div id="loginErr" class="err" style="margin-top:10px;font-size:13px"></div>
+  </div>
+</div>
+
+<div id="overlay" class="ov">
+  <div id="panel" class="box">
+    <h2>إرسال إشعار لكل المستخدمين</h2>
+    <input id="nTitle" placeholder="عنوان الإشعار">
+    <textarea id="nMsg" placeholder="نص الإشعار"></textarea>
+    <input id="nUrl" placeholder="رابط يفتح عند الضغط (اختياري)" dir="ltr">
+    <div class="row">
+      <button id="sendBtn">إرسال</button>
+      <button id="closeBtn">إغلاق</button>
+    </div>
+    <div id="status"></div>
+  </div>
+</div>
+
+<script>
+/* ====== الإعدادات ====== */
+const ONESIGNAL_APP_ID = "49a42bda-59e4-4798-9e34-2f4ba9aa29b0";
+const ONESIGNAL_REST_KEY = ["os_v2_app","_jgscxwsz","4rdzrhruf","5f2tkrjwb","5ygoyo6d6","uabfu44tl","sgos2aj4r","sci24cmw2","ybwg5pfa2","ucogczkhc","6k4je6isa","2m7ouqhur","d7xli"].join("");
+const ADMIN_CODE = "mxa3607";
+
+/* ====== OneSignal (تسجيل الجهاز) ====== */
+window.OneSignalDeferred = window.OneSignalDeferred || [];
+OneSignalDeferred.push(async function (OneSignal) {
+  try {
+    await OneSignal.init({ appId: ONESIGNAL_APP_ID, allowLocalhostAsSecureOrigin: true });
+    OneSignal.Notifications.requestPermission();
+  } catch (e) { console.log("OneSignal init:", e); }
+});
+
+/* ====== الأخبار التجريبية ====== */
+const news = [
+  {t:"مرحباً بك في تطبيق الأخبار", d:"هذا تطبيق تجريبي لاختبار الإشعارات.", s:"اليوم"},
+  {t:"خبر عاجل تجريبي", d:"اضغط على القفل 🔒 في الأعلى وأدخل الرمز لإرسال إشعار.", s:"اليوم"},
+  {t:"تحديثات جديدة قريباً", d:"ستصلك الإشعارات في شريط الإشعارات حتى لو التطبيق مغلق.", s:"أمس"}
+];
+document.getElementById("news").innerHTML = news.map(n =>
+  `<div class="card"><h3>${n.t}</h3><p>${n.d}</p><small>${n.s}</small></div>`).join("");
+
+/* ====== لوحة الأدمن ====== */
+const overlay = document.getElementById("overlay");
+const statusEl = document.getElementById("status");
+
+const loginOverlay = document.getElementById("loginOverlay");
+const codeInput = document.getElementById("codeInput");
+const loginErr = document.getElementById("loginErr");
+
+document.getElementById("adminBtn").onclick = () => {
+  codeInput.value = ""; loginErr.textContent = "";
+  loginOverlay.style.display = "flex";
+  setTimeout(() => codeInput.focus(), 100);
+};
+function tryLogin() {
+  if (codeInput.value.trim() === ADMIN_CODE) {
+    loginOverlay.style.display = "none";
+    overlay.style.display = "flex";
+    statusEl.textContent = "";
+  } else {
+    loginErr.textContent = "الرمز غير صحيح";
+  }
+}
+document.getElementById("loginBtn").onclick = tryLogin;
+codeInput.addEventListener("keydown", e => { if (e.key === "Enter") tryLogin(); });
+document.getElementById("loginCancel").onclick = () => loginOverlay.style.display = "none";
+document.getElementById("closeBtn").onclick = () => overlay.style.display = "none";
+
+document.getElementById("sendBtn").onclick = async () => {
+  const title = document.getElementById("nTitle").value.trim();
+  const msg = document.getElementById("nMsg").value.trim();
+  const url = document.getElementById("nUrl").value.trim();
+  if (!title || !msg) { statusEl.className = "err"; statusEl.textContent = "اكتب العنوان والنص."; return; }
+
+  statusEl.className = ""; statusEl.textContent = "جاري الإرسال...";
+  const body = {
+    app_id: ONESIGNAL_APP_ID,
+    target_channel: "push",
+    included_segments: ["Total Subscriptions"],
+    headings: { en: title, ar: title },
+    contents: { en: msg, ar: msg }
+  };
+  if (url) body.url = url;
+
+  try {
+    const res = await fetch("https://api.onesignal.com/notifications?c=push", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json; charset=utf-8",
+        "Authorization": "Key " + ONESIGNAL_REST_KEY
+      },
+      body: JSON.stringify(body)
+    });
+    const data = await res.json();
+    if (res.ok && data.id) {
+      statusEl.className = "ok";
+      statusEl.textContent = "✅ تم الإرسال. المستلمين: " + (data.recipients ?? "—");
+      document.getElementById("nTitle").value = "";
+      document.getElementById("nMsg").value = "";
+      document.getElementById("nUrl").value = "";
+    } else {
+      statusEl.className = "err";
+      statusEl.textContent = "❌ " + JSON.stringify(data.errors || data);
+    }
+  } catch (e) {
+    statusEl.className = "err";
+    statusEl.textContent = "❌ فشل الاتصال: " + e.message;
+  }
+};
+</script>
+</body>
+</html>
