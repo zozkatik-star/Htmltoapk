@@ -4,8 +4,6 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>متجر التطبيقات</title>
-<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <style>
 :root{--bg:#f4f6fb;--c:#fff;--t:#1b2430;--s:#6b7280;--b:#e5e7eb;--g:linear-gradient(135deg,#7c3aed,#2563eb)}
 body.dark{--bg:#0f1419;--c:#1a2129;--t:#e8ecf1;--s:#9aa5b1;--b:#2a343f}
@@ -48,6 +46,7 @@ textarea{min-height:90px}
 .shots{display:flex;gap:10px;overflow-x:auto;padding:4px 14px}.shots img{height:260px;border-radius:14px;border:1px solid var(--b)}
 #rv{padding:0 14px}.rv{display:flex;gap:10px;background:var(--c);border-radius:12px;padding:10px;margin-top:8px}
 .rv p{font-size:14px;margin-top:3px;word-break:break-word}
+.bav .av{width:80px;height:80px;font-size:30px}
 .av{width:38px;height:38px;border-radius:50%;background:var(--g);color:#fff;display:flex;align-items:center;justify-content:center;flex:none;object-fit:cover;font-weight:700}
 .pb{position:relative;min-width:90px;height:38px;border-radius:20px;background:var(--b);overflow:hidden;display:flex;align-items:center;justify-content:center}
 .pb i{position:absolute;right:0;top:0;bottom:0;background:var(--g);transition:width .3s}.pb b{position:relative;font-size:13px;color:var(--t)}
@@ -96,10 +95,22 @@ const $=s=>document.querySelector(s),A=window.Android;
 const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const L=(k,d)=>{try{const v=JSON.parse(localStorage.getItem(k));return v==null?d:v}catch(e){return d}};
 const S=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
-const key=n=>encodeURIComponent(n.trim().toLowerCase().replace(/\s+/g," "));
-let me=L("me",null),isAdmin=false,apps=[],tab="home",q="",cat="",inst=L("inst",{}),dl={},db=null,cur=null,unsubR=null,want="",sug="";
+const norm=n=>n.trim().toLowerCase().replace(/\s+/g," "),key=n=>Array.from(new TextEncoder().encode(norm(n))).map(b=>b.toString(16).padStart(2,"0")).join(""),taken=e=>e.code==="ALREADY_EXISTS"||e.code==="FAILED_PRECONDITION",nid=()=>Array.from({length:20},()=>"abcdefghijklmnopqrstuvwxyz0123456789"[Math.random()*36|0]).join("");
+let me=L("me",null),isAdmin=false,apps=[],tab="home",q="",cat="",inst=L("inst",{}),dl={},db=1,cur=null,rvT=0,sig="",errShown=false,want="",sug="";
 let st={dark:L("dark",false),prot:L("prot",true),push:L("push",true)};
-try{firebase.initializeApp({apiKey:"AIzaSyDXZO_Oc1Vm4qD6G5Pm7Bx57flVaXXl4Os",authDomain:"akhbar-sarawa.firebaseapp.com",projectId:"akhbar-sarawa",storageBucket:"akhbar-sarawa.firebasestorage.app",messagingSenderId:"132488686373",appId:"1:132488686373:web:79f462761b972e453d48cc"});db=firebase.firestore();db.settings({experimentalForceLongPolling:true,merge:true})}catch(e){db=null}
+const FBK="AIzaSyDXZO_Oc1Vm4qD6G5Pm7Bx57flVaXXl4Os",RN="projects/akhbar-sarawa/databases/(default)/documents/",FB="https://firestore.googleapis.com/v1/"+RN.slice(0,-1);
+const enc=v=>typeof v==="string"?{stringValue:v}:typeof v==="number"?{integerValue:String(Math.round(v))}:Array.isArray(v)?{arrayValue:{values:v.map(enc)}}:{nullValue:null};
+const dec=f=>f?("stringValue"in f?f.stringValue:"integerValue"in f?+f.integerValue:"doubleValue"in f?f.doubleValue:"arrayValue"in f?(f.arrayValue.values||[]).map(dec):null):null;
+const encF=o=>{const r={};for(const k in o)r[k]=enc(o[k]);return r};
+const decD=d=>{const o={id:d.name.split("/").pop()};for(const k in d.fields||{})o[k]=dec(d.fields[k]);return o};
+async function api(p,opt){const r=await fetch(FB+p+(p.includes("?")?"&":"?")+"key="+FBK,opt);const j=await r.json().catch(()=>({}));if(!r.ok){const e=new Error((j.error&&j.error.message)||("HTTP "+r.status));e.code=(j.error&&j.error.status)||("HTTP"+r.status);throw e}return j}
+async function gDoc(p){try{return decD(await api("/"+p))}catch(e){if(e.code==="NOT_FOUND")return null;throw e}}
+async function lDocs(p,mask){let out=[],tk="";do{const j=await api("/"+p+"?pageSize=300"+(mask||[]).map(m=>"&mask.fieldPaths="+m).join("")+(tk?"&pageToken="+encodeURIComponent(tk):""));out=out.concat((j.documents||[]).map(decD));tk=j.nextPageToken||""}while(tk);return out}
+const commit=w=>api(":commit",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({writes:w})});
+const wSet=(p,o,pre)=>Object.assign({update:{name:RN+p,fields:encF(o)}},pre?{currentDocument:{exists:false}}:{});
+const wUpd=(p,o)=>({update:{name:RN+p,fields:encF(o)},updateMask:{fieldPaths:Object.keys(o)},currentDocument:{exists:true}});
+const wDel=p=>({delete:RN+p});
+const wInc=(p,f,n)=>({transform:{document:RN+p,fieldTransforms:[{fieldPath:f,increment:{integerValue:String(n)}}]}});
 
 let tt;function toast(m){const e=$("#tt");e.textContent=m;e.style.display="block";clearTimeout(tt);tt=setTimeout(()=>e.style.display="none",3200)}
 function closeS(){document.querySelectorAll(".ov").forEach(e=>e.remove())}
@@ -140,12 +151,14 @@ function drawRes(){const c=$("#ch"),r=$("#res");if(!c||!r)return;
   const l=find();r.innerHTML=l.map(card).join("")||'<p class="s" style="text-align:center;padding:30px">مفيش نتائج 🤷</p>'}
 function tg(k,v){st[k]=v;S(k,v);if(k==="dark")applyTheme();if(k==="push"&&A&&A.push)A.push(v)}
 
-function openD(id){const a=apps.find(x=>x.id===id);if(!a)return;cur=id;const d=$("#det");d.className="det on";
-  d.innerHTML='<div class="dh"><button onclick="closeD()">→ رجوع</button><button onclick="shr(\''+a.id+'\')">🔗 مشاركة</button></div><div class="dm"><img class="ic big" src="'+esc(a.icon)+'"><div><h2>'+esc(a.name)+"</h2><small>"+esc(a.cat)+" · الإصدار "+esc(a.ver)+"</small><div>"+stars(avg(a),16)+" <small>"+(a.count?avg(a).toFixed(1)+" ("+a.count+")":"جديد ✨")+'</small></div></div></div><div class="act">'+btn(a)+"</div><h3>📸 لقطات الشاشة</h3><div class=\"shots\">"+a.shots.map(s=>'<img src="'+esc(s)+'">').join("")+"</div><h3>📝 الوصف</h3><p class=\"desc\">"+esc(a.desc)+"</p><h3>⭐ التقييمات</h3><div id=\"rv\"></div>";
-  d.scrollTop=0;unsubR&&unsubR();if(!db)return;
-  unsubR=db.collection("store_apps").doc(id).collection("reviews").onSnapshot(s=>{const l=s.docs.map(x=>x.data()).sort((x,y)=>y.t-x.t),e=$("#rv");if(!e)return;
-    e.innerHTML='<button class="bt" style="width:100%;padding:12px" onclick="revForm(\''+id+'\')">✍️ أضف تقييمك</button>'+(l.map(r=>'<div class="rv">'+av(r.photo,r.name)+"<div><b>"+esc(r.name)+"</b> "+stars(r.stars,12)+"<p>"+esc(r.text)+"</p></div></div>").join("")||'<p class="s" style="margin-top:10px">كن أول من يقيّم 🌟</p>')},()=>{})}
-function closeD(){$("#det").className="det";unsubR&&unsubR();unsubR=null;cur=null}
+function openD(id){const a=apps.find(x=>x.id===id);if(!a)return;closeS();cur=id;const d=$("#det");d.className="det on";
+  d.innerHTML='<div class="dh"><button onclick="closeD()">→ رجوع</button><button onclick="shr(\''+a.id+'\')">🔗 مشاركة</button></div><div class="dm"><img class="ic big" src="'+esc(a.icon)+'"><div><h2>'+esc(a.name)+"</h2><small>"+esc(a.cat)+" · الإصدار "+esc(a.ver)+"</small><div>"+stars(avg(a),16)+" <small>"+(a.count?avg(a).toFixed(1)+" ("+a.count+")":"جديد ✨")+'</small></div></div></div><div class="act">'+btn(a)+"</div><h3>📸 لقطات الشاشة</h3><div class=\"shots\" id=\"sh\">"+shotsH(a)+"</div><h3>📝 الوصف</h3><p class=\"desc\">"+esc(a.desc)+"</p><h3>⭐ التقييمات</h3><div id=\"rv\"></div>";
+  d.scrollTop=0;clearInterval(rvT);loadRev(id);rvT=setInterval(()=>loadRev(id),9000);
+  if(!a.shots.length)gDoc("store_apps/"+id).then(x=>{if(x&&x.shots){a.shots=x.shots;if(cur===id&&$("#sh"))$("#sh").innerHTML=shotsH(a)}}).catch(()=>{})}
+const shotsH=a=>a.shots.map(s=>'<img src="'+esc(s)+'">').join("")||'<p class="s">⏳</p>';
+async function loadRev(id){try{const l=(await lDocs("store_apps/"+id+"/reviews")).sort((x,y)=>y.t-x.t),e=$("#rv");if(!e||cur!==id)return;
+  e.innerHTML='<button class="bt" style="width:100%;padding:12px" onclick="revForm(\''+id+'\')">✍️ أضف تقييمك</button>'+(l.map(r=>'<div class="rv">'+av(r.photo,r.name)+"<div><b>"+esc(r.name)+"</b> "+stars(r.stars,12)+"<p>"+esc(r.text)+"</p></div></div>").join("")||'<p class="s" style="margin-top:10px">كن أول من يقيّم 🌟</p>')}catch(e){}}
+function closeD(){$("#det").className="det";clearInterval(rvT);cur=null}
 function tryOpen(){if(want&&apps.find(a=>a.id===want)){const i=want;want="";closeS();openD(i)}}
 window.openApp=id=>{want=id;tryOpen()};
 function shr(id){const a=apps.find(x=>x.id===id);if(!a)return;const t="📲 جرّب تطبيق "+a.name+" من متجري:\n"+a.url;if(A&&A.share)A.share(t);else if(navigator.share)navigator.share({text:t}).catch(()=>{});else toast(a.url)}
@@ -154,9 +167,8 @@ let rs=5;
 function revForm(id){rs=5;sheet('<h3>✍️ قيّم التطبيق</h3><div style="text-align:center">'+[1,2,3,4,5].map(n=>'<span class="sb on" data-n="'+n+'" onclick="setSt('+n+')">★</span>').join("")+'</div><textarea id="rt" maxlength="300" placeholder="اكتب رأيك (اختياري)"></textarea><button class="bt" id="rsend" onclick="sendRev(\''+id+'\')">إرسال 🚀</button>')}
 function setSt(n){rs=n;document.querySelectorAll(".sb").forEach(e=>e.classList.toggle("on",+e.dataset.n<=n))}
 async function sendRev(id){if(!db)return toast("⚠️ مفيش اتصال");const tx=$("#rt").value.trim();$("#rsend").disabled=true;
-  const ar=db.collection("store_apps").doc(id),rr=ar.collection("reviews").doc(me.id);
-  try{await db.runTransaction(async t=>{const o=await t.get(rr),x=await t.get(ar);if(!x.exists)return;const d=x.data();let s=(d.sum||0)+rs,c=(d.count||0)+1;if(o.exists){s-=o.data().stars;c-=1}
-    t.set(rr,{uid:me.id,name:me.name,photo:me.photo||"",stars:rs,text:tx,t:Date.now()});t.update(ar,{sum:s,count:c})});closeS();toast("🌟 شكراً على تقييمك")}catch(e){$("#rsend").disabled=false;toast("❌ "+(e.code||e.message))}}
+  try{const o=await gDoc("store_apps/"+id+"/reviews/"+me.id),P="store_apps/"+id;
+    await commit([wSet(P+"/reviews/"+me.id,{uid:me.id,name:me.name,photo:me.photo||"",stars:rs,text:tx,t:Date.now()}),wInc(P,"sum",rs-(o?o.stars:0)),wInc(P,"count",o?0:1)]);loadRev(id);pollApps();closeS();toast("🌟 شكراً على تقييمك")}catch(e){$("#rsend").disabled=false;toast("❌ "+(e.code||e.message))}}
 
 function ins(id){const a=apps.find(x=>x.id===id);if(!a)return;
   if(st.prot&&!/^https:\/\//i.test(a.url))return toast("🛡️ تم حظر التثبيت: رابط غير آمن");
@@ -166,17 +178,16 @@ function ins(id){const a=apps.find(x=>x.id===id);if(!a)return;
 window.dlp=(id,p,s)=>{const a=apps.find(x=>x.id===id);
   if(s===8){delete dl[id];if(a){inst[id]=a.ver;S("inst",inst)}toast("✅ تم تحميل "+(a?a.name:"التطبيق")+" — جاري التثبيت")}
   else if(s===16){delete dl[id];toast("❌ فشل التحميل، حاول تاني")}else dl[id]=p;refreshBtns()};
-function mine(){const l=apps.filter(a=>inst[a.id]);sheet("<h3>📲 تطبيقاتي المثبتة</h3>"+(l.length?'</div>':"")+"");closeS();
-  const o=sheet("<h3>📲 تطبيقاتي المثبتة</h3>"+(l.map(card).join("").replace(/margin:0 14px 10px/g,"")||'<p class="s">لسه ماثبتّش تطبيقات 📭</p>'));o.querySelectorAll(".card").forEach(c=>c.style.margin="0 0 10px")}
+function mine(){const l=apps.filter(a=>inst[a.id]);const o=sheet("<h3>📲 تطبيقاتي المثبتة</h3>"+(l.map(card).join("")||'<p class="s">لسه ماثبتّش تطبيقات 📭</p>'));o.querySelectorAll(".card").forEach(c=>c.style.margin="0 0 10px")}
 function priv(){sheet('<h3>🔒 سياسة الخصوصية</h3><p>• نحفظ اسمك وصورتك (إن اخترتها) وتقييماتك وتعليقاتك على خوادم Firebase لعرضها داخل المتجر.</p><p>• لا نطلب رقم هاتفك ولا بريدك ولا موقعك.</p><p>• نستخدم خدمة OneSignal لإرسال إشعارات التطبيقات الجديدة والتحديثات، ويمكنك إيقافها من الإعدادات.</p><p>• التطبيقات تُحمَّل من روابط يضيفها المطوّر؛ المتجر لا يفحص الملفات، فثبّت ما تثق به فقط.</p><p>• لا نبيع بياناتك ولا نشاركها مع أي طرف إعلاني.</p><p>• يمكنك تغيير اسمك وصورتك في أي وقت من «حسابي».</p><button class="bt" onclick="closeS()">تمام 👍</button>')}
 
-function acct(){sheet('<h3>👤 حسابي</h3><div style="text-align:center"><div onclick="$(\'#avf\').click()" style="display:inline-block">'+av(me.photo,me.name).replace('class="av"','class="av" style="width:80px;height:80px;font-size:30px"').replace('<span class="av">','<span class="av" style="width:80px;height:80px;font-size:30px">')+'</div><p class="s">اضغط على الصورة لتغييرها 📷</p></div><input id="nn" maxlength="20" value="'+esc(me.name)+'"><button class="bt" onclick="rename($(\'#nn\').value)">حفظ الاسم</button><button class="bt g" disabled>🔗 ربط حساب Google (قريباً)</button>')}
-$("#avf").onchange=async e=>{const f=e.target.files[0];e.target.value="";if(!f||!db)return;try{const p=await img(f,96,"image/jpeg",.75);await db.collection("store_users").doc(me.id).update({photo:p});me.photo=p;S("me",me);toast("📷 تم تغيير الصورة");acct()}catch(x){toast("❌ تعذر تغيير الصورة")}};
+function acct(){sheet('<h3>👤 حسابي</h3><div style="text-align:center"><div class="bav" onclick="$(\'#avf\').click()" style="display:inline-block">'+av(me.photo,me.name)+'</div><p class="s">اضغط على الصورة لتغييرها 📷</p></div><input id="nn" maxlength="20" value="'+esc(me.name)+'"><button class="bt" onclick="rename($(\'#nn\').value)">حفظ الاسم</button><button class="bt g" disabled>🔗 ربط حساب Google (قريباً)</button>')}
+$("#avf").onchange=async e=>{const f=e.target.files[0];e.target.value="";if(!f||!db)return;try{const p=await img(f,96,"image/jpeg",.75);await commit([wUpd("store_users/"+me.id,{photo:p})]);me.photo=p;S("me",me);toast("📷 تم تغيير الصورة");acct()}catch(x){toast("❌ تعذر تغيير الصورة")}};
 async function rename(n){n=n.trim().replace(/\s+/g," ");const ok=key(me.name),nk=key(n);
   if(n.length<2||n.length>20||/^\.+$/.test(n))return toast("⚠️ الاسم من 2 لـ 20 حرف");if(!db)return toast("⚠️ مفيش اتصال");
-  if(isAdmin&&ok==="ahmed")return toast("👑 اسم الأدمن ثابت");
-  try{await db.runTransaction(async t=>{const nr=db.collection("store_names").doc(nk),x=await t.get(nr);if(x.exists&&x.data().uid!==me.id)throw new Error("taken");t.set(nr,{uid:me.id});if(nk!==ok)t.delete(db.collection("store_names").doc(ok));t.update(db.collection("store_users").doc(me.id),{name:n})});
-    me.name=n;S("me",me);closeS();render();toast("✅ تم تغيير الاسم")}catch(e){toast(e.message==="taken"?"⚠️ الاسم مستخدم":"❌ "+(e.code||e.message))}}
+  if(isAdmin&&norm(me.name)==="ahmed")return toast("👑 اسم الأدمن ثابت");
+  try{const w=[];if(nk!==ok){w.push(wSet("store_names/"+nk,{uid:me.id},1));w.push(wDel("store_names/"+ok))}w.push(wUpd("store_users/"+me.id,{name:n}));await commit(w);
+    me.name=n;S("me",me);closeS();render();toast("✅ تم تغيير الاسم")}catch(e){toast(taken(e)?"⚠️ الاسم مستخدم":"❌ "+(e.code||e.message))}}
 
 const img=(f,m,t,q)=>new Promise((ok,no)=>{const r=new FileReader();r.onerror=no;r.onload=()=>{const i=new Image();i.onerror=no;i.onload=()=>{const k=Math.min(1,m/Math.max(i.width,i.height)),c=document.createElement("canvas");c.width=Math.max(1,i.width*k|0);c.height=Math.max(1,i.height*k|0);const x=c.getContext("2d");if(t==="image/jpeg"){x.fillStyle="#fff";x.fillRect(0,0,c.width,c.height)}x.drawImage(i,0,0,c.width,c.height);ok(c.toDataURL(t,q))};i.src=r.result};r.readAsDataURL(f)});
 function admMenu(){if(!isAdmin)return;sheet('<h3>👑 لوحة الأدمن</h3><button class="bt" onclick="form()">➕ إضافة تطبيق جديد</button><button class="bt" onclick="upList()">🔄 تحديث تطبيقات</button><p class="s" style="margin-top:14px">🔑 مفتاح OneSignal REST (يُحفظ على جهازك فقط ولا يظهر للمستخدمين)</p><input id="osk" type="password" dir="ltr" placeholder="os_v2_app_..." value="'+esc(L("osk",""))+'"><button class="bt g" onclick="S(\'osk\',$(\'#osk\').value.trim());toast(\'🔑 اتحفظ\')">حفظ المفتاح</button>')}
@@ -189,24 +200,28 @@ async function save(id){const a=id?apps.find(x=>x.id===id):null,g=i=>$("#"+i).va
   if(!a&&(!fi||!fs.length))return toast("⚠️ ضيف الأيقونة ولقطة شاشة على الأقل");if(a&&v===a.ver)return toast("⚠️ غيّر رقم الإصدار عشان يظهر زر تحديث للمستخدمين");
   if(!db)return toast("⚠️ مفيش اتصال");const b=$("#f-go");b.disabled=true;b.textContent="⏳ جاري الرفع...";
   try{const data={name:n,ver:v,url:u,cat:c,desc:d};if(fi)data.icon=await img(fi,128,"image/png");if(fs.length)data.shots=await Promise.all(fs.map(f=>img(f,420,"image/jpeg",.7)));
-    let ref;if(a){ref=db.collection("store_apps").doc(a.id);data.up=Date.now();await ref.update(data)}else{ref=db.collection("store_apps").doc();await ref.set(Object.assign(data,{sum:0,count:0,t:Date.now()}))}
-    closeS();toast("✅ تم "+(a?"التحديث":"الرفع"));notify(a?"upd":"new",ref.id,n,d)}catch(e){b.disabled=false;b.textContent="حاول تاني";toast("❌ "+(e.code||e.message))}}
+    let rid;if(a){rid=a.id;data.up=Date.now();await commit([wUpd("store_apps/"+rid,data)])}else{rid=nid();await commit([wSet("store_apps/"+rid,Object.assign(data,{sum:0,count:0,t:Date.now()}),1)])}
+    pollApps();closeS();toast("✅ تم "+(a?"التحديث":"الرفع"));notify(a?"upd":"new",rid,n,d)}catch(e){b.disabled=false;b.textContent="حاول تاني";toast("❌ "+(e.code||e.message))}}
 async function notify(kind,id,name,desc){const k=L("osk","");if(!k)return toast("ℹ️ اتحفظ بدون إشعار — ضيف مفتاح OneSignal من زر +");
   const body={app_id:OSID,target_channel:"push",headings:{en:(kind==="new"?"🆕 ":"🔄 تحديث: ")+name},contents:{en:desc.slice(0,110)+" — اضغط للتثبيت"},data:{appId:id}};
   if(kind==="new")body.included_segments=["Total Subscriptions"];else body.filters=[{field:"tag",key:"app_"+id,relation:"=",value:"1"}];
   try{const r=await fetch("https://api.onesignal.com/notifications?c=push",{method:"POST",headers:{"Content-Type":"application/json; charset=utf-8",Authorization:"Key "+k},body:JSON.stringify(body)});const j=await r.json();toast(r.ok&&j.id?"🔔 اتبعت الإشعار":"⚠️ الإشعار: "+JSON.stringify(j.errors||j).slice(0,120))}catch(e){toast("⚠️ فشل إرسال الإشعار")}}
 
 async function reg(){const n=$("#nm").value.trim().replace(/\s+/g," ");
-  if(n.length<2||n.length>20||/^\.+$/.test(n))return toast("⚠️ اكتب اسم من 2 لـ 20 حرف");if(!db)return toast("⚠️ مفيش اتصال بالإنترنت");
-  const b=$("#go");b.disabled=true;const uid="u"+Date.now().toString(36)+Math.random().toString(36).slice(2,8),k=key(n);
-  try{await db.runTransaction(async t=>{const nr=db.collection("store_names").doc(k),mr=db.collection("store_meta").doc("admin"),x=await t.get(nr),m=await t.get(mr);
-      if(x.exists)throw new Error("taken");t.set(nr,{uid});if(k==="ahmed"&&!m.exists)t.set(mr,{uid});t.set(db.collection("store_users").doc(uid),{name:n,photo:""})});
+  if(n.length<2||n.length>20||/^\.+$/.test(n))return toast("⚠️ اكتب اسم من 2 لـ 20 حرف");const b=$("#go");b.disabled=true;
+  const uid="u"+Date.now().toString(36)+Math.random().toString(36).slice(2,8),k=key(n);
+  try{const w=[wSet("store_names/"+k,{uid},1),wSet("store_users/"+uid,{name:n,photo:""})];if(norm(n)==="ahmed")w.splice(1,0,wSet("store_meta/admin",{uid},1));await commit(w);
     me={id:uid,name:n,photo:""};S("me",me);start();toast("👋 أهلاً يا "+n)}
-  catch(e){b.disabled=false;if(e.message==="taken"){sug=n.replace(/\d+$/,"")+(100+Math.floor(Math.random()*900));$("#sg").innerHTML='الاسم ده مستخدم 😅 <a onclick="$(\'#nm\').value=sug">جرّب: '+esc(sug)+"</a>"}else toast("❌ "+(e.code||e.message))}}
+  catch(e){b.disabled=false;if(taken(e)){sug=n.replace(/\d+$/,"")+(100+Math.floor(Math.random()*900));$("#sg").innerHTML='الاسم ده مستخدم 😅 <a onclick="$(\'#nm\').value=sug">جرّب: '+esc(sug)+"</a>"}else toast("❌ "+(e.code||e.message))}}
 function start(){$("#wel").style.display="none";$("#app").style.display="block";go("home");
-  if(!db){toast("⚠️ مفيش اتصال بالإنترنت");return}
-  db.collection("store_apps").onSnapshot(s=>{apps=s.docs.map(d=>{const x=d.data();return{id:d.id,name:x.name||"",ver:x.ver||"",url:x.url||"",cat:x.cat||"",desc:x.desc||"",icon:x.icon||"",shots:x.shots||[],sum:x.sum||0,count:x.count||0,t:x.t||0}});render();refreshBtns();tryOpen()},e=>toast("⚠️ تعذر تحميل التطبيقات: "+(e.code||"")));
-  db.collection("store_meta").doc("admin").get().then(m=>{isAdmin=m.exists&&m.data().uid===me.id;render()}).catch(()=>{});
+  connect()}
+async function pollApps(){try{const old={};apps.forEach(a=>old[a.id]=a);const l=await lDocs("store_apps",["name","ver","url","cat","desc","icon","sum","count","t"]);
+  apps=l.map(x=>({id:x.id,name:x.name||"",ver:x.ver||"",url:x.url||"",cat:x.cat||"",desc:x.desc||"",icon:x.icon||"",shots:(old[x.id]&&old[x.id].shots)||[],sum:x.sum||0,count:x.count||0,t:x.t||0}));
+  const ns=JSON.stringify(apps.map(a=>[a.id,a.ver,a.sum,a.count,a.name,a.cat,a.t]));
+  if(ns!==sig){sig=ns;if(cur){const a=apps.find(x=>x.id===cur);if(a&&old[cur]&&old[cur].ver!==a.ver)openD(cur)}render();refreshBtns()}
+  errShown=false;tryOpen()}catch(e){if(!errShown){errShown=true;toast("⚠️ تعذر تحميل التطبيقات: "+(e.code||e.message)+(e.code==="PERMISSION_DENIED"?" — افتح قواعد Firestore":""))}}}
+function connect(){pollApps();setInterval(()=>{if(!document.hidden)pollApps()},30000);document.addEventListener("visibilitychange",()=>{if(!document.hidden)pollApps()});
+  gDoc("store_meta/admin").then(m=>{isAdmin=!!m&&m.uid===me.id;render()}).catch(()=>{});
   try{const p=A&&A.pending&&A.pending();if(p)want=p}catch(e){}}
 if(me)start();
 </script>
