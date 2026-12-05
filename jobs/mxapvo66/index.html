@@ -1,0 +1,770 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#10302A">
+<title>حسبة الكشك (نسخة التليفونات القديمة)</title>
+<script>
+(function(){var P=Array.prototype,O=Object,S=String.prototype;
+function d(o,n,f){if(!o[n])O.defineProperty(o,n,{value:f,writable:true,configurable:true})}
+d(O,'assign',function(t){for(var i=1;i<arguments.length;i++){var s=arguments[i];if(s)for(var k in s)if(O.prototype.hasOwnProperty.call(s,k))t[k]=s[k]}return t});
+d(O,'values',function(o){return O.keys(o).map(function(k){return o[k]})});
+d(O,'entries',function(o){return O.keys(o).map(function(k){return [k,o[k]]})});
+d(P,'find',function(f){for(var i=0;i<this.length;i++)if(f(this[i],i,this))return this[i]});
+d(P,'findIndex',function(f){for(var i=0;i<this.length;i++)if(f(this[i],i,this))return i;return -1});
+d(P,'includes',function(x){return this.indexOf(x)>-1});
+d(S,'padStart',function(n,c){var s=String(this);c=c||' ';while(s.length<n)s=c+s;return s});
+d(S,'includes',function(x){return this.indexOf(x)>-1});
+d(S,'startsWith',function(x){return this.indexOf(x)===0});
+if(!window.fetch)window.fetch=function(u,o){o=o||{};return new Promise(function(res,rej){var x=new XMLHttpRequest();x.open(o.method||'GET',u);for(var k in (o.headers||{}))x.setRequestHeader(k,o.headers[k]);x.onload=function(){res({ok:x.status<400,status:x.status,json:function(){return Promise.resolve(JSON.parse(x.responseText))},text:function(){return Promise.resolve(x.responseText)}})};x.onerror=function(){rej(new Error('network'))};x.send(o.body||null)})};
+if(!('scrollY' in window))O.defineProperty(window,'scrollY',{get:function(){return window.pageYOffset}});
+})();
+</script>
+<script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
+<script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-firestore.js"></script>
+<script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-analytics.js"></script>
+<script src="https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js" defer></script>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:#E8EEE9;color:#10302A;font-family:"Segoe UI",Tahoma,"Noto Sans Arabic",system-ui,sans-serif;font-size:16px}
+#app{max-width:560px;margin:0 auto;padding:10px 12px 40px}
+button,select,input{font:inherit;color:inherit}
+button{border:0;border-radius:12px;min-height:46px;padding:0 14px;background:#10302A;color:#fff;font-weight:700;cursor:pointer}
+button:active{transform:scale(.97)}
+.top{display:flex;align-items:center;margin-bottom:12px}
+.top h1{margin:0;font-size:22px;flex:1}
+.top button{background:transparent;color:#10302A;border:2px solid #10302A;min-height:40px}
+.tot{background:#10302A;color:#fff;border-radius:16px;padding:16px 18px;margin-bottom:12px;font-size:17px}
+.tot b{display:block;font-size:44px;line-height:1.1;color:#F0B323}
+.tot.k{border-bottom:6px solid #0E7A6B}.tot.h{border-bottom:6px solid #7A2E63}
+.tot small{opacity:.7;font-size:13px}
+.big{display:block;width:100%;min-height:92px;font-size:28px;margin-bottom:12px;border-radius:18px}
+.big.k{background:#0E7A6B}.big.h{background:#7A2E63}.big.s{background:#10302A;color:#F0B323}
+.tools{display:flex;margin:12px 0}
+.tools button{flex:1;background:#fff;color:#10302A;border:2px solid #C9D6CE}
+.tools button.arm{background:#F0B323;border-color:#F0B323}
+.rc{list-style:none;margin:0 0 12px;padding:6px 14px;background:#fff;border-radius:14px;border:1px dashed #5E7469}
+.rc li{display:flex;justify-content:space-between;padding:9px 0;border-bottom:1px dashed #C9D6CE}
+.rc li:last-child{border-bottom:0}
+.rc small{color:#5E7469}
+.mut{color:#5E7469}
+details{margin-bottom:12px}
+summary{font-weight:700;padding:8px 2px;cursor:pointer}
+.grid{display:grid;grid-template-columns:1fr 1fr;}
+.card{background:#fff;border-radius:14px;padding:12px;border:1px solid #C9D6CE}
+.card.rent{margin-bottom:12px;border:2px solid #7A2E63}
+.nm{font-weight:800;font-size:17px;margin-bottom:8px;display:flex;align-items:center;}
+.nm i{margin-right:auto;font-style:normal;background:#F0B323;border-radius:20px;padding:0 9px;font-size:14px}
+.pr{color:#5E7469;margin-bottom:8px;min-height:38px;display:flex;align-items:center}
+.ch{display:flex;margin-bottom:8px}
+.ch button{flex:1;min-height:38px;background:#fff;color:#10302A;border:2px solid #C9D6CE}
+.ch button.on{background:#10302A;color:#F0B323;border-color:#10302A}
+.ad{display:flex;}
+.ad select{width:64px;min-height:46px;border-radius:12px;border:2px solid #C9D6CE;background:#fff;text-align:center}
+.ad button{flex:1;background:#0E7A6B}
+.h .ad button,.card.rent .ad button{background:#7A2E63}
+.ad .w{width:100%}
+.sel{width:100%;min-height:48px;border-radius:12px;border:2px solid #10302A;background:#fff;margin-bottom:12px;padding:0 10px}
+.cmp{display:grid;grid-template-columns:1fr 1fr;margin-bottom:12px}
+.col h3{margin:0 0 6px}
+.col .rc{padding:4px 10px;font-size:14px}
+.col .st{font-weight:800;font-size:19px}
+.col.k h3,.col.k .st{color:#0E7A6B}.col.h h3,.col.h .st{color:#7A2E63}
+.grand{background:#10302A;color:#fff;border-radius:16px;padding:18px;text-align:center;font-size:18px}
+.grand b{display:block;font-size:48px;color:#F0B323}
+input{width:100%;min-height:46px;border-radius:12px;border:2px solid #C9D6CE;padding:0 10px;margin:8px 0}
+#toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,20px);background:#10302A;color:#F0B323;padding:12px 20px;border-radius:30px;font-weight:700;opacity:0;pointer-events:none;transition:.2s;z-index:9;max-width:90%;text-align:center}
+#toast.on{opacity:1;transform:translate(-50%,0)}
+html,body{width:100%;overflow-x:hidden;-webkit-text-size-adjust:100%}
+#app{max-width:none;width:100%}
+@media(min-width:700px){#app{max-width:560px}}
+@media(max-width:480px){.big{min-height:70px;font-size:22px}.tot b{font-size:36px}.top h1{font-size:19px}.grid{}.card{padding:10px}.nm{font-size:15px}.col h3{font-size:14px}.col .rc{padding:2px 6px;font-size:12px}.col .st{font-size:15px}.grand b{font-size:34px}.tools button,.top button{font-size:14px;padding:0 8px}}
+
+.grid{display:flex;flex-wrap:wrap;margin:0 -4px}
+.grid>.card{width:calc(50% - 8px);margin:0 4px 8px}
+.cmp{display:flex}
+.cmp>.col{flex:1;min-width:0;margin-right:6px}
+.cmp>.col:first-child{margin-right:0}
+.top>*+*,.tools>*+*,.ch>*+*,.ad>*+*,.rc li>*+*{margin-right:8px}
+.nm>*+*{margin-right:6px}
+.top{padding-top:2px}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div id="toast"></div>
+<script>"use strict";
+var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
+    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
+    return new (P || (P = Promise))(function (resolve, reject) {
+        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
+        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
+        function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
+        step((generator = generator.apply(thisArg, _arguments || [])).next());
+    });
+};
+var __generator = (this && this.__generator) || function (thisArg, body) {
+    var _ = { label: 0, sent: function() { if (t[0] & 1) throw t[1]; return t[1]; }, trys: [], ops: [] }, f, y, t, g = Object.create((typeof Iterator === "function" ? Iterator : Object).prototype);
+    return g.next = verb(0), g["throw"] = verb(1), g["return"] = verb(2), typeof Symbol === "function" && (g[Symbol.iterator] = function() { return this; }), g;
+    function verb(n) { return function (v) { return step([n, v]); }; }
+    function step(op) {
+        if (f) throw new TypeError("Generator is already executing.");
+        while (g && (g = 0, op[0] && (_ = 0)), _) try {
+            if (f = 1, y && (t = op[0] & 2 ? y["return"] : op[0] ? y["throw"] || ((t = y["return"]) && t.call(y), 0) : y.next) && !(t = t.call(y, op[1])).done) return t;
+            if (y = 0, t) op = [op[0] & 2, t.value];
+            switch (op[0]) {
+                case 0: case 1: t = op; break;
+                case 4: _.label++; return { value: op[1], done: false };
+                case 5: _.label++; y = op[1]; op = [0]; continue;
+                case 7: op = _.ops.pop(); _.trys.pop(); continue;
+                default:
+                    if (!(t = _.trys, t = t.length > 0 && t[t.length - 1]) && (op[0] === 6 || op[0] === 2)) { _ = 0; continue; }
+                    if (op[0] === 3 && (!t || (op[1] > t[0] && op[1] < t[3]))) { _.label = op[1]; break; }
+                    if (op[0] === 6 && _.label < t[1]) { _.label = t[1]; t = op; break; }
+                    if (t && _.label < t[2]) { _.label = t[2]; _.ops.push(op); break; }
+                    if (t[2]) _.ops.pop();
+                    _.trys.pop(); continue;
+            }
+            op = body.call(thisArg, _);
+        } catch (e) { op = [6, e]; y = 0; } finally { f = t = 0; }
+        if (op[0] & 5) throw op[1]; return { value: op[0] ? op[1] : void 0, done: true };
+    }
+};
+var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
+    if (pack || arguments.length === 2) for (var i = 0, l = from.length, ar; i < l; i++) {
+        if (ar || !(i in from)) {
+            if (!ar) ar = Array.prototype.slice.call(from, 0, i);
+            ar[i] = from[i];
+        }
+    }
+    return to.concat(ar || Array.prototype.slice.call(from));
+};
+var APP_ID = '49a42bda-59e4-4798-9e34-2f4ba9aa29b0';
+window.ONESIGNAL_APP_ID = APP_ID;
+// قاعدة بيانات الأصناف: [الاسم، الأيقونة، الأسعار]
+var ITEMS = [
+    ['شاي', '🍵', [10]],
+    ['قهوة', '☕', [20, 25]],
+    ['كابتشينو', '☕', [20]],
+    ['كابتشينو بلبن', '🥛', [25]],
+    ['نسكافيه', '☕', [20]],
+    ['نسكافيه بلبن', '🥛', [25, 30]],
+    ['فيوري', '🥤', [25, 30]],
+    ['ازازة مياه', '💧', [10]],
+    ['كانز', '🥫', [20]],
+    ['فتلة', '🥨', [10, 15]],
+    ['شيبسي', '🍟', [10, 15]],
+    ['بسكويت', '🍪', [5, 10]],
+    ['شوكليت', '🍫', [35]],
+    ['سحلب', '🥣', [45]]
+];
+var RENT = [200, 400];
+var DB = 'kiosk_db_v3';
+var S;
+try {
+    S = JSON.parse(localStorage.getItem(DB));
+}
+catch (e) { }
+if (!S || !S.days)
+    S = { days: [], key: '', notif: [] };
+var mkDay = function () { return ({ id: Date.now(), start: Date.now(), e: [], r: [] }); };
+if (!S.days.length)
+    S.days.push(mkDay());
+var save = function () { try {
+    localStorage.setItem(DB, JSON.stringify(S));
+}
+catch (e) { } };
+var cur = function () { return S.days[S.days.length - 1]; };
+var $ = function (id) { return document.getElementById(id); };
+var fmt = function (t) { return new Date(t).toLocaleString('ar-EG', { weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }); };
+var sumE = function (d, a) { return d.e.filter(function (x) { return x.a == a && !x.c; }).reduce(function (s, x) { return s + x.p * x.q; }, 0) + (a == 'h' ? d.r.reduce(function (s, x) { return s + x.p; }, 0) : 0); };
+var cnt = function (d, a, n) { return d.e.filter(function (x) { return x.a == a && x.n == n && !x.c; }).reduce(function (s, x) { return s + x.q; }, 0); };
+var icon = function (n) { return (ITEMS.find(function (i) { return i[0] == n; }) || [0, '🧾'])[1]; };
+var V = { v: 'home', a: 'k', sel: {}, qty: {}, day: null, arm: false };
+function rows(d, a) {
+    var g = {};
+    d.e.filter(function (x) { return x.a == a && !x.c; }).forEach(function (x) { var k = x.n + '|' + x.p; g[k] = g[k] || { n: x.n, p: x.p, q: 0 }; g[k].q += x.q; });
+    var h = Object.values(g).map(function (x) { return "<li><span>".concat(icon(x.n), " ").concat(x.n, " <small>\u00D7 ").concat(x.q, " \u0628\u0633\u0639\u0631 ").concat(x.p, "</small></span><b>").concat(x.p * x.q, "</b></li>"); }).join('');
+    if (a == 'h')
+        h += d.r.map(function (x) { return "<li><span>\uD83C\uDFDB \u062A\u0623\u062C\u064A\u0631 \u0627\u0644\u0628\u0648\u0641\u064A\u0647</span><b>".concat(x.p, "</b></li>"); }).join('');
+    return h || '<li class="mut">لسه مفيش حاجة اتسجلت</li>';
+}
+function head(t, back) { return "<header class=\"top\"><h1>".concat(t, "</h1>").concat(back ? "<button onclick=\"go('".concat(back, "')\">\uD83D\uDD19 \u0631\u062C\u0648\u0639</button>") : '', "</header>"); }
+function tools(a) {
+    return "<div class=\"tools\"><button class=\"".concat(V.arm ? 'arm' : '', "\" onclick=\"newDay()\">").concat(V.arm ? 'اضغط تاني للتأكيد' : '🔄 يوم جديد', "</button>").concat(a ? "<button onclick=\"go('days')\">\uD83D\uDCC5 \u0627\u0644\u0623\u064A\u0627\u0645 \u0627\u0644\u0644\u064A \u0641\u0627\u062A\u062A</button>" : '', "</div>");
+}
+function opts(q) { var h = ''; for (var i = 1; i <= 25; i++)
+    h += "<option".concat(i == q ? ' selected' : '', ">").concat(i, "</option>"); return h; }
+function card(a, x) {
+    var _a;
+    var _b = ITEMS[x], n = _b[0], ic = _b[1], ps = _b[2], k = a + x, p = (_a = V.sel[k]) !== null && _a !== void 0 ? _a : ps[0], q = V.qty[k] || 1, c = cnt(cur(), a, n);
+    return "<div class=\"card ".concat(a, "\"><div class=\"nm\">").concat(ic, " ").concat(n).concat(c ? "<i>".concat(c, "</i>") : '', "</div>\n  ").concat(ps.length > 1 ? "<div class=\"ch\">".concat(ps.map(function (v) { return "<button class=\"".concat(v == p ? 'on' : '', "\" onclick=\"sp('").concat(k, "',").concat(v, ")\">").concat(v, "</button>"); }).join(''), "</div>") : "<div class=\"pr\">".concat(p, " \u062C\u0646\u064A\u0647</div>"), "\n  <div class=\"ad\"><select onchange=\"V.qty['").concat(k, "']=+this.value\">").concat(opts(q), "</select><button onclick=\"add('").concat(a, "',").concat(x, ")\">\u0632\u0648\u0651\u062F</button></div></div>");
+}
+function rentCard() {
+    var _a;
+    var p = (_a = V.sel.rent) !== null && _a !== void 0 ? _a : RENT[0], all = S.days.filter(function (d) { return d.r.length; }).reverse();
+    var n = S.days.reduce(function (s, d) { return s + d.r.length; }, 0);
+    return "<div class=\"card rent h\"><div class=\"nm\">\uD83C\uDFDB \u062A\u0623\u062C\u064A\u0631 \u0627\u0644\u0628\u0648\u0641\u064A\u0647</div>\n  <div class=\"ch\">".concat(RENT.map(function (v) { return "<button class=\"".concat(v == p ? 'on' : '', "\" onclick=\"sp('rent',").concat(v, ")\">").concat(v, "</button>"); }).join(''), "</div>\n  <div class=\"ad\"><button class=\"w\" onclick=\"addRent()\">\u062A\u0645 \u0627\u0644\u062A\u0623\u062C\u064A\u0631</button></div>\n  <details><summary>\uD83D\uDDD3 \u0627\u0644\u0623\u064A\u0627\u0645 \u0627\u0644\u0644\u064A \u0623\u062C\u0651\u0631\u062A \u0641\u064A\u0647\u0627 (").concat(n, ")</summary><ul class=\"rc\">").concat(all.map(function (d) { return d.r.map(function (r) { return "<li><span>".concat(fmt(r.t), "</span><b>").concat(r.p, "</b></li>"); }).join(''); }).join('') || '<li class="mut">لسه مفيش تأجير</li>', "</ul></details></div>");
+}
+function dayView(a) {
+    var ds = __spreadArray([], S.days, true).reverse(), d = S.days.find(function (x) { return x.id == V.day; }) || ds[0];
+    var sel = "<select class=\"sel\" onchange=\"V.day=+this.value;render()\">".concat(ds.map(function (x) { return "<option value=\"".concat(x.id, "\"").concat(x.id == d.id ? ' selected' : '', ">").concat(x == cur() ? 'النهارده — ' : '').concat(fmt(x.start), "</option>"); }).join(''), "</select>");
+    var blk = function (b) { return "<section class=\"col ".concat(b, "\"><h3>").concat(b == 'k' ? '☕ الكشك' : '🎊 القاعة', "</h3><ul class=\"rc\">").concat(rows(d, b), "</ul><div class=\"st\">").concat(sumE(d, b), " \u062C\u0646\u064A\u0647</div></section>"); };
+    if (a)
+        return sel + blk(a);
+    return sel + "<div class=\"cmp\">".concat(blk('k')).concat(blk('h'), "</div><div class=\"grand\">\u0627\u0644\u0625\u062C\u0645\u0627\u0644\u064A (\u0643\u0634\u0643 + \u0642\u0627\u0639\u0629)<b>").concat(sumE(d, 'k') + sumE(d, 'h'), " \u062C\u0646\u064A\u0647 \uD83D\uDCB0</b></div>");
+}
+var VIEWS = {
+    home: function () {
+        var d = cur();
+        return head('🛎 حسبة الكشك') +
+            "<div class=\"tot\">\u0645\u062C\u0645\u0648\u0639 \u0627\u0644\u0646\u0647\u0627\u0631\u062F\u0647<b>".concat(sumE(d, 'k') + sumE(d, 'h'), " \u062C\u0646\u064A\u0647</b><small>\u0627\u0644\u064A\u0648\u0645 \u0628\u062F\u0623 ").concat(fmt(d.start), "</small></div>\n    <button class=\"big k\" onclick=\"go('area','k')\">\u0627\u0644\u0643\u0634\u0643 \u2615</button>\n    <button class=\"big h\" onclick=\"go('area','h')\">\u0627\u0644\u0642\u0627\u0639\u0629 \uD83C\uDF8A</button>\n    <button class=\"big s\" onclick=\"go('tot')\">\u062D\u0633\u0628\u0629 \u0627\u0644\u0645\u062C\u0627\u0645\u064A\u0639 \uD83E\uDDEE</button>\n    ").concat(tools(), "<div class=\"tools\"><button onclick=\"go('set')\">\u2699\uFE0F \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0625\u0634\u0639\u0627\u0631\u0627\u062A</button></div>");
+    },
+    area: function () {
+        var a = V.a, d = cur();
+        return head(a == 'k' ? 'الكشك ☕' : 'القاعة 🎊', 'home') +
+            "<div class=\"tot ".concat(a, "\">\u0645\u062C\u0645\u0648\u0639 \u0627\u0644\u0646\u0647\u0627\u0631\u062F\u0647<b>").concat(sumE(d, a), " \u062C\u0646\u064A\u0647</b></div>\n    <details open><summary>\uD83E\uDDFE \u0646\u062A\u0627\u064A\u062C \u0627\u0644\u0646\u0647\u0627\u0631\u062F\u0647</summary><ul class=\"rc\">").concat(rows(d, a), "</ul></details>\n    ").concat(tools(a)).concat(a == 'h' ? rentCard() : '', "\n    <div class=\"grid\">").concat(ITEMS.map(function (_, x) { return card(a, x); }).join(''), "</div>");
+    },
+    days: function () { return head(V.a == 'k' ? 'الأيام اللي فاتت — الكشك ☕' : 'الأيام اللي فاتت — القاعة 🎊', 'area') + dayView(V.a); },
+    tot: function () { return head('حسبة المجاميع 🧮', 'home') + dayView(null); },
+    set: function () {
+        return head('إعدادات الإشعارات ⚙️', 'home') +
+            "<div class=\"card\"><b>OneSignal REST API Key</b>\n    <input id=\"ky\" type=\"password\" value=\"".concat(S.key || '', "\" placeholder=\"\u0627\u0644\u0635\u0642 \u0627\u0644\u0645\u0641\u062A\u0627\u062D \u0647\u0646\u0627 \u0644\u0648 \u0627\u0644\u0645\u062D\u0648\u0644 \u0645\u0634 \u062D\u0627\u0637\u0647\">\n    <div class=\"ad\"><button onclick=\"saveKey()\">\u062D\u0641\u0638</button><button onclick=\"testPush()\">\u062C\u0631\u0651\u0628 \u0625\u0634\u0639\u0627\u0631</button></div>\n    <p class=\"mut\" id=\"st\">").concat(key() ? 'المفتاح موجود ✅' : 'من غير المفتاح الإشعارات اللي برا التطبيق مش هتتجدول', "</p></div>");
+    }
+};
+function render() { var y = scrollY; $('app').innerHTML = VIEWS[V.v](); scrollTo(0, y); }
+function go(v, a) { V.v = v; if (a)
+    V.a = a; V.day = null; V.arm = false; render(); scrollTo(0, 0); }
+function sp(k, v) { V.sel[k] = v; render(); }
+var tt;
+function toast(m) { var t = $('toast'); t.textContent = m; t.classList.add('on'); clearTimeout(tt); tt = setTimeout(function () { return t.classList.remove('on'); }, 1800); }
+function add(a, x) {
+    var _a;
+    var _b = ITEMS[x], n = _b[0], ic = _b[1], ps = _b[2], k = a + x, p = (_a = V.sel[k]) !== null && _a !== void 0 ? _a : ps[0], q = V.qty[k] || 1;
+    cur().e.push({ a: a, n: n, p: p, q: q, t: Date.now() });
+    save();
+    toast("\u062A\u0645 \u0627\u0644\u062A\u0632\u0648\u064A\u062F ".concat(cnt(cur(), a, n), " ").concat(n, " ").concat(ic) + (q > 1 ? " (+".concat(q, ")") : ''));
+    render();
+    resched();
+}
+function addRent() {
+    var _a;
+    cur().r.push({ p: (_a = V.sel.rent) !== null && _a !== void 0 ? _a : RENT[0], t: Date.now() });
+    save();
+    toast('تم تسجيل تأجير البوفيه 🏛');
+    render();
+    resched();
+}
+function newDay() {
+    if (!V.arm) {
+        V.arm = true;
+        render();
+        setTimeout(function () { if (V.arm) {
+            V.arm = false;
+            render();
+        } }, 4000);
+        return;
+    }
+    V.arm = false;
+    S.days.push(mkDay());
+    save();
+    render();
+    toast('بدأ يوم جديد 🔄');
+    resched();
+}
+// ===== الإشعارات (OneSignal) =====
+var key = function () { return window.ONESIGNAL_REST_API_KEY || S.key || ''; };
+function os(m, path, body) {
+    return fetch('https://onesignal.com/api/v1/' + path, { method: m, headers: { 'Content-Type': 'application/json', 'Authorization': 'Basic ' + key() }, body: body ? JSON.stringify(body) : undefined }).then(function (r) { return r.json(); });
+}
+function msg(t, m, at) {
+    var b = { app_id: APP_ID, included_segments: ['Subscribed Users'], headings: { en: t, ar: t }, contents: { en: m, ar: m } };
+    if (at)
+        b.send_after = at.toString();
+    return os('POST', 'notifications', b);
+}
+var R = 0;
+function resched() {
+    return __awaiter(this, void 0, void 0, function () {
+        var me, old, d, k, h, body, mid, jobs, i, _i, jobs_1, j, r, e_1;
+        return __generator(this, function (_a) {
+            switch (_a.label) {
+                case 0:
+                    if (!key())
+                        return [2 /*return*/];
+                    me = ++R, old = S.notif || [];
+                    S.notif = [];
+                    save();
+                    old.forEach(function (id) { return os('DELETE', 'notifications/' + id + '?app_id=' + APP_ID).catch(function () { }); });
+                    d = cur(), k = sumE(d, 'k'), h = sumE(d, 'h');
+                    body = "\u2615 \u0627\u0644\u0643\u0634\u0643 ".concat(k, " + \uD83C\uDF8A \u0627\u0644\u0642\u0627\u0639\u0629 ").concat(h, " = \uD83D\uDCB0 ").concat(k + h, " \u062C\u0646\u064A\u0647");
+                    mid = new Date();
+                    mid.setHours(24, 0, 0, 0);
+                    jobs = [['🧮 تم حسب مجاميعك الكلية', body, mid]];
+                    for (i = 1; i <= 4; i++)
+                        jobs.push(['⏰ حسبتك دلوقتي', (i == 1 ? 'بقالك ساعتين ونص من غير إضافة. ' : 'لسه من غير إضافة. ') + body, new Date(Date.now() + i * 9e6)]);
+                    _i = 0, jobs_1 = jobs;
+                    _a.label = 1;
+                case 1:
+                    if (!(_i < jobs_1.length)) return [3 /*break*/, 6];
+                    j = jobs_1[_i];
+                    if (me != R)
+                        return [2 /*return*/];
+                    _a.label = 2;
+                case 2:
+                    _a.trys.push([2, 4, , 5]);
+                    return [4 /*yield*/, msg(j[0], j[1], j[2])];
+                case 3:
+                    r = _a.sent();
+                    if (r.id)
+                        S.notif.push(r.id);
+                    return [3 /*break*/, 5];
+                case 4:
+                    e_1 = _a.sent();
+                    return [3 /*break*/, 5];
+                case 5:
+                    _i++;
+                    return [3 /*break*/, 1];
+                case 6:
+                    save();
+                    return [2 /*return*/];
+            }
+        });
+    });
+}
+function saveKey() { S.key = $('ky').value.trim(); save(); toast('اتحفظ ✅'); render(); resched(); }
+function testPush() {
+    var st = $('st');
+    if (!key()) {
+        st.textContent = 'ضيف المفتاح الأول';
+        return;
+    }
+    st.textContent = 'جاري الإرسال...';
+    msg('🛎 تجربة', 'الإشعارات شغالة ✅').then(function (r) { st.textContent = r.id ? 'اتبعت ✅' : 'فشل: ' + JSON.stringify(r.errors || r); }).catch(function () { st.textContent = 'فشل الاتصال بالإنترنت'; });
+}
+// تهيئة OneSignal داخل التطبيق (المحول بيتولى الباقي)
+try {
+    if (window.plugins && window.plugins.OneSignal) {
+        var o = window.plugins.OneSignal;
+        o.initialize ? o.initialize(APP_ID) : o.setAppId && o.setAppId(APP_ID);
+    }
+    else if (false) {
+        window.OneSignalDeferred = window.OneSignalDeferred || [];
+        var s = document.createElement('script');
+        s.src = 'https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js';
+        s.defer = true;
+        document.head.appendChild(s);
+        OneSignalDeferred.push(function (o) { return o.init({ appId: APP_ID }); });
+    }
+}
+catch (e) { }
+render();
+resched();
+</script>
+<script>"use strict";
+var __assign = (this && this.__assign) || function () {
+    __assign = Object.assign || function(t) {
+        for (var s, i = 1, n = arguments.length; i < n; i++) {
+            s = arguments[i];
+            for (var p in s) if (Object.prototype.hasOwnProperty.call(s, p))
+                t[p] = s[p];
+        }
+        return t;
+    };
+    return __assign.apply(this, arguments);
+};
+var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
+    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
+    return new (P || (P = Promise))(function (resolve, reject) {
+        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
+        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
+        function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
+        step((generator = generator.apply(thisArg, _arguments || [])).next());
+    });
+};
+var __generator = (this && this.__generator) || function (thisArg, body) {
+    var _ = { label: 0, sent: function() { if (t[0] & 1) throw t[1]; return t[1]; }, trys: [], ops: [] }, f, y, t, g = Object.create((typeof Iterator === "function" ? Iterator : Object).prototype);
+    return g.next = verb(0), g["throw"] = verb(1), g["return"] = verb(2), typeof Symbol === "function" && (g[Symbol.iterator] = function() { return this; }), g;
+    function verb(n) { return function (v) { return step([n, v]); }; }
+    function step(op) {
+        if (f) throw new TypeError("Generator is already executing.");
+        while (g && (g = 0, op[0] && (_ = 0)), _) try {
+            if (f = 1, y && (t = op[0] & 2 ? y["return"] : op[0] ? y["throw"] || ((t = y["return"]) && t.call(y), 0) : y.next) && !(t = t.call(y, op[1])).done) return t;
+            if (y = 0, t) op = [op[0] & 2, t.value];
+            switch (op[0]) {
+                case 0: case 1: t = op; break;
+                case 4: _.label++; return { value: op[1], done: false };
+                case 5: _.label++; y = op[1]; op = [0]; continue;
+                case 7: op = _.ops.pop(); _.trys.pop(); continue;
+                default:
+                    if (!(t = _.trys, t = t.length > 0 && t[t.length - 1]) && (op[0] === 6 || op[0] === 2)) { _ = 0; continue; }
+                    if (op[0] === 3 && (!t || (op[1] > t[0] && op[1] < t[3]))) { _.label = op[1]; break; }
+                    if (op[0] === 6 && _.label < t[1]) { _.label = t[1]; t = op; break; }
+                    if (t && _.label < t[2]) { _.label = t[2]; _.ops.push(op); break; }
+                    if (t[2]) _.ops.pop();
+                    _.trys.pop(); continue;
+            }
+            op = body.call(thisArg, _);
+        } catch (e) { op = [6, e]; y = 0; } finally { f = t = 0; }
+        if (op[0] & 5) throw op[1]; return { value: op[0] ? op[1] : void 0, done: true };
+    }
+};
+var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
+    if (pack || arguments.length === 2) for (var i = 0, l = from.length, ar; i < l; i++) {
+        if (ar || !(i in from)) {
+            if (!ar) ar = Array.prototype.slice.call(from, 0, i);
+            ar[i] = from[i];
+        }
+    }
+    return to.concat(ar || Array.prototype.slice.call(from));
+};
+/* ===== النسخة الثانية: إضافات فقط ===== */
+(function () { var m = document.querySelector('meta[name=viewport]'), w = screen.width; if (m && innerWidth > 720 && w <= 720)
+    m.content = 'width=' + w + ',initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover'; })();
+var RK = '';
+window.ONESIGNAL_REST_API_KEY = RK;
+var NM = { coco: 'كوكو', moaz: 'معاذ بدر', ahmed: 'احمد صبري', nabil: 'نبيل' };
+var AN = { k: 'الكشك ☕', h: 'القاعة 🎊', y: 'قهوة مركز الشباب 🎮' };
+var DR = ['شاي', 'قهوة', 'كابتشينو', 'كابتشينو بلبن', 'نسكافيه', 'نسكافيه بلبن', 'سحلب'];
+ITEMS.find(function (i) { return i[0] == 'كانز'; })[2] = [20, 25, 30];
+ITEMS.push(['سجاير كليوباترا', '🚬', [55, 60]], ['سجاير بوكس', '🚬', [55, 60]], ['سجاير LM', '🚬', [95, 100]], ['سجاير ميريت', '🚬', [125, 130]], ['علبة سجاير', '🚬', [125, 130]], ['صاروخ', '🚀', [15, 20, 25, 30]], ['علبة مناديل', '🧻', [5]], ['ساعة بلايستيشن', '🎮', [60], 10, 'y']);
+document.head.insertAdjacentHTML('beforeend', '<style>.tot.y{border-bottom:6px solid #C2410C}.card.y .ad button,.big.y{background:#C2410C}.col.y h3,.col.y .st{color:#C2410C}.cmp{font-size:13px}.cmp .rc li{flex-wrap:wrap}</style>');
+var ME = localStorage.getItem('kiosk_me3'), ALL = [], CU = [], QB = [], PU = [], CL = {}, db = null;
+var rr = function () { var a = document.activeElement; if (!(a && a.tagName == 'INPUT'))
+    render(); };
+try {
+    firebase.initializeApp({ apiKey: "AIzaSyDXZO_Oc1Vm4qD6G5Pm7Bx57flVaXXl4Os", authDomain: "akhbar-sarawa.firebaseapp.com", projectId: "akhbar-sarawa", storageBucket: "akhbar-sarawa.firebasestorage.app", messagingSenderId: "132488686373", appId: "1:132488686373:web:79f462761b972e453d48cc", measurementId: "G-XEKP71SCP8" });
+    try {
+        firebase.analytics();
+    }
+    catch (e) { }
+    db = firebase.firestore();
+    var ls = function (c, f) { return db.collection(c).onSnapshot(function (s) { f(s); rr(); }, function () { }); };
+    ls('kiosk3_e', function (s) { return ALL = s.docs.map(function (d) { return d.data(); }); });
+    ls('kiosk3_c', function (s) { return CU = s.docs.map(function (d) { return d.id; }).sort(); });
+    ls('kiosk3_q', function (s) { return QB = s.docs.map(function (d) { return d.data(); }); });
+    ls('kiosk3_p', function (s) { return PU = s.docs.map(function (d) { return d.data(); }); });
+    db.collection('kiosk3_m').doc('claims').onSnapshot(function (s) { CL = s.data() || {}; rr(); }, function () { });
+    db.collection('kiosk3_m').doc('cfg').onSnapshot(function (s) { var k = (s.data() || {}).k; if (k) {
+        window.ONESIGNAL_REST_API_KEY = k;
+        resched();
+    } }, function () { });
+}
+catch (e) { }
+// ===== الهوية: أول فتحة فقط =====
+function who() { return "<header class=\"top\"><h1>\u0645\u064A\u0646 \u0627\u0646\u062A\u061F \uD83D\uDC4B</h1></header>" + Object.keys(NM).filter(function (u) { return !CL[u]; }).map(function (u) { return "<button class=\"big ".concat(u == 'coco' ? 's' : 'k', "\" onclick=\"pick('").concat(u, "')\">").concat(NM[u], "</button>"); }).join('') + (DEVASK ? codeBox : "<button class=\"big s\" onclick=\"devAsk()\">\u0627\u0644\u0645\u0628\u0631\u0645\u062C \uD83D\uDD27</button>"); }
+function pick(u) {
+    var _this = this;
+    if (!db)
+        return fin(u);
+    var r = db.collection('kiosk3_m').doc('claims');
+    db.runTransaction(function (t) { return __awaiter(_this, void 0, void 0, function () {
+        var s;
+        var _a;
+        return __generator(this, function (_b) {
+            switch (_b.label) {
+                case 0: return [4 /*yield*/, t.get(r)];
+                case 1:
+                    s = _b.sent();
+                    if (s.exists && s.data()[u])
+                        throw 1;
+                    t.set(r, (_a = {}, _a[u] = 1, _a), { merge: true });
+                    return [2 /*return*/];
+            }
+        });
+    }); }).then(function () { return fin(u); }).catch(function () { return toast('الاسم ده اتاخد'); });
+}
+function fin(u) { ME = u; localStorage.setItem('kiosk_me3', u); OSlogin(); render(); resched(); }
+function OSlogin() { try {
+    var o = window.plugins && window.plugins.OneSignal;
+    if (o && o.login)
+        o.login(ME);
+    else if (window.OneSignalDeferred)
+        OneSignalDeferred.push(function (x) { return x.login(ME); });
+}
+catch (e) { } }
+// ===== أساسيات معدّلة =====
+function render() { var y = scrollY; $('app').innerHTML = ME ? VIEWS[V.v]() : who(); scrollTo(0, y); }
+function go(v, a) { V.v = v; if (a)
+    V.a = a; V.day = null; V.arm = false; if (v != 'cu' && v != 'qb')
+    V.p = null; if (v != 'acct')
+    V.c = null; render(); scrollTo(0, 0); }
+function opts(q, m) { var h = ''; for (var i = 1; i <= (m || 25); i++)
+    h += "<option".concat(i == q ? ' selected' : '', ">").concat(i, "</option>"); return h; }
+function card(a, x) {
+    var _a;
+    var _b = ITEMS[x], n = _b[0], ic = _b[1], ps = _b[2], mx = _b[3], k = a + x, p = (_a = V.sel[k]) !== null && _a !== void 0 ? _a : ps[0], q = V.qty[k] || 1, c = cnt(cur(), a, n);
+    return "<div class=\"card ".concat(a, "\"><div class=\"nm\">").concat(ic, " ").concat(n).concat(c ? "<i>".concat(c, "</i>") : '', "</div>\n  ").concat(ps.length > 1 ? "<div class=\"ch\">".concat(ps.map(function (v) { return "<button class=\"".concat(v == p ? 'on' : '', "\" onclick=\"sp('").concat(k, "',").concat(v, ")\">").concat(v, "</button>"); }).join(''), "</div>") : "<div class=\"pr\">".concat(p, " \u062C\u0646\u064A\u0647</div>"), "\n  <div class=\"ad\"><select onchange=\"V.qty['").concat(k, "']=+this.value\">").concat(opts(q, mx), "</select><button onclick=\"add('").concat(a, "',").concat(x, ")\">\u0632\u0648\u0651\u062F</button></div></div>");
+}
+var items = function (a) { return ITEMS.map(function (i, x) { return i[4] && i[4] != a ? '' : card(a, x); }).join(''); };
+var mir = function (o) { try {
+    db && db.collection('kiosk3_e').add(o);
+}
+catch (e) { } };
+function add(a, x) {
+    var _a;
+    var _b = ITEMS[x], n = _b[0], ic = _b[1], ps = _b[2], k = a + x, p = (_a = V.sel[k]) !== null && _a !== void 0 ? _a : ps[0], q = V.qty[k] || 1, e = { a: a, n: n, p: p, q: q, t: Date.now(), u: ME, d: cur().id };
+    if (V.c)
+        e.c = V.c;
+    cur().e.push(e);
+    save();
+    mir(e);
+    toast(V.c ? "\u0627\u062A\u0633\u062C\u0644 ".concat(q, " ").concat(n, " ").concat(ic, " \u0639\u0644\u0649 \u062D\u0633\u0627\u0628 ").concat(V.c) : "\u062A\u0645 \u0627\u0644\u062A\u0632\u0648\u064A\u062F ".concat(cnt(cur(), a, n), " ").concat(n, " ").concat(ic) + (q > 1 ? " (+".concat(q, ")") : ''));
+    render();
+    resched();
+}
+function addRent() {
+    var _a;
+    var p = (_a = V.sel.rent) !== null && _a !== void 0 ? _a : RENT[0], t = Date.now();
+    cur().r.push({ p: p, t: t });
+    save();
+    mir({ u: ME, a: 'h', n: '__rent', p: p, q: 1, t: t, d: cur().id, rent: 1 });
+    toast('تم تسجيل تأجير البوفيه 🏛');
+    render();
+    resched();
+}
+function fromAll(u) {
+    var g = {};
+    ALL.filter(function (e) { return u == '*' || e.u == u; }).forEach(function (e) { var id = u == '*' ? new Date(e.t).setHours(0, 0, 0, 0) : (e.d || 0), D = g[id] = g[id] || { id: id, start: id, e: [], r: [] }; e.rent ? D.r.push({ p: e.p, t: e.t }) : D.e.push(e); });
+    return Object.values(g).sort(function (a, b) { return a.id - b.id; });
+}
+function dayView(a) {
+    var L = V.p ? fromAll(V.p) : (ME == 'coco' && V.v == 'tot' ? fromAll('*') : S.days), ds = __spreadArray([], L, true).reverse(), d = L.find(function (x) { return x.id == V.day; }) || ds[0];
+    if (!d)
+        return '<div class="card mut">لسه مفيش مبيعات</div>';
+    var sel = "<select class=\"sel\" onchange=\"V.day=+this.value;render()\">".concat(ds.map(function (x) { return "<option value=\"".concat(x.id, "\"").concat(x.id == d.id ? ' selected' : '', ">").concat(x == cur() ? 'النهارده — ' : '').concat(fmt(x.start), "</option>"); }).join(''), "</select>");
+    var blk = function (b) { return "<section class=\"col ".concat(b, "\"><h3>").concat(AN[b], "</h3><ul class=\"rc\">").concat(rows(d, b), "</ul><div class=\"st\">").concat(sumE(d, b), " \u062C\u0646\u064A\u0647</div></section>"); };
+    if (a)
+        return sel + blk(a);
+    var A = ['k', 'h', 'y'];
+    return sel + "<div class=\"cmp\">".concat(A.map(blk).join(''), "</div><div class=\"grand\">\u0627\u0644\u0625\u062C\u0645\u0627\u0644\u064A (\u0643\u0634\u0643 + \u0642\u0627\u0639\u0629 + \u0645\u0631\u0643\u0632)<b>").concat(A.reduce(function (s, b) { return s + sumE(d, b); }, 0), " \u062C\u0646\u064A\u0647 \uD83D\uDCB0</b></div>");
+}
+// ===== الشاشات =====
+VIEWS.home = function () {
+    var d = cur();
+    return head('🛎 حسبة الكشك') +
+        "<div class=\"tot\">".concat(NM[ME], " \u2014 \u0645\u062C\u0645\u0648\u0639 \u0627\u0644\u0646\u0647\u0627\u0631\u062F\u0647<b>").concat(sumE(d, 'k') + sumE(d, 'h') + sumE(d, 'y'), " \u062C\u0646\u064A\u0647</b><small>\u0627\u0644\u064A\u0648\u0645 \u0628\u062F\u0623 ").concat(fmt(d.start), "</small></div>\n  <button class=\"big y\" onclick=\"go('area','y')\">\u0642\u0647\u0648\u0629 \u0645\u0631\u0643\u0632 \u0627\u0644\u0634\u0628\u0627\u0628 \uD83C\uDFAE</button>\n  <button class=\"big k\" onclick=\"go('area','k')\">\u0627\u0644\u0643\u0634\u0643 \u2615</button>\n  <button class=\"big h\" onclick=\"go('area','h')\">\u0627\u0644\u0642\u0627\u0639\u0629 \uD83C\uDF8A</button>\n  <button class=\"big s\" onclick=\"go('tot')\">\u062D\u0633\u0628\u0629 \u0627\u0644\u0645\u062C\u0627\u0645\u064A\u0639 \uD83E\uDDEE</button>\n  ").concat(ME == 'coco' ? "<button class=\"big s\" onclick=\"go('cl')\">\u0627\u0644\u0639\u0645\u0644\u0627\u0621 \uD83D\uDC65</button><button class=\"big s\" onclick=\"go('buy')\">\u0627\u0644\u0645\u0646\u062A\u062C\u0627\u062A \u0627\u0644\u0645\u0634\u062A\u0631\u0627\u0629 \uD83D\uDED2</button>" : '', "\n  ").concat(tools()).concat(ME == 'dev' ? "<div class=\"tools\"><button onclick=\"go('set')\">\u2699\uFE0F \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0625\u0634\u0639\u0627\u0631\u0627\u062A</button></div>" : '');
+};
+VIEWS.area = function () {
+    var a = V.a, d = cur();
+    return head(AN[a], 'home') +
+        "<div class=\"tot ".concat(a, "\">\u0645\u062C\u0645\u0648\u0639 \u0627\u0644\u0646\u0647\u0627\u0631\u062F\u0647<b>").concat(sumE(d, a), " \u062C\u0646\u064A\u0647</b></div>\n  <details open><summary>\uD83E\uDDFE \u0646\u062A\u0627\u064A\u062C \u0627\u0644\u0646\u0647\u0627\u0631\u062F\u0647</summary><ul class=\"rc\">").concat(rows(d, a), "</ul></details>\n  ").concat(tools(a)).concat(a == 'h' ? rentCard() : '', "\n  <button class=\"big s\" style=\"min-height:56px;font-size:20px\" onclick=\"go('cu2')\">\uD83D\uDCD2 \u0639\u0644\u0649 \u0627\u0644\u062D\u0633\u0627\u0628</button>\n  <div class=\"grid\">").concat(items(a), "</div>");
+};
+VIEWS.days = function () { return head('الأيام اللي فاتت — ' + AN[V.a], 'area') + dayView(V.a); };
+VIEWS.tot = function () { return head('حسبة المجاميع 🧮', 'home') + dayView(null); };
+// حسابات العملاء (كشك + قاعة)
+var cTot = function (n) { return ALL.filter(function (e) { return e.c == n; }).reduce(function (s, e) { return s + e.p * e.q; }, 0); };
+VIEWS.cu2 = function () { return head('📒 على الحساب — ' + AN[V.a], 'area') + "<div class=\"tot ".concat(V.a, "\">\u0625\u062C\u0645\u0627\u0644\u064A \u0627\u0644\u0644\u064A \u0639\u0644\u0649 \u0627\u0644\u062D\u0633\u0627\u0628<b>").concat(CU.reduce(function (t, n) { return t + cTot(n); }, 0), " \u062C\u0646\u064A\u0647</b></div>") +
+    "<div class=\"card\"><input id=\"nn\" placeholder=\"\u0627\u0633\u0645 \u0627\u0644\u0639\u0645\u064A\u0644\"><div class=\"ad\"><button class=\"w\" onclick=\"addC()\">\u0636\u064A\u0641 \u0627\u0633\u0645 \u062C\u062F\u064A\u062F</button></div></div><br>\n  <ul class=\"rc\">".concat(CU.map(function (n, i) { return "<li onclick=\"openC(".concat(i, ")\" style=\"cursor:pointer\"><span>\uD83D\uDC64 ").concat(n, "</span><b>").concat(cTot(n), " \u062C\u0646\u064A\u0647</b></li>"); }).join('') || '<li class="mut">مفيش أسماء لسه</li>', "</ul>"); };
+function addC() { var n = $('nn').value.trim().replace(/\//g, ''); if (!n || !db)
+    return toast('اكتب الاسم'); db.collection('kiosk3_c').doc(n).set({ t: Date.now() }); $('nn').value = ''; }
+function openC(i) { V.c = CU[i]; go('acct'); }
+VIEWS.acct = function () {
+    var l = ALL.filter(function (e) { return e.c == V.c; }), t = l.reduce(function (s, e) { return s + e.p * e.q; }, 0), a = V.a;
+    var r = ['k', 'h', 'y'].map(function (b) { return l.some(function (e) { return e.a == b; }) ? "<li><b>".concat(AN[b], "</b></li>") + rows({ e: l.map(function (e) { return (__assign(__assign({}, e), { c: 0 })); }), r: [] }, b) : ''; }).join('') || '<li class="mut">لسه مفيش حاجة على حسابه</li>';
+    return head('👤 ' + V.c, 'cu2') + "<div class=\"tot ".concat(a, "\">\u0625\u062C\u0645\u0627\u0644\u064A \u062D\u0633\u0627\u0628 \u0627\u0644\u0639\u0645\u064A\u0644<b>").concat(t, " \u062C\u0646\u064A\u0647</b></div>\n  <details open><summary>\uD83E\uDDFE \u0627\u0644\u0644\u064A \u0627\u062A\u0633\u062C\u0644 \u0639\u0644\u064A\u0647</summary><ul class=\"rc\">").concat(r, "</ul></details>\n  <div class=\"grid\">").concat(items(a), "</div>");
+};
+// كوكو فقط: العملاء + القبض + المنتجات المشتراة
+VIEWS.cl = function () { return head('العملاء 👥', 'home') + ['moaz', 'ahmed', 'nabil'].map(function (u) { return "<button class=\"big k\" onclick=\"V.p='".concat(u, "';go('cu')\">").concat(NM[u], "</button>"); }).join(''); };
+VIEWS.cu = function () { return head(NM[V.p], ME == 'dev' ? 'names' : 'cl') + dayView(null) + "<br><button class=\"big s\" style=\"min-height:60px;font-size:22px\" onclick=\"go('qb')\">\u0627\u0644\u0642\u0628\u0636 \uD83D\uDCB5</button>"; };
+VIEWS.qb = function () {
+    var l = QB.filter(function (q) { return q.u == V.p; }).sort(function (a, b) { return b.t - a.t; }), t = l.reduce(function (s, q) { return s + q.days * q.amt; }, 0), qa = V.qa || 'k';
+    return head('القبض — ' + NM[V.p], 'cu') + "<div class=\"card\"><div class=\"ch\">".concat(['k', 'h', 'y'].map(function (b) { return "<button class=\"".concat(b == qa ? 'on' : '', "\" onclick=\"V.qa='").concat(b, "';render()\">").concat(AN[b], "</button>"); }).join(''), "</div>\n  <input id=\"qd\" type=\"number\" inputmode=\"numeric\" placeholder=\"\u0639\u062F\u062F \u0627\u0644\u0623\u064A\u0627\u0645\" value=\"1\"><input id=\"qm\" type=\"number\" inputmode=\"numeric\" placeholder=\"\u0627\u0644\u0642\u0628\u0636 (\u0627\u0644\u064A\u0648\u0645\u064A\u0629)\">\n  <div class=\"ad\"><button class=\"w\" onclick=\"addQ()\">\u0635\u062D \u2705</button></div></div><br>\n  <ul class=\"rc\">").concat(l.map(function (q) { return "<li><span>".concat(fmt(q.t), " ").concat(AN[q.area], " <small>").concat(q.days, " \u064A\u0648\u0645 \u00D7 ").concat(q.amt, "</small></span><b>").concat(q.days * q.amt, "</b></li>"); }).join('') || '<li class="mut">لسه مفيش قبض</li>', "</ul>\n  <div class=\"grand\">\u0625\u062C\u0645\u0627\u0644\u064A \u0627\u0644\u0642\u0628\u0636<b>").concat(t, " \u062C\u0646\u064A\u0647 \uD83D\uDCB5</b></div>");
+};
+function addQ() {
+    var d = +$('qd').value || 1, m = +$('qm').value, u = V.p, ar = V.qa || 'k';
+    if (!m || !db)
+        return toast('اكتب مبلغ القبض');
+    db.collection('kiosk3_q').add({ u: u, area: ar, days: d, amt: m, t: Date.now() });
+    var tot = QB.filter(function (q) { return q.u == u; }).reduce(function (s, q) { return s + q.days * q.amt; }, 0) + d * m;
+    msg('💵 قبض جديد', "\uD83D\uDCB5 ".concat(NM[u], " \u0642\u0628\u0636 ").concat(d, " \u064A\u0648\u0645 \u00D7 ").concat(m, " = ").concat(d * m, " \u062C\u0646\u064A\u0647 (").concat(AN[ar], ")\n\uD83D\uDCB0 \u0625\u062C\u0645\u0627\u0644\u064A \u0642\u0628\u0636\u0647 ").concat(tot, " \u062C\u0646\u064A\u0647"), null, ['moaz', 'ahmed', 'nabil']).catch(function () { });
+    $('qm').value = '';
+    toast('تم تسجيل القبض ✅');
+}
+VIEWS.buy = function () {
+    var P = ITEMS.filter(function (i) { return !DR.includes(i[0]) && !i[4]; }), g = {};
+    PU.forEach(function (p) { var o = g[p.n] = g[p.n] || { q: 0, c: 0 }; o.q += p.q; o.c += p.c || 0; });
+    var tc = Object.values(g).reduce(function (s, o) { return s + o.c; }, 0);
+    return head('المنتجات المشتراة 🛒', 'home') + "<div class=\"card\"><select id=\"bp\" class=\"sel\">".concat(P.map(function (i) { return "<option value=\"".concat(i[0], "\">").concat(i[1], " ").concat(i[0], "</option>"); }).join(''), "</select>\n  <input id=\"bq\" type=\"number\" inputmode=\"numeric\" placeholder=\"\u0627\u0644\u0643\u0645\u064A\u0629 \u0627\u0644\u0644\u064A \u0627\u0634\u062A\u0631\u064A\u062A\u0647\u0627\"><input id=\"bc\" type=\"number\" inputmode=\"numeric\" placeholder=\"\u0627\u0644\u062A\u0643\u0644\u0641\u0629 (\u0627\u062E\u062A\u064A\u0627\u0631\u064A)\">\n  <div class=\"ad\"><button class=\"w\" onclick=\"addP()\">\u0636\u064A\u0641</button></div></div><br>\n  <ul class=\"rc\">").concat(Object.entries(g).map(function (_a) {
+        var n = _a[0], o = _a[1];
+        return "<li><span>".concat(icon(n), " ").concat(n, " <small>\u00D7 ").concat(o.q, "</small></span><b>").concat(o.c, "</b></li>");
+    }).join('') || '<li class="mut">لسه مفيش مشتريات</li>', "</ul>\n  <div class=\"grand\">\u0625\u062C\u0645\u0627\u0644\u064A \u0627\u0644\u062A\u0643\u0644\u0641\u0629<b>").concat(tc, " \u062C\u0646\u064A\u0647 \uD83D\uDED2</b></div>");
+};
+function addP() { var n = $('bp').value, q = +$('bq').value, c = +$('bc').value || 0; if (!q || !db)
+    return toast('اكتب الكمية'); db.collection('kiosk3_p').add({ n: n, q: q, c: c, t: Date.now() }); $('bq').value = ''; $('bc').value = ''; toast('اتضاف 🛒'); }
+// ===== الإشعارات =====
+function os(m, path, body) {
+    return __awaiter(this, void 0, void 0, function () {
+        var url, h, C, r_1, r;
+        return __generator(this, function (_a) {
+            switch (_a.label) {
+                case 0:
+                    url = 'https://api.onesignal.com/' + path, h = { 'Content-Type': 'application/json', 'Authorization': 'Key ' + key() };
+                    C = window.Capacitor && Capacitor.Plugins && Capacitor.Plugins.CapacitorHttp;
+                    if (!C) return [3 /*break*/, 2];
+                    return [4 /*yield*/, C.request({ url: url, method: m, headers: h, data: body })];
+                case 1:
+                    r_1 = _a.sent();
+                    return [2 /*return*/, typeof r_1.data == 'string' ? JSON.parse(r_1.data) : r_1.data];
+                case 2: return [4 /*yield*/, fetch(url, { method: m, headers: h, body: body ? JSON.stringify(body) : undefined })];
+                case 3:
+                    r = _a.sent();
+                    return [2 /*return*/, r.json()];
+            }
+        });
+    });
+}
+function msg(t, m, at, ids) {
+    var b = { app_id: APP_ID, target_channel: 'push', headings: { en: t, ar: t }, contents: { en: m, ar: m } };
+    if (ids === 'ALL')
+        b.included_segments = ['Total Subscriptions'];
+    else
+        b.include_aliases = { external_id: ids || [ME] };
+    if (at)
+        b.send_after = at.toString();
+    return os('POST', 'notifications', b);
+}
+// إشعار كل ساعة من غير نت (محلي)
+function hourly() {
+    try {
+        var L = window.Capacitor && Capacitor.Plugins && Capacitor.Plugins.LocalNotifications;
+        if (!L)
+            return;
+        var H_1 = 36e5, n_1 = Date.now(), ids = [1, 2, 3];
+        L.requestPermissions && L.requestPermissions();
+        L.cancel({ notifications: ids.map(function (id) { return ({ id: id }); }) }).catch(function () { });
+        L.schedule({ notifications: ids.map(function (id, i) {
+                var end = Math.ceil((n_1 + 1) / H_1) * H_1 + i * H_1, l = cur().e.filter(function (e) { return e.t >= end - H_1 && e.t < end && !e.c; });
+                var tt = l.reduce(function (s, e) { return s + e.p * e.q; }, 0);
+                return { id: id, title: '🕐 مبيعات الساعة دي', body: (l.map(function (e) { return "".concat(icon(e.n), " ").concat(e.n, " \u00D7").concat(e.q, "=").concat(e.p * e.q); }).join(' | ') || 'مفيش مبيعات') + "\n\uD83D\uDCB0 ".concat(tt, " \u062C\u0646\u064A\u0647"), schedule: { at: new Date(end) } };
+            }) }).catch(function () { });
+    }
+    catch (e) { }
+}
+function resched() {
+    return __awaiter(this, void 0, void 0, function () {
+        var me, old, d, k, h, y, body, mid, jobs, i, _i, jobs_1, j, r, e_1;
+        return __generator(this, function (_a) {
+            switch (_a.label) {
+                case 0:
+                    if (!ME || ME == 'dev')
+                        return [2 /*return*/];
+                    hourly();
+                    if (!key())
+                        return [2 /*return*/];
+                    me = ++R, old = S.notif || [];
+                    S.notif = [];
+                    save();
+                    old.forEach(function (id) { return os('DELETE', 'notifications/' + id + '?app_id=' + APP_ID).catch(function () { }); });
+                    d = cur(), k = sumE(d, 'k'), h = sumE(d, 'h'), y = sumE(d, 'y');
+                    body = "\u2615 \u0627\u0644\u0643\u0634\u0643 ".concat(k, " + \uD83C\uDF8A \u0627\u0644\u0642\u0627\u0639\u0629 ").concat(h, " + \uD83C\uDFAE \u0627\u0644\u0645\u0631\u0643\u0632 ").concat(y, " = \uD83D\uDCB0 ").concat(k + h + y, " \u062C\u0646\u064A\u0647");
+                    mid = new Date();
+                    mid.setHours(24, 0, 0, 0);
+                    jobs = [['🧮 تم حسب مجاميعك الكلية', body, mid]];
+                    for (i = 1; i <= 3; i++)
+                        jobs.push(['⏰ بقالك ' + (i == 1 ? 'ساعتين' : i * 2 + ' ساعات') + ' من غير إضافة', 'اضغط يلا وضيف كل اللي بعته 🛒\n' + body, new Date(Date.now() + i * 72e5)]);
+                    _i = 0, jobs_1 = jobs;
+                    _a.label = 1;
+                case 1:
+                    if (!(_i < jobs_1.length)) return [3 /*break*/, 6];
+                    j = jobs_1[_i];
+                    if (me != R)
+                        return [2 /*return*/];
+                    _a.label = 2;
+                case 2:
+                    _a.trys.push([2, 4, , 5]);
+                    return [4 /*yield*/, msg(j[0], j[1], j[2])];
+                case 3:
+                    r = _a.sent();
+                    if (r.id)
+                        S.notif.push(r.id);
+                    return [3 /*break*/, 5];
+                case 4:
+                    e_1 = _a.sent();
+                    return [3 /*break*/, 5];
+                case 5:
+                    _i++;
+                    return [3 /*break*/, 1];
+                case 6:
+                    save();
+                    return [2 /*return*/];
+            }
+        });
+    });
+}
+function saveKey() { var k = $('ky').value.trim(); S.key = k; save(); window.ONESIGNAL_REST_API_KEY = k; if (db && k)
+    db.collection('kiosk3_m').doc('cfg').set({ k: k }); toast('اتحفظ ✅'); render(); resched(); }
+VIEWS.names = function () { return head('👥 شاشة الأسماء', 'set') + Object.keys(NM).map(function (u) { return "<button class=\"big ".concat(u == 'coco' ? 's' : 'k', "\" onclick=\"V.p='").concat(u, "';go('cu')\">").concat(NM[u], "</button>"); }).join(''); };
+var _set = VIEWS.set;
+VIEWS.set = function () { return _set() + "<br><div class=\"card\"><b>\uD83D\uDD14 \u062A\u062C\u0631\u0628\u0629 \u0625\u0634\u0639\u0627\u0631</b><input id=\"tm\" placeholder=\"\u0627\u0643\u062A\u0628 \u0623\u064A \u0643\u0644\u0627\u0645\"><select id=\"tr\" class=\"sel\">".concat(['dev', 'ahmed', 'coco', 'moaz', 'nabil'].map(function (u) { return "<option value=\"".concat(u, "\">").concat(NM[u] || 'أنا (المبرمج)', "</option>"); }).join(''), "<option value=\"all\">\u0627\u0644\u0643\u0644</option></select><div class=\"ad\"><button class=\"w\" onclick=\"sendTest()\">\u0625\u0631\u0633\u0627\u0644 \u0625\u0634\u0639\u0627\u0631</button></div><p class=\"mut\" id=\"st2\"></p></div><br><button class=\"big s\" onclick=\"go('names')\">\uD83D\uDC65 \u0634\u0627\u0634\u0629 \u0627\u0644\u0623\u0633\u0645\u0627\u0621</button>"); };
+var kid = function () { try {
+    var A = 'abcdefghijklmnopqrstuvwxyz234567';
+    var b_1 = '';
+    for (var _i = 0, _a = key().slice(10, 36).toLowerCase(); _i < _a.length; _i++) {
+        var c = _a[_i];
+        b_1 += A.indexOf(c).toString(2).padStart(5, '0');
+    }
+    var h = Array.apply(null, Array(16)).map(function (_, i) { return parseInt(b_1.slice(i * 8, i * 8 + 8), 2).toString(16).padStart(2, '0'); }).join('');
+    return "".concat(h.slice(0, 8), "-").concat(h.slice(8, 12), "-").concat(h.slice(12, 16), "-").concat(h.slice(16, 20), "-").concat(h.slice(20));
+}
+catch (e) {
+    return '';
+} };
+var badKey = function (st) { if (kid() !== APP_ID) {
+    st.textContent = 'المفتاح ده تابع لتطبيق OneSignal تاني (' + kid() + ') مش ' + APP_ID;
+    return true;
+} };
+function sendTest() { var m = $('tm').value.trim() || 'تجربة إشعار ✅', r = $('tr').value, st = $('st2'); if (!key()) {
+    st.textContent = 'ضيف المفتاح الأول';
+    return;
+} if (badKey(st))
+    return; st.textContent = 'جاري الإرسال...'; msg('🔔 تجربة', m, null, r == 'all' ? 'ALL' : [r]).then(function (x) { st.textContent = x.id ? 'اتبعت ✅' : 'فشل: ' + JSON.stringify(x.errors || x); }).catch(function (e) { st.textContent = 'فشل الاتصال: ' + (e && e.message || e); }); }
+var _set2 = VIEWS.set;
+VIEWS.set = function () { return ME == 'dev' ? _set2() : head('الإعدادات', 'home') + '<div class="card mut">للمبرمج بس</div>'; };
+function testPush() { var st = $('st'); if (!key()) {
+    st.textContent = 'ضيف المفتاح الأول';
+    return;
+} if (badKey(st))
+    return; st.textContent = 'جاري الإرسال...'; msg('🛎 تجربة', 'الإشعارات شغالة ✅', null, 'ALL').then(function (r) { st.textContent = r.id ? 'اتبعت ✅' : 'فشل: ' + JSON.stringify(r.errors || r); }).catch(function (e) { st.textContent = 'فشل الاتصال: ' + (e && e.message || e); }); }
+var _home = VIEWS.home;
+VIEWS.home = function () { return ME == 'dev' ? head('🔧 المبرمج — احمد صبري') + "<button class=\"big s\" onclick=\"go('set')\">\u2699\uFE0F \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0625\u0634\u0639\u0627\u0631\u0627\u062A</button><button class=\"big s\" onclick=\"go('names')\">\uD83D\uDC65 \u0634\u0627\u0634\u0629 \u0627\u0644\u0623\u0633\u0645\u0627\u0621</button><button class=\"big k\" onclick=\"fin('ahmed')\">\uD83D\uDC64 \u062F\u062E\u0648\u0644 \u0643\u0623\u062D\u0645\u062F \u0635\u0628\u0631\u064A (\u0639\u0645\u064A\u0644)</button>" : _home() + (ME == 'ahmed' ? "<div class=\"tools\"><button onclick=\"go('code')\">\uD83D\uDD27 \u0631\u062C\u0648\u0639 \u0644\u0644\u0645\u0628\u0631\u0645\u062C</button></div>" : ''); };
+var DEVCODE = 'mxa3607';
+var DEVASK = false;
+function devAsk() { DEVASK = true; render(); }
+function devCheck() { if ($('dc').value.trim() === DEVCODE) {
+    DEVASK = false;
+    fin('dev');
+}
+else
+    toast('الرمز غلط ❌'); }
+var codeBox = "<div class=\"card\"><b>\uD83D\uDD27 \u0631\u0645\u0632 \u0627\u0644\u0645\u0628\u0631\u0645\u062C</b><input id=\"dc\" type=\"password\" placeholder=\"\u0627\u0643\u062A\u0628 \u0627\u0644\u0631\u0645\u0632\"><div class=\"ad\"><button class=\"w\" onclick=\"devCheck()\">\u062F\u062E\u0648\u0644</button></div></div>";
+VIEWS.code = function () { return head('🔧 رمز المبرمج', 'home') + codeBox; };
+window.OneSignalDeferred = window.OneSignalDeferred || [];
+OneSignalDeferred.push(function (O) {
+    return __awaiter(this, void 0, void 0, function () { var e_2; return __generator(this, function (_a) {
+        switch (_a.label) {
+            case 0:
+                _a.trys.push([0, 2, , 3]);
+                return [4 /*yield*/, O.init({ appId: APP_ID, allowLocalhostAsSecureOrigin: true })];
+            case 1:
+                _a.sent();
+                if (ME)
+                    O.login(ME);
+                O.Notifications.requestPermission();
+                return [3 /*break*/, 3];
+            case 2:
+                e_2 = _a.sent();
+                return [3 /*break*/, 3];
+            case 3: return [2 /*return*/];
+        }
+    }); });
+});
+document.head.insertAdjacentHTML('beforeend', '<style>.card,.col{min-width:0}.ch button,.ad button{min-width:0;padding:0 4px}.ad select{width:54px;flex:none;padding:0}.nm{flex-wrap:wrap}#app{overflow-x:hidden}</style>');
+if (ME)
+    OSlogin();
+render();
+resched();
+</script>
+</body>
+</html>
