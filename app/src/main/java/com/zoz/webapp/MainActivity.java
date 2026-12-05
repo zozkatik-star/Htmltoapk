@@ -12,8 +12,6 @@ import android.os.Build;
 import android.os.Bundle;
 import android.os.Environment;
 import android.webkit.JavascriptInterface;
-import android.webkit.DownloadListener;
-import android.webkit.URLUtil;
 import android.webkit.ValueCallback;
 import android.webkit.WebChromeClient;
 import android.webkit.WebResourceRequest;
@@ -63,10 +61,9 @@ public class MainActivity extends Activity {
             DownloadManager.Request r = new DownloadManager.Request(Uri.parse(url));
             r.setTitle(name);
             r.setDescription("جاري تحميل التطبيق");
-            boolean file = id.equals("file");
-            if (!file) r.setMimeType("application/vnd.android.package-archive");
+            r.setMimeType("application/vnd.android.package-archive");
             r.setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED);
-            r.setDestinationInExternalFilesDir(this, Environment.DIRECTORY_DOWNLOADS, file ? URLUtil.guessFileName(url, null, null) : id + "_" + System.currentTimeMillis() + ".apk");
+            r.setDestinationInExternalFilesDir(this, Environment.DIRECTORY_DOWNLOADS, id + "_" + System.currentTimeMillis() + ".apk");
             final long did = dm.enqueue(r);
             ids.put(did, id);
             new Thread(new Runnable() {
@@ -107,13 +104,6 @@ public class MainActivity extends Activity {
         s.setAllowFileAccess(true);
         s.setMediaPlaybackRequiresUserGesture(false);
         w.addJavascriptInterface(new Bridge(), "Android");
-        w.setDownloadListener(new DownloadListener() {
-            @Override
-            public void onDownloadStart(String url, String ua, String cd, String mime, long len) {
-                boolean apk = url.toLowerCase().contains(".apk") || (mime != null && mime.contains("android.package-archive"));
-                startDl(url, URLUtil.guessFileName(url, cd, mime), apk ? "apk" : "file");
-            }
-        });
         w.setWebChromeClient(new WebChromeClient() {
             @Override
             public boolean onShowFileChooser(WebView v, ValueCallback<Uri[]> cb, FileChooserParams p) {
@@ -138,7 +128,7 @@ public class MainActivity extends Activity {
             @Override
             public void onReceive(Context c, Intent i) {
                 long did = i.getLongExtra(DownloadManager.EXTRA_DOWNLOAD_ID, -1);
-                if (!ids.containsKey(did) || "file".equals(ids.get(did))) return;
+                if (!ids.containsKey(did)) return;
                 Uri u = dm.getUriForDownloadedFile(did);
                 if (u == null) return;
                 Intent in = new Intent(Intent.ACTION_VIEW);
