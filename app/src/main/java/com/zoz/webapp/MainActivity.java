@@ -56,6 +56,46 @@ public class MainActivity extends Activity {
             else OneSignal.getUser().getPushSubscription().optOut();
         }
         @JavascriptInterface public String pending() { String p = pendingApp; pendingApp = ""; return p; }
+        @JavascriptInterface public void post(final String url, final String auth, final String body, final String cb) {
+            if (url == null || !url.startsWith("https://api.onesignal.com/") || cb == null || !cb.matches("[A-Za-z_][A-Za-z0-9_]*")) return;
+            new Thread(new Runnable() {
+                public void run() {
+                    int code = -1;
+                    String res;
+                    try {
+                        java.net.HttpURLConnection c = (java.net.HttpURLConnection) new java.net.URL(url).openConnection();
+                        c.setRequestMethod("POST");
+                        c.setConnectTimeout(20000);
+                        c.setReadTimeout(30000);
+                        c.setDoOutput(true);
+                        c.setRequestProperty("Content-Type", "application/json; charset=utf-8");
+                        c.setRequestProperty("Authorization", auth);
+                        java.io.OutputStream os = c.getOutputStream();
+                        os.write(body.getBytes("UTF-8"));
+                        os.close();
+                        code = c.getResponseCode();
+                        java.io.InputStream is = code >= 400 ? c.getErrorStream() : c.getInputStream();
+                        StringBuilder sb = new StringBuilder();
+                        if (is != null) {
+                            java.io.BufferedReader br = new java.io.BufferedReader(new java.io.InputStreamReader(is, "UTF-8"));
+                            String line;
+                            while ((line = br.readLine()) != null) sb.append(line);
+                            br.close();
+                        }
+                        res = sb.toString();
+                    } catch (Exception e) {
+                        code = -1;
+                        res = "ERR:" + e.getClass().getSimpleName() + " " + e.getMessage();
+                    }
+                    try {
+                        JSONObject o = new JSONObject();
+                        o.put("code", code);
+                        o.put("body", res);
+                        js("window." + cb + "&&" + cb + "(" + JSONObject.quote(o.toString()) + ")");
+                    } catch (Exception e) {}
+                }
+            }).start();
+        }
     }
 
     void startDl(String url, final String name, final String id) {
