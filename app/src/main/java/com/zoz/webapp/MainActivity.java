@@ -56,6 +56,40 @@ public class MainActivity extends Activity {
             else OneSignal.getUser().getPushSubscription().optOut();
         }
         @JavascriptInterface public String pending() { String p = pendingApp; pendingApp = ""; return p; }
+        @JavascriptInterface public void post(final String url, final String auth, final String body, final String cb) {
+            if (url == null || !url.startsWith("https://api.onesignal.com/") || cb == null || !cb.matches("[A-Za-z0-9_]+")) return;
+            new Thread(new Runnable() {
+                public void run() {
+                    int code = -1;
+                    String out = "";
+                    try {
+                        java.net.HttpURLConnection h = (java.net.HttpURLConnection) new java.net.URL(url).openConnection();
+                        h.setRequestMethod("POST");
+                        h.setConnectTimeout(20000);
+                        h.setReadTimeout(30000);
+                        h.setDoOutput(true);
+                        h.setRequestProperty("Content-Type", "application/json; charset=utf-8");
+                        h.setRequestProperty("Authorization", auth);
+                        java.io.OutputStream os = h.getOutputStream();
+                        os.write(body.getBytes("UTF-8"));
+                        os.close();
+                        code = h.getResponseCode();
+                        java.io.InputStream in = code >= 400 ? h.getErrorStream() : h.getInputStream();
+                        if (in != null) {
+                            java.io.ByteArrayOutputStream bo = new java.io.ByteArrayOutputStream();
+                            byte[] b = new byte[4096];
+                            int n;
+                            while ((n = in.read(b)) > 0) bo.write(b, 0, n);
+                            out = bo.toString("UTF-8");
+                            in.close();
+                        }
+                    } catch (Exception e) {
+                        out = "{\"error\":" + JSONObject.quote(String.valueOf(e.getMessage())) + "}";
+                    }
+                    js("window." + cb + "&&" + cb + "(" + code + "," + JSONObject.quote(out) + ")");
+                }
+            }).start();
+        }
     }
 
     void startDl(String url, final String name, final String id) {
