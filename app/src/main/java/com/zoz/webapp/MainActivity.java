@@ -79,11 +79,50 @@ public class MainActivity extends Activity {
         @JavascriptInterface public void clearApk() {
             getSharedPreferences("st", MODE_PRIVATE).edit().clear().apply();
         }
+        String ghCall(String method, String url, String token, String ctype, byte[] body, int[] code, boolean prog) throws Exception {
+            java.net.HttpURLConnection h = (java.net.HttpURLConnection) new java.net.URL(url).openConnection();
+            h.setRequestMethod(method);
+            h.setConnectTimeout(30000);
+            h.setReadTimeout(180000);
+            h.setRequestProperty("Authorization", "Bearer " + token);
+            h.setRequestProperty("Accept", "application/vnd.github+json");
+            h.setRequestProperty("User-Agent", "StoreApp");
+            if (body != null) {
+                h.setDoOutput(true);
+                h.setRequestProperty("Content-Type", ctype);
+                h.setFixedLengthStreamingMode(body.length);
+                java.io.OutputStream os = h.getOutputStream();
+                int chunk = 32768;
+                int last = -1;
+                for (int off = 0; off < body.length; off += chunk) {
+                    int len = Math.min(chunk, body.length - off);
+                    os.write(body, off, len);
+                    if (prog) {
+                        int pct = (int) ((long) (off + len) * 100 / body.length);
+                        if (pct != last) { last = pct; js("window.apkProg&&apkProg(" + pct + ")"); }
+                    }
+                }
+                os.close();
+            }
+            code[0] = h.getResponseCode();
+            java.io.InputStream in = code[0] >= 400 ? h.getErrorStream() : h.getInputStream();
+            String out = "";
+            if (in != null) {
+                java.io.ByteArrayOutputStream ro = new java.io.ByteArrayOutputStream();
+                byte[] b2 = new byte[4096];
+                int m;
+                while ((m = in.read(b2)) > 0) ro.write(b2, 0, m);
+                out = ro.toString("UTF-8");
+                in.close();
+            }
+            h.disconnect();
+            return out;
+        }
         @JavascriptInterface public void uploadApk(final String token, final String repo, final String path, final String cb) {
             if (cb == null || !cb.matches("[A-Za-z0-9_]+") || repo == null || !repo.matches("[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+") || path == null || !path.matches("[A-Za-z0-9_./-]+")) return;
             new Thread(new Runnable() {
                 public void run() {
-                    int code = -1;
+                    int[] code = new int[] { -1 };
                     String out = "";
                     try {
                         String us = getSharedPreferences("st", MODE_PRIVATE).getString("apkUri", "");
@@ -94,53 +133,32 @@ public class MainActivity extends Activity {
                         int n;
                         while ((n = in0.read(buf)) > 0) {
                             bo.write(buf, 0, n);
-                            if (bo.size() > 60 * 1024 * 1024) throw new Exception("الملف أكبر من 60MB");
+                            if (bo.size() > 80 * 1024 * 1024) throw new Exception("الملف أكبر من 80MB");
                         }
                         in0.close();
                         byte[] data = bo.toByteArray();
                         bo = null;
                         if (data.length == 0) throw new Exception("الملف فاضي");
-                        String pre = "{\"message\":\"store apk\",\"content\":\"";
-                        String suf = "\"}";
-                        int b64len = 4 * ((data.length + 2) / 3);
-                        java.net.HttpURLConnection h = (java.net.HttpURLConnection) new java.net.URL("https://api.github.com/repos/" + repo + "/contents/" + path).openConnection();
-                        h.setRequestMethod("PUT");
-                        h.setConnectTimeout(30000);
-                        h.setReadTimeout(120000);
-                        h.setDoOutput(true);
-                        h.setRequestProperty("Authorization", "Bearer " + token);
-                        h.setRequestProperty("Accept", "application/vnd.github+json");
-                        h.setRequestProperty("Content-Type", "application/json");
-                        h.setFixedLengthStreamingMode(pre.length() + b64len + suf.length());
-                        java.io.OutputStream os = h.getOutputStream();
-                        os.write(pre.getBytes("UTF-8"));
-                        int chunk = 3 * 16384;
-                        int sent = 0;
-                        int last = -1;
-                        for (int off = 0; off < data.length; off += chunk) {
-                            int len = Math.min(chunk, data.length - off);
-                            os.write(Base64.encode(data, off, len, Base64.NO_WRAP));
-                            sent += len;
-                            int pct = (int) ((long) sent * 100 / data.length);
-                            if (pct != last) { last = pct; js("window.apkProg&&apkProg(" + pct + ")"); }
+                        String name = path.substring(path.lastIndexOf('/') + 1);
+                        String tag = "store-" + System.currentTimeMillis();
+                        String rel = ghCall("POST", "https://api.github.com/repos/" + repo + "/releases", token, "application/json",
+                            ("{\"tag_name\":\"" + tag + "\",\"name\":\"store apk\",\"body\":\"uploaded from store\"}").getBytes("UTF-8"), code, false);
+                        if (code[0] != 201) {
+                            out = rel;
+                        } else {
+                            long rid = new JSONObject(rel).getLong("id");
+                            String res = ghCall("POST", "https://uploads.github.com/repos/" + repo + "/releases/" + rid + "/assets?name=" + name, token,
+                                "application/vnd.android.package-archive", data, code, true);
+                            if (code[0] == 201) {
+                                out = "{\"content\":{\"download_url\":" + JSONObject.quote(new JSONObject(res).getString("browser_download_url")) + "}}";
+                            } else {
+                                out = res;
+                            }
                         }
-                        os.write(suf.getBytes("UTF-8"));
-                        os.close();
-                        code = h.getResponseCode();
-                        java.io.InputStream in = code >= 400 ? h.getErrorStream() : h.getInputStream();
-                        if (in != null) {
-                            java.io.ByteArrayOutputStream ro = new java.io.ByteArrayOutputStream();
-                            byte[] b2 = new byte[4096];
-                            int m;
-                            while ((m = in.read(b2)) > 0) ro.write(b2, 0, m);
-                            out = ro.toString("UTF-8");
-                            in.close();
-                        }
-                        h.disconnect();
                     } catch (Throwable e) {
                         out = "{\"error\":" + JSONObject.quote(String.valueOf(e.getMessage())) + "}";
                     }
-                    js("window." + cb + "&&" + cb + "(" + code + "," + JSONObject.quote(out) + ")");
+                    js("window." + cb + "&&" + cb + "(" + code[0] + "," + JSONObject.quote(out) + ")");
                 }
             }).start();
         }
