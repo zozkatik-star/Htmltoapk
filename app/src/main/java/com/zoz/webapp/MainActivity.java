@@ -6,6 +6,9 @@ import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
+import android.content.SharedPreferences;
+import android.provider.OpenableColumns;
+import android.util.Base64;
 import android.database.Cursor;
 import android.net.Uri;
 import android.os.Build;
@@ -56,6 +59,91 @@ public class MainActivity extends Activity {
             else OneSignal.getUser().getPushSubscription().optOut();
         }
         @JavascriptInterface public String pending() { String p = pendingApp; pendingApp = ""; return p; }
+        @JavascriptInterface public void pickApk() {
+            runOnUiThread(new Runnable() { public void run() {
+                try {
+                    Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+                    i.addCategory(Intent.CATEGORY_OPENABLE);
+                    i.setType("*/*");
+                    startActivityForResult(i, 78);
+                } catch (Exception e) {
+                    js("window.toast&&toast('تعذر فتح مدير الملفات')");
+                }
+            } });
+        }
+        @JavascriptInterface public String apkInfo() {
+            SharedPreferences p = getSharedPreferences("st", MODE_PRIVATE);
+            if (p.getString("apkUri", "").isEmpty()) return "";
+            return "{\"name\":" + JSONObject.quote(p.getString("apkName", "")) + ",\"size\":" + p.getLong("apkSize", 0) + "}";
+        }
+        @JavascriptInterface public void clearApk() {
+            getSharedPreferences("st", MODE_PRIVATE).edit().clear().apply();
+        }
+        @JavascriptInterface public void uploadApk(final String token, final String repo, final String path, final String cb) {
+            if (cb == null || !cb.matches("[A-Za-z0-9_]+") || repo == null || !repo.matches("[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+") || path == null || !path.matches("[A-Za-z0-9_./-]+")) return;
+            new Thread(new Runnable() {
+                public void run() {
+                    int code = -1;
+                    String out = "";
+                    try {
+                        String us = getSharedPreferences("st", MODE_PRIVATE).getString("apkUri", "");
+                        if (us.isEmpty()) throw new Exception("لا يوجد ملف APK مختار");
+                        java.io.InputStream in0 = getContentResolver().openInputStream(Uri.parse(us));
+                        java.io.ByteArrayOutputStream bo = new java.io.ByteArrayOutputStream();
+                        byte[] buf = new byte[65536];
+                        int n;
+                        while ((n = in0.read(buf)) > 0) {
+                            bo.write(buf, 0, n);
+                            if (bo.size() > 60 * 1024 * 1024) throw new Exception("الملف أكبر من 60MB");
+                        }
+                        in0.close();
+                        byte[] data = bo.toByteArray();
+                        bo = null;
+                        if (data.length == 0) throw new Exception("الملف فاضي");
+                        String pre = "{\"message\":\"store apk\",\"content\":\"";
+                        String suf = "\"}";
+                        int b64len = 4 * ((data.length + 2) / 3);
+                        java.net.HttpURLConnection h = (java.net.HttpURLConnection) new java.net.URL("https://api.github.com/repos/" + repo + "/contents/" + path).openConnection();
+                        h.setRequestMethod("PUT");
+                        h.setConnectTimeout(30000);
+                        h.setReadTimeout(120000);
+                        h.setDoOutput(true);
+                        h.setRequestProperty("Authorization", "Bearer " + token);
+                        h.setRequestProperty("Accept", "application/vnd.github+json");
+                        h.setRequestProperty("Content-Type", "application/json");
+                        h.setFixedLengthStreamingMode(pre.length() + b64len + suf.length());
+                        java.io.OutputStream os = h.getOutputStream();
+                        os.write(pre.getBytes("UTF-8"));
+                        int chunk = 3 * 16384;
+                        int sent = 0;
+                        int last = -1;
+                        for (int off = 0; off < data.length; off += chunk) {
+                            int len = Math.min(chunk, data.length - off);
+                            os.write(Base64.encode(data, off, len, Base64.NO_WRAP));
+                            sent += len;
+                            int pct = (int) ((long) sent * 100 / data.length);
+                            if (pct != last) { last = pct; js("window.apkProg&&apkProg(" + pct + ")"); }
+                        }
+                        os.write(suf.getBytes("UTF-8"));
+                        os.close();
+                        code = h.getResponseCode();
+                        java.io.InputStream in = code >= 400 ? h.getErrorStream() : h.getInputStream();
+                        if (in != null) {
+                            java.io.ByteArrayOutputStream ro = new java.io.ByteArrayOutputStream();
+                            byte[] b2 = new byte[4096];
+                            int m;
+                            while ((m = in.read(b2)) > 0) ro.write(b2, 0, m);
+                            out = ro.toString("UTF-8");
+                            in.close();
+                        }
+                        h.disconnect();
+                    } catch (Throwable e) {
+                        out = "{\"error\":" + JSONObject.quote(String.valueOf(e.getMessage())) + "}";
+                    }
+                    js("window." + cb + "&&" + cb + "(" + code + "," + JSONObject.quote(out) + ")");
+                }
+            }).start();
+        }
         @JavascriptInterface public void post(final String url, final String auth, final String body, final String cb) {
             if (url == null || !url.startsWith("https://api.onesignal.com/") || cb == null || !cb.matches("[A-Za-z0-9_]+")) return;
             new Thread(new Runnable() {
@@ -203,6 +291,26 @@ public class MainActivity extends Activity {
 
     @Override
     protected void onActivityResult(int rq, int rs, Intent d) {
+        if (rq == 78) {
+            if (rs == RESULT_OK && d != null && d.getData() != null) {
+                Uri u = d.getData();
+                try { getContentResolver().takePersistableUriPermission(u, Intent.FLAG_GRANT_READ_URI_PERMISSION); } catch (Exception e) {}
+                String name = "app.apk";
+                long size = 0;
+                Cursor cu = getContentResolver().query(u, null, null, null, null);
+                try {
+                    if (cu != null && cu.moveToFirst()) {
+                        int ni = cu.getColumnIndex(OpenableColumns.DISPLAY_NAME);
+                        int si = cu.getColumnIndex(OpenableColumns.SIZE);
+                        if (ni >= 0 && !cu.isNull(ni)) name = cu.getString(ni);
+                        if (si >= 0 && !cu.isNull(si)) size = cu.getLong(si);
+                    }
+                } finally { if (cu != null) cu.close(); }
+                getSharedPreferences("st", MODE_PRIVATE).edit().putString("apkUri", u.toString()).putString("apkName", name).putLong("apkSize", size).apply();
+                js("window.apkPicked&&apkPicked(" + JSONObject.quote(name) + "," + size + ")");
+            }
+            return;
+        }
         if (rq == 77 && fcb != null) {
             fcb.onReceiveValue(WebChromeClient.FileChooserParams.parseResult(rs, d));
             fcb = null;
