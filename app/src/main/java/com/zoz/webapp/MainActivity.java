@@ -76,6 +76,25 @@ public class MainActivity extends Activity {
             if (p.getString("apkUri", "").isEmpty()) return "";
             return "{\"name\":" + JSONObject.quote(p.getString("apkName", "")) + ",\"size\":" + p.getLong("apkSize", 0) + "}";
         }
+        @JavascriptInterface public void openUrl(final String url) {
+            if (url == null || !(url.startsWith("https://") || url.startsWith("http://"))) return;
+            runOnUiThread(new Runnable() { public void run() {
+                try { Intent i = new Intent(Intent.ACTION_VIEW, Uri.parse(url)); i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK); startActivity(i); } catch (Exception e) {}
+            } });
+        }
+        @JavascriptInterface public String pkgVer(String pkg) {
+            try {
+                if (pkg == null || !pkg.matches("[A-Za-z0-9_.]+")) return "";
+                String v = getPackageManager().getPackageInfo(pkg, 0).versionName;
+                return v == null ? "installed" : v;
+            } catch (Exception e) { return ""; }
+        }
+        @JavascriptInterface public void uninstall(final String pkg) {
+            if (pkg == null || !pkg.matches("[A-Za-z0-9_.]+")) return;
+            runOnUiThread(new Runnable() { public void run() {
+                try { Intent i = new Intent(Intent.ACTION_DELETE, Uri.parse("package:" + pkg)); i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK); startActivity(i); } catch (Exception e) {}
+            } });
+        }
         @JavascriptInterface public void clearApk() {
             getSharedPreferences("st", MODE_PRIVATE).edit().clear().apply();
         }
@@ -139,6 +158,17 @@ public class MainActivity extends Activity {
                         byte[] data = bo.toByteArray();
                         bo = null;
                         if (data.length == 0) throw new Exception("الملف فاضي");
+                        String pkgName = "";
+                        String vname = "";
+                        try {
+                            java.io.File tf = new java.io.File(getCacheDir(), "chk.apk");
+                            java.io.FileOutputStream fo = new java.io.FileOutputStream(tf);
+                            fo.write(data);
+                            fo.close();
+                            android.content.pm.PackageInfo pi = getPackageManager().getPackageArchiveInfo(tf.getAbsolutePath(), 0);
+                            if (pi != null) { pkgName = pi.packageName; vname = pi.versionName == null ? "" : pi.versionName; }
+                            tf.delete();
+                        } catch (Throwable e2) {}
                         String name = path.substring(path.lastIndexOf('/') + 1);
                         String tag = "store-" + System.currentTimeMillis();
                         String rel = ghCall("POST", "https://api.github.com/repos/" + repo + "/releases", token, "application/json",
@@ -150,7 +180,7 @@ public class MainActivity extends Activity {
                             String res = ghCall("POST", "https://uploads.github.com/repos/" + repo + "/releases/" + rid + "/assets?name=" + name, token,
                                 "application/vnd.android.package-archive", data, code, true);
                             if (code[0] == 201) {
-                                out = "{\"content\":{\"download_url\":" + JSONObject.quote(new JSONObject(res).getString("browser_download_url")) + "}}";
+                                out = "{\"content\":{\"download_url\":" + JSONObject.quote(new JSONObject(res).getString("browser_download_url")) + ",\"pkg\":" + JSONObject.quote(pkgName) + ",\"vname\":" + JSONObject.quote(vname) + "}}";
                             } else {
                                 out = res;
                             }
