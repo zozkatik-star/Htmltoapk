@@ -151,7 +151,7 @@ function refreshBtns(){document.querySelectorAll("[data-b]").forEach(e=>{const a
 const card=a=>'<div class="card" onclick="openD(\''+a.id+'\')"><img class="ic" src="'+esc(a.icon)+'"><div class="mid"><b>'+esc(a.name)+"</b><small>"+esc(a.cat)+nb(a)+"</small><div>"+stars(avg(a),13)+" <small>"+(avg(a)?avg(a).toFixed(1):"جديد ✨")+"</small></div></div>"+btn(a)+"</div>";
 
 function go(t){tab=t;document.querySelectorAll(".nav button").forEach(b=>b.classList.toggle("on",b.dataset.t===t));render();scrollTo(0,0)}
-function render(){if(!me)return;const m=$("#main");$("#fab").style.display=isAdmin?"block":"none";
+function render(){if(!me)return;updBtn();const m=$("#main");$("#fab").style.display=isAdmin?"block":"none";
   if(tab==="home"){
     const nw=apps.slice().sort((a,b)=>b.t-a.t).slice(0,5),tp=apps.filter(a=>a.count).sort((a,b)=>avg(b)-avg(a)).slice(0,5);
     m.innerHTML='<div class="hero"><span class="fl" style="left:10%">🎮</span><span class="fl" style="left:35%;animation-delay:2s">✨</span><span class="fl" style="left:60%;animation-delay:4s">🚀</span><span class="fl" style="left:85%;animation-delay:1s">🎬</span><h1>أهلاً يا '+esc(me.name)+' <span class="wave">👋</span></h1><p style="margin-top:4px;opacity:.9">اكتشف أحدث التطبيقات 🚀</p>'+(isAdmin?'<span class="badge">👑 أدمن</span>':"")+'<div class="fake" onclick="go(\'apps\')">🔍 ابحث عن تطبيق...</div></div>'+
@@ -161,7 +161,7 @@ function render(){if(!me)return;const m=$("#main");$("#fab").style.display=isAdm
     drawRes()}
   else{
     const sw=(k,v)=>'<label class="sw"><input type="checkbox" '+(v?"checked":"")+' onchange="tg(\''+k+"',this.checked)\"><span></span></label>";
-    m.innerHTML='<div class="tb"><button onclick="go(\'home\')">→</button><b>⚙️ الإعدادات</b></div><br><div class="row">🌙 الوضع الداكن'+sw("dark",st.dark)+'</div><div class="row">🔔 إشعارات المتجر'+sw("push",st.push)+'</div><div class="row">🛡️ حماية التثبيت (تأكيد وحظر الروابط غير الآمنة)'+sw("prot",st.prot)+'</div><div class="row" onclick="mine()">📲 تطبيقاتي المثبتة <span>←</span></div><div class="row" onclick="acct()">👤 حسابي <span>←</span></div><div class="row" onclick="priv()">🔒 سياسة الخصوصية <span>←</span></div>'}}
+    m.innerHTML='<div class="tb"><button onclick="go(\'home\')">→</button><b>⚙️ الإعدادات</b></div><br><div class="row">🌙 الوضع الداكن'+sw("dark",st.dark)+'</div><div class="row">🔔 إشعارات المتجر'+sw("push",st.push)+'</div><div class="row">🛡️ حماية التثبيت (تأكيد وحظر الروابط غير الآمنة)'+sw("prot",st.prot)+'</div>'+(isAdmin?'<div class="row">⬇️ إظهار زر "حمل أحدث نسخة" في الرئيسية<label class="sw"><input type="checkbox" '+(showUpd?"checked":"")+' onchange="setUpd(this.checked)"><span></span></label></div>':"")+'<div class="row" onclick="mine()">📲 تطبيقاتي المثبتة <span>←</span></div><div class="row" onclick="acct()">👤 حسابي <span>←</span></div><div class="row" onclick="priv()">🔒 سياسة الخصوصية <span>←</span></div>'}}
 function find(){const t=q.trim().toLowerCase().split(/\s+/).filter(Boolean);const l=apps.filter(a=>!cat||a.cat===cat);
   if(!t.length)return l.slice().sort((a,b)=>b.t-a.t);
   const sc=a=>t.reduce((s,w)=>s+(a.name.toLowerCase().includes(w)?3:0)+(a.cat.toLowerCase().includes(w)?2:0)+(nb(a).includes(w)?2:0)+(a.desc.toLowerCase().includes(w)?1:0),0);
@@ -304,6 +304,9 @@ function simInit(a){const d=$("#det");d.insertAdjacentHTML("beforeend",'<h3 styl
 function simMore(){const e=$("#sim");if(!e)return;const n=simL.slice(simN,simN+4);simN+=n.length;e.insertAdjacentHTML("beforeend",n.map(x=>card(x)).join(""));
   const m=$("#simend");if(m)m.textContent=simN>=simL.length?(simL.length?"— وصلت لآخر التطبيقات —":"لسه مفيش تطبيقات تانية"):"⬇️ كمّل نزول للمزيد"}
 document.addEventListener("visibilitychange",()=>{if(!document.hidden)refreshBtns()});
+let showUpd=true;
+function updBtn(){const b=$(".upb");if(b)b.style.display=(showUpd&&tab==="home")?"flex":"none"}
+async function setUpd(v){showUpd=v;updBtn();try{await commit([wSet("cx_meta/ui",{show:v?1:0})]);toast(v?"✅ الزر ظاهر للمستخدمين":"🙈 الزر مخفي عن المستخدمين")}catch(e){toast("❌ "+(e.code||e.message))}}
 function setupSheet(){sheet('<h3>🔑 مفتاح OneSignal (مرة واحدة)</h3><p class="s">بيتحفظ على جهازك بس ومش هيظهر تاني ولا لأي مستخدم.</p><input id="s1" type="password" dir="ltr" placeholder="OneSignal REST API Key (os_v2_app_...)"><button class="bt" onclick="saveSetup()">حفظ ✅</button>')}
 function saveSetup(){const x=$("#s1").value.replace(/\s+/g,"");if(!keyOk(x))return toast("⚠️ المفتاح لازم يبدأ بـ os_v2_app_"+idPfx(OSID)+" (مفتاح تطبيق "+OSID.slice(0,8)+")");S("osk",x);S("setup",true);closeS();toast("✅ اتحفظ ومش هيظهر تاني")}
 function delAsk(id){const a=apps.find(x=>x.id===id);if(!a||!isAdmin)return;ask("🗑️ حذف "+esc(a.name),"هيتحذف التطبيق وتقييماته وملف الـ APK من المتجر نهائياً.",()=>delApp(id))}
@@ -360,6 +363,7 @@ async function reg(){const n=$("#nm").value.trim().replace(/\s+/g," ");
 function start(){$("#wel").style.display="none";$("#login").style.display="none";$("#app").style.display="block";go("home");
   connect()}
 async function pollApps(){try{const old={};apps.forEach(a=>old[a.id]=a);const l=await lDocs("cx_apps",["name","ver","url","apk","net","cat","desc","icon","sum","count","t","up","pkg","vname"]);
+  try{const u=await gDoc("cx_meta/ui");const v=!(u&&u.show===0);if(v!==showUpd){showUpd=v;updBtn()}}catch(e){}
   apps=l.map(x=>({id:x.id,name:x.name||"",ver:x.ver||"",url:x.url||"",apk:x.apk||"",net:x.net||"",cat:x.cat||"",desc:x.desc||"",icon:x.icon||"",shots:(old[x.id]&&old[x.id].shots)||[],sum:x.sum||0,count:x.count||0,t:x.t||0,up:x.up||0,pkg:x.pkg||"",vname:x.vname||""}));
   const ns=JSON.stringify(apps.map(a=>[a.id,a.ver,a.sum,a.count,a.name,a.cat,a.t]));
   if(ns!==sig){sig=ns;if(cur){const a=apps.find(x=>x.id===cur);if(a&&old[cur]&&old[cur].ver!==a.ver)openD(cur)}render();refreshBtns()}
