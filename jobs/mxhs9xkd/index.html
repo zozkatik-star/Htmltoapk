@@ -75,6 +75,7 @@ textarea{min-height:90px}
 #zbox{display:none;position:fixed;top:0;left:0;right:0;bottom:0;z-index:40;background:#000;align-items:center;justify-content:center;touch-action:pan-y;direction:ltr}#zbox.on{display:flex}#zbox img{width:100%;height:auto;max-height:92vh;object-fit:contain}
 .lbx{position:absolute;top:calc(env(safe-area-inset-top,0px) + 12px);right:14px;color:#fff;font-size:26px;background:#0006;border-radius:50%;width:42px;height:42px;display:flex;align-items:center;justify-content:center}.lbn{position:absolute;top:50%;color:#fff;font-size:38px;background:#0005;border-radius:50%;width:42px;height:42px;display:flex;align-items:center;justify-content:center;margin-top:-21px}#lbc{position:absolute;bottom:24px;color:#fff;font-size:14px;background:#0006;padding:4px 12px;border-radius:12px}
 .soc{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;border:0;border-radius:14px;padding:12px;margin-top:8px;color:#fff;font-size:15px;font-weight:700}.soc svg{width:24px;height:24px}
+.stt{display:flex;margin:8px 14px 2px;background:var(--c);border-radius:16px;padding:14px 0;box-shadow:0 1px 5px #0001}.tl{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px}.tl+.tl{border-right:1px solid var(--b)}.tl b{font-size:26px;line-height:1}.tl strong{font-size:20px}.tl small{color:var(--s);font-size:12px}
 </style>
 </head>
 <body>
@@ -173,7 +174,7 @@ function drawRes(){const c=$("#ch"),r=$("#res");if(!c||!r)return;
 function tg(k,v){st[k]=v;S(k,v);if(k==="dark")applyTheme();if(k==="push"&&A&&A.push)A.push(v)}
 
 function openD(id){const a=apps.find(x=>x.id===id);if(!a)return;closeS();cur=id;const d=$("#det");d.className="det on";
-  d.innerHTML='<div class="dh"><button onclick="closeD()">→ رجوع</button><button onclick="shr(\''+a.id+'\')">🔗 مشاركة</button></div><div class="dm"><img class="ic big" src="'+esc(a.icon)+'"><div><h2>'+esc(a.name)+"</h2><small>"+esc(a.cat)+nb(a)+" · الإصدار "+esc(a.ver)+"</small><div>"+stars(avg(a),16)+" <small>"+(a.count?avg(a).toFixed(1)+" ("+a.count+")":"جديد ✨")+'</small></div><div class="s" style="margin-top:4px">'+statTxt(a)+'</div></div></div><div class="act">'+btn(a,1)+"</div><h3>📸 لقطات الشاشة</h3><div class=\"shots\" id=\"sh\">"+shotsH(a)+"</div><h3>📝 الوصف</h3><p class=\"desc\">"+esc(a.desc)+"</p><h3>⭐ التقييمات</h3><div id=\"rv\"></div>"+(isAdmin?'<div class="act"><button class="bt" style="background:#dc2626" onclick="delAsk(\''+a.id+'\')">🗑️ حذف التطبيق</button></div>':"");
+  d.innerHTML='<div class="dh"><button onclick="closeD()">→ رجوع</button><button onclick="shr(\''+a.id+'\')">🔗 مشاركة</button></div><div class="dm"><img class="ic big" src="'+esc(a.icon)+'"><div><h2>'+esc(a.name)+"</h2><small>"+esc(a.cat)+nb(a)+" · الإصدار "+esc(a.ver)+"</small><div>"+stars(avg(a),16)+" <small>"+(a.count?avg(a).toFixed(1)+" ("+a.count+")":"جديد ✨")+'</small></div></div></div><div class="stt">'+statTiles(a)+'</div><div class="act">'+btn(a,1)+"</div><h3>📸 لقطات الشاشة</h3><div class=\"shots\" id=\"sh\">"+shotsH(a)+"</div><h3>📝 الوصف</h3><p class=\"desc\">"+esc(a.desc)+"</p><h3>⭐ التقييمات</h3><div id=\"rv\"></div>"+(isAdmin?'<div class="act"><button class="bt" style="background:#dc2626" onclick="delAsk(\''+a.id+'\')">🗑️ حذف التطبيق</button></div>':"");
   d.scrollTop=0;simInit(a);clearInterval(rvT);loadRev(id);rvT=setInterval(()=>loadRev(id),9000);
   if(!a.shots.length)gDoc("cx_apps/"+id).then(x=>{if(x&&x.shots){a.shots=x.shots;if(cur===id&&$("#sh"))$("#sh").innerHTML=shotsH(a)}}).catch(()=>{})}
 const shotsH=a=>a.shots.map((s,i)=>'<img src="'+esc(s)+'" onclick="zoom('+i+')">').join("")||'<p class="s">⏳</p>';
@@ -307,6 +308,7 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden)refreshBtn
 let showUpd=true;
 function updBtn(){const b=$(".upb");if(b)b.style.display=(showUpd&&tab==="home")?"flex":"none"}
 async function setUpd(v){showUpd=v;updBtn();try{await commit([wSet("cx_meta/ui",{show:v?1:0})]);toast(v?"✅ الزر ظاهر للمستخدمين":"🙈 الزر مخفي عن المستخدمين")}catch(e){toast("❌ "+(e.code||e.message))}}
+const statTiles=a=>'<div class="tl"><b>📥</b><strong>'+(a.dls>0?(Math.ceil(a.dls/100)*100):"جديد")+'</strong><small>عملية تنزيل</small></div><div class="tl"><b>📦</b><strong dir="ltr">'+(a.size>0?(a.size/1048576).toFixed(1)+" MB":"—")+'</strong><small>حجم التطبيق</small></div>';
 const statTxt=a=>"📥 "+(a.dls>0?(Math.ceil(a.dls/100)*100)+" عملية تنزيل":"جديد ✨")+(a.size>0?" · 📦 "+(a.size/1048576).toFixed(1)+" MB":"")+" · ⭐ "+a.count+" تقييم";
 function countInst(id){const c=L("cnt",{});if(c[id])return;c[id]=1;S("cnt",c);commit([wInc("cx_apps/"+id,"dls",1)]).catch(()=>{c[id]=0;S("cnt",c)})}
 function setupSheet(){sheet('<h3>🔑 مفتاح OneSignal (مرة واحدة)</h3><p class="s">بيتحفظ على جهازك بس ومش هيظهر تاني ولا لأي مستخدم.</p><input id="s1" type="password" dir="ltr" placeholder="OneSignal REST API Key (os_v2_app_...)"><button class="bt" onclick="saveSetup()">حفظ ✅</button>')}
