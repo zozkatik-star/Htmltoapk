@@ -72,7 +72,7 @@ textarea{min-height:90px}
 .er{color:#dc2626;font-size:13px;margin:6px 0;min-height:16px}
 .upb{position:fixed;top:calc(env(safe-area-inset-top,0px) + 10px);left:10px;z-index:9;width:92px;background:var(--g);color:#fff;border:0;border-radius:14px;padding:8px 6px;box-shadow:0 2px 10px #0005;display:flex;flex-direction:column;align-items:center;gap:3px;font-size:11px;line-height:1.3}.upb span{font-size:13px}.upb b{font-weight:800}
 .tri{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.ok2{background:#16a34a;color:#fff;border-radius:22px;padding:12px 14px;font-weight:700;font-size:14px;white-space:nowrap}.act .tri .bt{width:auto;flex:1 1 40%;padding:12px 8px;font-size:14px}
-#lb{display:none;position:fixed;inset:0;z-index:40;background:#000d;align-items:center;justify-content:center;touch-action:pan-y}#lb.on{display:flex}#lb img{max-width:100%;max-height:86vh;object-fit:contain}
+#zbox{display:none;position:fixed;top:0;left:0;right:0;bottom:0;z-index:40;background:#000;align-items:center;justify-content:center;touch-action:pan-y;direction:ltr}#zbox.on{display:flex}#zbox img{width:100%;height:auto;max-height:92vh;object-fit:contain}
 .lbx{position:absolute;top:calc(env(safe-area-inset-top,0px) + 12px);right:14px;color:#fff;font-size:26px;background:#0006;border-radius:50%;width:42px;height:42px;display:flex;align-items:center;justify-content:center}.lbn{position:absolute;top:50%;color:#fff;font-size:38px;background:#0005;border-radius:50%;width:42px;height:42px;display:flex;align-items:center;justify-content:center;margin-top:-21px}#lbc{position:absolute;bottom:24px;color:#fff;font-size:14px;background:#0006;padding:4px 12px;border-radius:12px}
 .soc{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;border:0;border-radius:14px;padding:12px;margin-top:8px;color:#fff;font-size:15px;font-weight:700}.soc svg{width:24px;height:24px}
 </style>
@@ -101,7 +101,7 @@ textarea{min-height:90px}
   </nav>
 </div>
 <div id="det" class="det"></div>
-<div id="lb"><div class="lbx" onclick="closeLb()">✕</div><span class="lbn" style="right:6px" onclick="lbGo(-1)">›</span><img id="lbi"><span class="lbn" style="left:6px" onclick="lbGo(1)">‹</span><div id="lbc"></div></div>
+<div id="zbox"><div class="lbx" onclick="closeLb()">✕</div><span class="lbn" style="right:6px" onclick="lbGo(-1)">›</span><img id="lbi"><span class="lbn" style="left:6px" onclick="lbGo(1)">‹</span><div id="lbc"></div></div>
 <div id="tt"></div>
 <input type="file" id="avf" accept="image/*" style="display:none">
 
@@ -173,7 +173,7 @@ function drawRes(){const c=$("#ch"),r=$("#res");if(!c||!r)return;
 function tg(k,v){st[k]=v;S(k,v);if(k==="dark")applyTheme();if(k==="push"&&A&&A.push)A.push(v)}
 
 function openD(id){const a=apps.find(x=>x.id===id);if(!a)return;closeS();cur=id;const d=$("#det");d.className="det on";
-  d.innerHTML='<div class="dh"><button onclick="closeD()">→ رجوع</button><button onclick="shr(\''+a.id+'\')">🔗 مشاركة</button></div><div class="dm"><img class="ic big" src="'+esc(a.icon)+'"><div><h2>'+esc(a.name)+"</h2><small>"+esc(a.cat)+nb(a)+" · الإصدار "+esc(a.ver)+"</small><div>"+stars(avg(a),16)+" <small>"+(a.count?avg(a).toFixed(1)+" ("+a.count+")":"جديد ✨")+'</small></div></div></div><div class="act">'+btn(a,1)+"</div><h3>📸 لقطات الشاشة</h3><div class=\"shots\" id=\"sh\">"+shotsH(a)+"</div><h3>📝 الوصف</h3><p class=\"desc\">"+esc(a.desc)+"</p><h3>⭐ التقييمات</h3><div id=\"rv\"></div>"+(isAdmin?'<div class="act"><button class="bt" style="background:#dc2626" onclick="delAsk(\''+a.id+'\')">🗑️ حذف التطبيق</button></div>':"");
+  d.innerHTML='<div class="dh"><button onclick="closeD()">→ رجوع</button><button onclick="shr(\''+a.id+'\')">🔗 مشاركة</button></div><div class="dm"><img class="ic big" src="'+esc(a.icon)+'"><div><h2>'+esc(a.name)+"</h2><small>"+esc(a.cat)+nb(a)+" · الإصدار "+esc(a.ver)+"</small><div>"+stars(avg(a),16)+" <small>"+(a.count?avg(a).toFixed(1)+" ("+a.count+")":"جديد ✨")+'</small></div><div class="s" style="margin-top:4px">'+statTxt(a)+'</div></div></div><div class="act">'+btn(a,1)+"</div><h3>📸 لقطات الشاشة</h3><div class=\"shots\" id=\"sh\">"+shotsH(a)+"</div><h3>📝 الوصف</h3><p class=\"desc\">"+esc(a.desc)+"</p><h3>⭐ التقييمات</h3><div id=\"rv\"></div>"+(isAdmin?'<div class="act"><button class="bt" style="background:#dc2626" onclick="delAsk(\''+a.id+'\')">🗑️ حذف التطبيق</button></div>':"");
   d.scrollTop=0;simInit(a);clearInterval(rvT);loadRev(id);rvT=setInterval(()=>loadRev(id),9000);
   if(!a.shots.length)gDoc("cx_apps/"+id).then(x=>{if(x&&x.shots){a.shots=x.shots;if(cur===id&&$("#sh"))$("#sh").innerHTML=shotsH(a)}}).catch(()=>{})}
 const shotsH=a=>a.shots.map((s,i)=>'<img src="'+esc(s)+'" onclick="zoom('+i+')">').join("")||'<p class="s">⏳</p>';
@@ -197,10 +197,10 @@ async function sendRev(id){if(!db)return toast("⚠️ مفيش اتصال");con
 function ins(id){const a=apps.find(x=>x.id===id);if(!a)return;
   const src=a.apk||a.url;if(st.prot&&!/^https:\/\//i.test(src))return toast("🛡️ تم حظر التثبيت: رابط غير آمن");
   const run=()=>{dl[id]=0;refreshBtns();if(A&&A.tag)A.tag("app_"+id,"1");
-    if(A&&A.download)A.download(src,a.name,id);else{delete dl[id];refreshBtns();window.open(src,"_blank");inst[id]=a.ver;S("inst",inst);refreshBtns()}};
+    if(A&&A.download)A.download(src,a.name,id);else{delete dl[id];refreshBtns();window.open(src,"_blank");inst[id]=a.ver;countInst(id);S("inst",inst);refreshBtns()}};
   if(st.prot)ask("🛡️ تثبيت "+esc(a.name),"سيتم تحميل الملف من الرابط اللي أضافه المطوّر. ثبّت فقط ما تثق به.",run);else run()}
 window.dlp=(id,p,s)=>{const a=apps.find(x=>x.id===id);
-  if(s===8){delete dl[id];if(a){inst[id]=a.ver;S("inst",inst)}toast("✅ تم تحميل "+(a?a.name:"التطبيق")+" — جاري التثبيت")}
+  if(s===8){delete dl[id];if(a){inst[id]=a.ver;S("inst",inst);countInst(id)}toast("✅ تم تحميل "+(a?a.name:"التطبيق")+" — جاري التثبيت")}
   else if(s===16){delete dl[id];toast("❌ فشل التحميل، حاول تاني")}else dl[id]=p;refreshBtns()};
 function mine(){const l=apps.filter(a=>inst[a.id]);const o=sheet("<h3>📲 تطبيقاتي المثبتة</h3>"+(l.map(card).join("")||'<p class="s">لسه ماثبتّش تطبيقات 📭</p>'));o.querySelectorAll(".card").forEach(c=>c.style.margin="0 0 10px")}
 const FB_I='<svg viewBox="0 0 24 24"><path fill="#fff" d="M13.5 22v-8h2.7l.4-3.2h-3.1V8.8c0-.9.3-1.5 1.6-1.5h1.7V4.4c-.3 0-1.3-.1-2.4-.1-2.4 0-4 1.4-4 4.1v2.4H7.7V14h2.7v8z"/></svg>',YT_I='<svg viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="4" fill="#fff"/><path d="M10 9l5 3-5 3z" fill="#ff0000"/></svg>',WA_I='<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5" fill="none" stroke="#fff" stroke-width="2"/><path d="M8 7.500c0 4.700 3.800 8.500 8.500 8.500l1-2.200-2.200-1-1 1c-1.300-.5-2.400-1.600-3-3l1-1-1-2.200z" fill="#fff"/></svg>';
@@ -238,7 +238,7 @@ async function pickI(el){const f=el.files[0];el.value="";if(!f)return;try{F.icon
 async function pickS(el){const l=[...el.files];el.value="";const sc=$("#p-sc");if(!l.length){if(sc)sc.textContent="⚠️ ما وصلش أي ملف، حاول تاني";return}let n=0,er="";
   for(let i=0;i<l.length;i++){if(F.shots.length>=5){er="الحد 5 لقطات";break}
     if(sc)sc.textContent="⏳ جاري معالجة "+(i+1)+"/"+l.length+"...";
-    try{F.shots.push(await img(l[i],420,"image/jpeg",.7));n++;pv()}catch(e){er="تعذر قراءة صورة"}
+    try{F.shots.push(await img(l[i],800,"image/jpeg",.68));n++;pv()}catch(e){er="تعذر قراءة صورة"}
     await new Promise(r=>setTimeout(r,60))}
   if(sc)sc.textContent=(n?"✅ تمت إضافة "+n+" — الإجمالي "+F.shots.length+"/5":"")+(er?" ⚠️ "+er:"");
   if(n)toast("✅ تمت إضافة "+n+" لقطة ("+F.shots.length+"/5)")}
@@ -266,9 +266,9 @@ async function save(id){const a=id?apps.find(x=>x.id===id):null,g=i=>$("#"+i).va
   if(a&&v===a.ver)return toast("⚠️ غيّر رقم الإصدار عشان يظهر زر تحديث للمستخدمين");
   if(F.apk&&!L("ght","")){const tk=($("#f-tk")||{}).value;if(!tk||!tk.trim())return toast("⚠️ اكتب GitHub Token (مرة واحدة)");S("ght",tk.trim())}
   const b=$("#f-go");b.disabled=true;b.textContent="⏳ جاري الرفع...";
-  try{const rid=a?a.id:(fixId||nid());window.lastPkg="";window.lastVn="";let apk="";
+  try{const rid=a?a.id:(fixId||nid());window.lastPkg="";window.lastVn="";window.lastSize=0;let apk="";
     if(F.apk)apk=await (F.apk.native?upNative:upApk)(F.apk,rid,p=>{const e=$("#f-pg");if(e)e.innerHTML='<div class="pb" style="width:100%;margin:8px 0"><i style="width:'+p+'%"></i><b>📦 '+p+"%</b></div>"});
-    const data={name:n,ver:v,cat:c,desc:d,net:net,icon:F.icon,shots:F.shots,url:u||apk||(a?a.url:"")};if(apk)data.apk=apk;if(apk&&window.lastPkg){data.pkg=window.lastPkg;data.vname=window.lastVn||""}
+    const data={name:n,ver:v,cat:c,desc:d,net:net,icon:F.icon,shots:F.shots,url:u||apk||(a?a.url:"")};if(apk)data.apk=apk;if(apk){const sz=window.lastSize||(F.apk&&F.apk.size)||0;if(sz>0)data.size=sz}if(apk&&window.lastPkg){data.pkg=window.lastPkg;data.vname=window.lastVn||""}
     if(a){data.up=Date.now();await commit([wUpd("cx_apps/"+rid,data)])}else{await commit([wSet("cx_apps/"+rid,Object.assign(data,{sum:0,count:0,t:Date.now()}),1)])}
     pollApps();S("draft",null);S("resume",false);try{if(A&&A.clearApk)A.clearApk()}catch(x){}closeS();toast("✅ تم "+(a?"التحديث":"الرفع"));fixId=0;if(nt)notify(a?"upd":"new",rid,n,d)}
   catch(e){const bb=$("#f-go");if(bb){bb.disabled=false;bb.textContent="حاول تاني"}
@@ -278,7 +278,7 @@ function openApkPick(){const g=i=>{const e=$("#"+i);return e?e.value:""};
   S("draft",{id:editId,fid:fixId,nt:($("#f-nt")?$("#f-nt").checked:true),n:g("f-n"),v:g("f-v"),net:g("f-net"),c:g("f-c"),d:g("f-d"),u:g("f-u"),icon:F.icon,shots:F.shots});S("resume",true);A.pickApk()}
 window.apkPicked=(name,size)=>{S("resume",false);F.apk={native:true,name:name,size:size};const e=$("#p-a");if(e)e.textContent="✅ "+name+" ("+(size/1048576).toFixed(1)+" MB)";tkField()};
 function upNative(file,id,pg){return new Promise((ok,no)=>{const path="store-apks/"+id+"_"+Date.now()+".apk";window.apkProg=pg;
-  window.__up=(c,t)=>{let j={};try{j=JSON.parse(t)}catch(e){}if((c===200||c===201)&&j.content){window.lastPkg=j.content.pkg||"";window.lastVn=j.content.vname||"";ok(j.content.download_url)}else{const e=new Error("GitHub "+c+": "+(j.message||j.error||""));e.st=c;no(e)}};
+  window.__up=(c,t)=>{let j={};try{j=JSON.parse(t)}catch(e){}if((c===200||c===201)&&j.content){window.lastPkg=j.content.pkg||"";window.lastVn=j.content.vname||"";window.lastSize=j.content.size||0;ok(j.content.download_url)}else{const e=new Error("GitHub "+c+": "+(j.message||j.error||""));e.st=c;no(e)}};
   A.uploadApk(L("ght",""),GH_REPO,path,"__up")})}
 function resumeForm(){if(!L("resume",false))return;const d=L("draft",null);S("resume",false);if(!d)return;let tries=0;
   const go2=()=>{if(d.id&&!apps.find(x=>x.id===d.id)&&tries++<20)return setTimeout(go2,400);
@@ -292,12 +292,12 @@ let fixId=0,lbI=0,lbOn=false,lbX=0,simL=[],simN=0;
 function storeUpd(){fixId="codelinestore";const a=apps.find(x=>x.id===fixId);appForm(a?fixId:undefined);if(!a){const e=$("#f-n");if(e)e.value="متجر Code Line"}}
 function storeUp(){const a=apps.find(x=>x.id==="codelinestore");if(a)openD(a.id);else toast("لسه مفيش تحديث للمتجر")}
 function unins(id){const a=apps.find(x=>x.id===id);if(!a||!a.pkg)return;ask("🗑️ إلغاء تثبيت "+esc(a.name),"هيتفتح لك تأكيد من النظام لحذف التطبيق من جهازك.",()=>{try{A.uninstall(a.pkg)}catch(e){toast("❌ تعذر إلغاء التثبيت")}})}
-function zoom(i){const a=apps.find(x=>x.id===cur);if(!a||!a.shots.length)return;lbI=i;lbOn=true;$("#lb").className="on";lbShow()}
+function zoom(i){const a=apps.find(x=>x.id===cur);if(!a||!a.shots.length)return;lbI=i;lbOn=true;$("#zbox").className="on";lbShow()}
 function lbShow(){const a=apps.find(x=>x.id===cur);if(!a||!a.shots.length)return;$("#lbi").src=a.shots[lbI];$("#lbc").textContent=(lbI+1)+" / "+a.shots.length}
 function lbGo(d){const a=apps.find(x=>x.id===cur);if(!a||!a.shots.length)return;lbI=(lbI+d+a.shots.length)%a.shots.length;lbShow()}
-function closeLb(){lbOn=false;$("#lb").className=""}
-$("#lb").addEventListener("touchstart",e=>{lbX=e.touches[0].clientX},{passive:true});
-$("#lb").addEventListener("touchend",e=>{const dx=e.changedTouches[0].clientX-lbX;if(Math.abs(dx)>45)lbGo(dx<0?1:-1)},{passive:true});
+function closeLb(){lbOn=false;$("#zbox").className=""}
+$("#zbox").addEventListener("touchstart",e=>{lbX=e.touches[0].clientX},{passive:true});
+$("#zbox").addEventListener("touchend",e=>{const dx=e.changedTouches[0].clientX-lbX;if(Math.abs(dx)>45)lbGo(dx<0?1:-1)},{passive:true});
 function simInit(a){const d=$("#det");d.insertAdjacentHTML("beforeend",'<h3 style="padding-top:18px">🧩 تطبيقات مشابهة</h3><div id="sim"></div><div id="simend" class="s" style="text-align:center;padding:14px" onclick="simMore()"></div>');
   const o=apps.filter(x=>x.id!==a.id),sm=o.filter(x=>x.cat===a.cat).sort((x,y)=>y.t-x.t),rest=o.filter(x=>x.cat!==a.cat).sort((x,y)=>y.t-x.t);simL=sm.concat(rest);simN=0;simMore();
   d.onscroll=()=>{if(d.scrollTop+d.clientHeight>d.scrollHeight-400)simMore()}}
@@ -307,6 +307,8 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden)refreshBtn
 let showUpd=true;
 function updBtn(){const b=$(".upb");if(b)b.style.display=(showUpd&&tab==="home")?"flex":"none"}
 async function setUpd(v){showUpd=v;updBtn();try{await commit([wSet("cx_meta/ui",{show:v?1:0})]);toast(v?"✅ الزر ظاهر للمستخدمين":"🙈 الزر مخفي عن المستخدمين")}catch(e){toast("❌ "+(e.code||e.message))}}
+const statTxt=a=>"📥 "+(a.dls>0?(Math.ceil(a.dls/100)*100)+" عملية تنزيل":"جديد ✨")+(a.size>0?" · 📦 "+(a.size/1048576).toFixed(1)+" MB":"")+" · ⭐ "+a.count+" تقييم";
+function countInst(id){const c=L("cnt",{});if(c[id])return;c[id]=1;S("cnt",c);commit([wInc("cx_apps/"+id,"dls",1)]).catch(()=>{c[id]=0;S("cnt",c)})}
 function setupSheet(){sheet('<h3>🔑 مفتاح OneSignal (مرة واحدة)</h3><p class="s">بيتحفظ على جهازك بس ومش هيظهر تاني ولا لأي مستخدم.</p><input id="s1" type="password" dir="ltr" placeholder="OneSignal REST API Key (os_v2_app_...)"><button class="bt" onclick="saveSetup()">حفظ ✅</button>')}
 function saveSetup(){const x=$("#s1").value.replace(/\s+/g,"");if(!keyOk(x))return toast("⚠️ المفتاح لازم يبدأ بـ os_v2_app_"+idPfx(OSID)+" (مفتاح تطبيق "+OSID.slice(0,8)+")");S("osk",x);S("setup",true);closeS();toast("✅ اتحفظ ومش هيظهر تاني")}
 function delAsk(id){const a=apps.find(x=>x.id===id);if(!a||!isAdmin)return;ask("🗑️ حذف "+esc(a.name),"هيتحذف التطبيق وتقييماته وملف الـ APK من المتجر نهائياً.",()=>delApp(id))}
@@ -362,9 +364,9 @@ async function reg(){const n=$("#nm").value.trim().replace(/\s+/g," ");
   catch(e){b.disabled=false;if(taken(e)){sug=n.replace(/\d+$/,"")+(100+Math.floor(Math.random()*900));$("#sg").innerHTML='الاسم ده مستخدم 😅 <a onclick="$(\'#nm\').value=sug">جرّب: '+esc(sug)+"</a>"}else toast("❌ "+(e.code||e.message))}}
 function start(){$("#wel").style.display="none";$("#login").style.display="none";$("#app").style.display="block";go("home");
   connect()}
-async function pollApps(){try{const old={};apps.forEach(a=>old[a.id]=a);const l=await lDocs("cx_apps",["name","ver","url","apk","net","cat","desc","icon","sum","count","t","up","pkg","vname"]);
+async function pollApps(){try{const old={};apps.forEach(a=>old[a.id]=a);const l=await lDocs("cx_apps",["name","ver","url","apk","net","cat","desc","icon","sum","count","t","up","pkg","vname","dls","size"]);
   try{const u=await gDoc("cx_meta/ui");const v=!(u&&u.show===0);if(v!==showUpd){showUpd=v;updBtn()}}catch(e){}
-  apps=l.map(x=>({id:x.id,name:x.name||"",ver:x.ver||"",url:x.url||"",apk:x.apk||"",net:x.net||"",cat:x.cat||"",desc:x.desc||"",icon:x.icon||"",shots:(old[x.id]&&old[x.id].shots)||[],sum:x.sum||0,count:x.count||0,t:x.t||0,up:x.up||0,pkg:x.pkg||"",vname:x.vname||""}));
+  apps=l.map(x=>({id:x.id,name:x.name||"",ver:x.ver||"",url:x.url||"",apk:x.apk||"",net:x.net||"",cat:x.cat||"",desc:x.desc||"",icon:x.icon||"",shots:(old[x.id]&&old[x.id].shots)||[],sum:x.sum||0,count:x.count||0,t:x.t||0,up:x.up||0,pkg:x.pkg||"",vname:x.vname||"",dls:x.dls||0,size:x.size||0}));
   const ns=JSON.stringify(apps.map(a=>[a.id,a.ver,a.sum,a.count,a.name,a.cat,a.t]));
   if(ns!==sig){sig=ns;if(cur){const a=apps.find(x=>x.id===cur);if(a&&old[cur]&&old[cur].ver!==a.ver)openD(cur)}render();refreshBtns()}
   errShown=false;tryOpen()}catch(e){if(!errShown){errShown=true;toast("⚠️ تعذر تحميل التطبيقات: "+(e.code||e.message)+(e.code==="PERMISSION_DENIED"?" — افتح قواعد Firestore":""))}}}
