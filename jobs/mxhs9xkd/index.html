@@ -75,7 +75,9 @@ textarea{min-height:90px}
 #zbox{display:none;position:fixed;top:0;left:0;right:0;bottom:0;z-index:40;background:#000;align-items:center;justify-content:center;touch-action:pan-y;direction:ltr}#zbox.on{display:flex}#zbox img{width:100%;height:auto;max-height:92vh;object-fit:contain}
 .lbx{position:absolute;top:calc(env(safe-area-inset-top,0px) + 12px);right:14px;color:#fff;font-size:26px;background:#0006;border-radius:50%;width:42px;height:42px;display:flex;align-items:center;justify-content:center}.lbn{position:absolute;top:50%;color:#fff;font-size:38px;background:#0005;border-radius:50%;width:42px;height:42px;display:flex;align-items:center;justify-content:center;margin-top:-21px}#lbc{position:absolute;bottom:24px;color:#fff;font-size:14px;background:#0006;padding:4px 12px;border-radius:12px}
 .soc{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;border:0;border-radius:14px;padding:12px;margin-top:8px;color:#fff;font-size:15px;font-weight:700}.soc svg{width:24px;height:24px}
-.stt{display:flex;margin:8px 14px 2px;background:var(--c);border-radius:16px;padding:14px 0;box-shadow:0 1px 5px #0001}.tl{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px}.tl+.tl{border-right:1px solid var(--b)}.tl b{font-size:26px;line-height:1}.tl strong{font-size:20px}.tl small{color:var(--s);font-size:12px}
+.stt{display:flex;margin:8px 14px 2px;background:var(--c);border-radius:14px;padding:9px 0;box-shadow:0 1px 5px #0001}.tl{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px}.tl+.tl{border-right:1px solid var(--b)}.tl b{font-size:19px;line-height:1}.tl strong{font-size:16px}.tl small{color:var(--s);font-size:11px}
+.stg{display:flex;gap:10px;margin:10px 0}.sx{flex:1;background:var(--bg);border-radius:14px;padding:10px;display:flex;flex-direction:column;align-items:center;gap:2px}.sx b{font-size:22px}.sx strong{font-size:20px}.sx small{color:var(--s);font-size:12px}
+.rw{display:flex;gap:8px;align-items:center;padding:7px 4px;border-bottom:1px solid var(--b);font-size:14px}.rw span{width:24px;color:var(--s)}.rw b{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}.rw small{color:var(--s);white-space:nowrap}.lst{max-height:260px;overflow:auto;margin-bottom:6px}.sx2{font-size:15px;margin:12px 0 4px}
 </style>
 </head>
 <body>
@@ -162,7 +164,7 @@ function render(){if(!me)return;updBtn();const m=$("#main");$("#fab").style.disp
     drawRes()}
   else{
     const sw=(k,v)=>'<label class="sw"><input type="checkbox" '+(v?"checked":"")+' onchange="tg(\''+k+"',this.checked)\"><span></span></label>";
-    m.innerHTML='<div class="tb"><button onclick="go(\'home\')">→</button><b>⚙️ الإعدادات</b></div><br><div class="row">🌙 الوضع الداكن'+sw("dark",st.dark)+'</div><div class="row">🔔 إشعارات المتجر'+sw("push",st.push)+'</div><div class="row">🛡️ حماية التثبيت (تأكيد وحظر الروابط غير الآمنة)'+sw("prot",st.prot)+'</div>'+(isAdmin?'<div class="row">⬇️ إظهار زر "حمل أحدث نسخة" في الرئيسية<label class="sw"><input type="checkbox" '+(showUpd?"checked":"")+' onchange="setUpd(this.checked)"><span></span></label></div>':"")+'<div class="row" onclick="mine()">📲 تطبيقاتي المثبتة <span>←</span></div><div class="row" onclick="acct()">👤 حسابي <span>←</span></div><div class="row" onclick="priv()">🔒 سياسة الخصوصية <span>←</span></div>'}}
+    m.innerHTML='<div class="tb"><button onclick="go(\'home\')">→</button><b>⚙️ الإعدادات</b></div><br><div class="row">🌙 الوضع الداكن'+sw("dark",st.dark)+'</div><div class="row">🔔 إشعارات المتجر'+sw("push",st.push)+'</div><div class="row">🛡️ حماية التثبيت (تأكيد وحظر الروابط غير الآمنة)'+sw("prot",st.prot)+'</div>'+(isAdmin?'<div class="row" style="display:block"><b>📊 إحصائيات المتجر (للأدمن فقط)</b><div id="adm-stats"></div></div>':"")+(isAdmin?'<div class="row">⬇️ إظهار زر "حمل أحدث نسخة" في الرئيسية<label class="sw"><input type="checkbox" '+(showUpd?"checked":"")+' onchange="setUpd(this.checked)"><span></span></label></div>':"")+'<div class="row" onclick="mine()">📲 تطبيقاتي المثبتة <span>←</span></div><div class="row" onclick="acct()">👤 حسابي <span>←</span></div><div class="row" onclick="priv()">🔒 سياسة الخصوصية <span>←</span></div>'}}
 function find(){const t=q.trim().toLowerCase().split(/\s+/).filter(Boolean);const l=apps.filter(a=>!cat||a.cat===cat);
   if(!t.length)return l.slice().sort((a,b)=>b.t-a.t);
   const sc=a=>t.reduce((s,w)=>s+(a.name.toLowerCase().includes(w)?3:0)+(a.cat.toLowerCase().includes(w)?2:0)+(nb(a).includes(w)?2:0)+(a.desc.toLowerCase().includes(w)?1:0),0);
@@ -311,6 +313,18 @@ async function setUpd(v){showUpd=v;updBtn();try{await commit([wSet("cx_meta/ui",
 const statTiles=a=>'<div class="tl"><b>📥</b><strong>'+(a.dls>0?(Math.ceil(a.dls/100)*100):"جديد")+'</strong><small>عملية تنزيل</small></div><div class="tl"><b>📦</b><strong dir="ltr">'+(a.size>0?(a.size/1048576).toFixed(1)+" MB":"—")+'</strong><small>حجم التطبيق</small></div>';
 const statTxt=a=>"📥 "+(a.dls>0?(Math.ceil(a.dls/100)*100)+" عملية تنزيل":"جديد ✨")+(a.size>0?" · 📦 "+(a.size/1048576).toFixed(1)+" MB":"")+" · ⭐ "+a.count+" تقييم";
 function countInst(id){const c=L("cnt",{});if(c[id])return;c[id]=1;S("cnt",c);commit([wInc("cx_apps/"+id,"dls",1)]).catch(()=>{c[id]=0;S("cnt",c)})}
+let lastPing=0,lastOpen=0,stCache="",stT=0;
+function ping(open){if(!me||document.hidden)return;const n=Date.now();if(!open&&n-lastPing<110000)return;if(open&&n-lastOpen<600000)open=false;lastPing=n;
+  const w=[wUpd("cx_users/"+me.id,{last:n})];if(open){lastOpen=n;w.push(wInc("cx_users/"+me.id,"opens",1))}commit(w).catch(()=>{})}
+async function loadStats(force){const e=$("#adm-stats");if(!e||!isAdmin)return;if(stCache)e.innerHTML=stCache;if(!force&&Date.now()-stT<20000&&stCache)return;
+  if(!stCache)e.innerHTML='<p class="s">⏳ جاري التحميل...</p>';
+  try{const u=await lDocs("cx_users",["name","last","opens"]),n=Date.now(),ago=t=>{if(!t)return"—";const m=Math.round((n-t)/60000);return m<5?"🟢 نشط الآن":m<60?"من "+m+" دقيقة":m<1440?"من "+Math.round(m/60)+" ساعة":"من "+Math.round(m/1440)+" يوم"};
+    const act=u.filter(x=>n-(x.last||0)<300000).length,so=u.slice().sort((a,b)=>(b.opens||0)-(a.opens||0)||(b.last||0)-(a.last||0)),ta=apps.slice().sort((a,b)=>(b.dls||0)-(a.dls||0)).filter(a=>a.dls>0).slice(0,20);
+    stCache='<div class="stg"><div class="sx"><b>👥</b><strong>'+u.length+'</strong><small>مثبّتين المتجر</small></div><div class="sx"><b>🟢</b><strong>'+act+'</strong><small>نشط الآن</small></div></div>'+
+    '<div class="sx2"><b>🏆 الأكثر استخداماً للمتجر</b></div><div class="lst">'+(so.map((x,i)=>'<div class="rw"><span>'+(i+1)+'</span><b>'+esc(x.name||"بدون اسم")+'</b><small>'+(x.opens||0)+' مرة · '+ago(x.last)+'</small></div>').join("")||'<p class="s">لسه مفيش مستخدمين</p>')+'</div>'+
+    '<div class="sx2"><b>📥 أكتر التطبيقات تحميلاً</b></div><div class="lst">'+(ta.map((x,i)=>'<div class="rw"><span>'+(i+1)+'</span><b>'+esc(x.name)+'</b><small>'+x.dls+' تحميل</small></div>').join("")||'<p class="s">لسه مفيش تحميلات</p>')+'</div><button class="bt g" style="width:100%;margin-top:6px" onclick="loadStats(true)">🔄 تحديث الإحصائيات</button>';
+    stT=Date.now();const e2=$("#adm-stats");if(e2)e2.innerHTML=stCache}catch(x){if(e)e.innerHTML='<p class="s">⚠️ تعذر تحميل الإحصائيات</p>'}}
+const _rend=render;render=function(){_rend();if(tab==="set"&&isAdmin&&$("#adm-stats"))loadStats()};
 function setupSheet(){sheet('<h3>🔑 مفتاح OneSignal (مرة واحدة)</h3><p class="s">بيتحفظ على جهازك بس ومش هيظهر تاني ولا لأي مستخدم.</p><input id="s1" type="password" dir="ltr" placeholder="OneSignal REST API Key (os_v2_app_...)"><button class="bt" onclick="saveSetup()">حفظ ✅</button>')}
 function saveSetup(){const x=$("#s1").value.replace(/\s+/g,"");if(!keyOk(x))return toast("⚠️ المفتاح لازم يبدأ بـ os_v2_app_"+idPfx(OSID)+" (مفتاح تطبيق "+OSID.slice(0,8)+")");S("osk",x);S("setup",true);closeS();toast("✅ اتحفظ ومش هيظهر تاني")}
 function delAsk(id){const a=apps.find(x=>x.id===id);if(!a||!isAdmin)return;ask("🗑️ حذف "+esc(a.name),"هيتحذف التطبيق وتقييماته وملف الـ APK من المتجر نهائياً.",()=>delApp(id))}
@@ -372,7 +386,7 @@ async function pollApps(){try{const old={};apps.forEach(a=>old[a.id]=a);const l=
   const ns=JSON.stringify(apps.map(a=>[a.id,a.ver,a.sum,a.count,a.name,a.cat,a.t]));
   if(ns!==sig){sig=ns;if(cur){const a=apps.find(x=>x.id===cur);if(a&&old[cur]&&old[cur].ver!==a.ver)openD(cur)}render();refreshBtns()}
   errShown=false;tryOpen()}catch(e){if(!errShown){errShown=true;toast("⚠️ تعذر تحميل التطبيقات: "+(e.code||e.message)+(e.code==="PERMISSION_DENIED"?" — افتح قواعد Firestore":""))}}}
-function connect(){try{if(A&&A.tag)A.tag("store","1")}catch(e){}pollApps();setInterval(()=>{if(!document.hidden)pollApps()},30000);document.addEventListener("visibilitychange",()=>{if(!document.hidden)pollApps()});
+function connect(){try{if(A&&A.tag)A.tag("store","1")}catch(e){}pollApps();ping(true);setInterval(()=>{if(!document.hidden){pollApps();ping(false)}},30000);document.addEventListener("visibilitychange",()=>{if(!document.hidden){pollApps();ping(true)}});
   gDoc("cx_meta/admin").then(m=>{isAdmin=!!m&&m.uid===me.id;render();if(isAdmin){if(!L("setup",false))setupSheet();else resumeForm()}}).catch(()=>{});
   try{const p=A&&A.pending&&A.pending();if(p)want=p}catch(e){}}
 if(me)start();
