@@ -1,0 +1,511 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>المعلم قط</title>
+<link href="https://fonts.googleapis.com/css2?family=Alexandria:wght@500;800&family=Cairo:wght@600;800&display=swap" rel="stylesheet">
+<style>
+/* ===== الألوان والتنسيق العام ===== */
+:root{--ink:#2b1d5c;--board:#14715f;--sun:#ffd23f;--pink:#ff5d8f;--sky:#7fd8ff;--paper:#fffdf6}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+body{font-family:Cairo,Tahoma,sans-serif;color:var(--ink);min-height:100vh;background:linear-gradient(#7fd8ff,#c9b6ff 55%,#ffc2d6) fixed;overflow-x:hidden;
+padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+h1,h2,.big{font-family:Alexandria,Cairo,sans-serif;font-weight:400}
+h1{font-size:clamp(3rem,13vw,6rem);color:var(--sun);-webkit-text-stroke:2px var(--ink);text-shadow:0 6px 0 var(--ink)}
+main{position:relative;z-index:1;max-width:760px;margin:auto;padding:14px;text-align:center}
+button,.btn{font:800 1.05rem Cairo,Tahoma,sans-serif;color:var(--ink);background:var(--sun);border:3px solid var(--ink);border-radius:18px;padding:10px 18px;box-shadow:0 5px 0 var(--ink);cursor:pointer;text-decoration:none;display:inline-block}
+button:active,.btn:active{transform:translateY(4px);box-shadow:0 1px 0 var(--ink)}
+button:disabled{opacity:.45;cursor:default}
+.pink{background:var(--pink)}.sky{background:var(--sky)}.white{background:#fff}
+.col{display:flex;flex-direction:column;gap:14px;max-width:340px;margin:12px auto}
+.row{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;align-items:center;margin:12px 0}
+.card{background:var(--paper);border:4px solid var(--ink);border-radius:26px;padding:16px;box-shadow:0 8px 0 rgba(43,29,92,.3)}
+.bubble{background:var(--board);color:#fff;border:6px solid #b9773f;border-radius:18px;padding:10px 14px;font-weight:800;min-height:58px;margin:6px 0}
+input{font:600 1.1rem Cairo,Tahoma;padding:8px 12px;border:3px solid var(--ink);border-radius:14px;width:100%;text-align:center}
+.float{position:fixed;font-size:2rem;animation:float 7s ease-in-out infinite;pointer-events:none;opacity:.8}
+@keyframes float{50%{transform:translateY(-35px) rotate(20deg)}}
+
+/* ===== المعلم قط وحركاته ===== */
+.cat{width:min(200px,45vw);display:block;margin:auto;overflow:visible;transform-origin:50% 90%;animation:breathe 3s ease-in-out infinite}
+.cat .arm{transform-origin:145px 165px}.cat .eye{transform-origin:center;transform-box:fill-box;animation:blink 4s infinite}
+.cat .brow,.cat .steam,.cat .mouth-o{display:none}
+.hello .arm{animation:wave .6s ease-in-out infinite alternate}
+.talk .mouth{display:none}.talk .mouth-o{display:block;transform-box:fill-box;transform-origin:center;animation:talk .3s infinite alternate}
+.talk .arm{animation:wave 1.2s ease-in-out infinite alternate}
+.dance{animation:dance .6s ease-in-out infinite}.dance .arm{animation:wave .3s infinite alternate}
+.angry{animation:shake .15s 8}.angry .brow,.angry .steam{display:block}.angry .head{fill:#ff8a6b}
+@keyframes breathe{50%{transform:scale(1.02,.98)}}
+@keyframes blink{94%,100%{transform:scaleY(1)}97%{transform:scaleY(.1)}}
+@keyframes wave{from{transform:rotate(0)}to{transform:rotate(-35deg)}}
+@keyframes talk{to{transform:scaleY(.3)}}
+@keyframes dance{25%{transform:rotate(-12deg) translateY(-18px)}75%{transform:rotate(12deg) translateY(-18px)}}
+@keyframes shake{25%{transform:translateX(-9px)}75%{transform:translateX(9px)}}
+
+/* ===== شاشة اللعب ===== */
+.hud{display:flex;justify-content:space-between;align-items:center;gap:8px;font-weight:800}
+.hearts{font-size:1.5rem;direction:ltr}
+.bulbs{display:flex;justify-content:center;flex-wrap:wrap;gap:8px;margin:8px 0;border-top:3px solid var(--ink);padding-top:6px}
+.bulb{width:44px;height:44px;border-radius:50%;border:3px dashed #776b99;display:grid;place-items:center;font-size:1.5rem;filter:grayscale(1);opacity:.6}
+.bulb.on{border:4px solid #ffb300;background:#fff6b0;box-shadow:0 0 22px 8px #ffe44d;filter:none;opacity:1;animation:pop .5s}
+.bulb.now{opacity:1;background:#fff}
+@keyframes pop{50%{transform:scale(1.5)}}
+.slots,.tiles{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin:14px 0}
+.slot,.tile{width:clamp(40px,11vw,58px);height:clamp(46px,12vw,62px);padding:0;font:400 clamp(1.5rem,7vw,2.2rem) Alexandria,Cairo,sans-serif;border-radius:14px}
+.slot{background:#e8e2ff;border:3px dashed var(--ink);box-shadow:none}
+.slot.full{background:var(--sky);border-style:solid;animation:pop .25s}
+.tile{background:var(--sun)}.tile.used{visibility:hidden}
+
+/* ===== لوحة الأدوار والبيوت ===== */
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(82px,1fr));gap:10px}
+.lv{padding:4px;background:#fff;font-size:.9rem}.lv svg{width:100%}.lv.cur{background:var(--sun)}
+.modal{position:fixed;inset:0;z-index:5;background:rgba(43,29,92,.7);display:none;place-items:center;padding:14px;text-align:center}
+.modal.open{display:grid}.modal .card{width:min(440px,100%);max-height:92vh;overflow:auto;animation:pop .4s}
+.word{font-size:2.6rem;color:var(--board);margin-bottom:16px}
+canvas{position:fixed;inset:0;pointer-events:none;z-index:9}
+/* ===== متجر القط ===== */
+.shop{position:relative;max-width:420px;margin:10px auto;border-radius:22px;overflow:hidden;background:linear-gradient(#5b3a29,#3a2418);border:4px solid #b9773f}
+.awning{height:46px;background:repeating-linear-gradient(90deg,#ff5d8f 0 32px,#fff 32px 64px);border-radius:0 0 50% 50%/0 0 30px 30px;animation:awning 3s ease-in-out infinite;transform-origin:top}
+.keeper{height:190px;overflow:hidden;animation:enter .8s cubic-bezier(.3,1.6,.5,1)}.keeper .cat{width:190px;margin-top:14px}
+.counter{position:relative;background:#b9773f;border-top:8px solid #e0a164;padding:12px;font-weight:800;color:#fff}
+.ware{position:absolute;top:62px;font-size:2.2rem;animation:ware 2s ease-in-out infinite}
+.fly{position:fixed;left:50%;top:45%;font-size:4rem;z-index:8;pointer-events:none;animation:fly 1.1s ease-in forwards}
+.coin{position:absolute;left:50%;top:-10px;font-size:2rem;animation:coin .8s ease-in forwards}
+@keyframes awning{50%{transform:scaleY(1.1)}}@keyframes enter{from{transform:translateX(120%) rotate(15deg)}}
+@keyframes ware{50%{transform:translateY(-12px) rotate(12deg)}}
+@keyframes fly{30%{transform:translate(-50%,-60px) scale(1.6) rotate(20deg)}to{transform:translate(-50%,-55vh) scale(.3) rotate(360deg);opacity:0}}
+@keyframes coin{to{transform:translateY(60px) rotateY(720deg);opacity:0}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important}}
+/* ===== المظهر الليلي ===== */
+:root{--ink:#f1f3ff;--hue:230}
+body{color:var(--ink);background:radial-gradient(circle at 50% 0,hsl(var(--hue),60%,30%),hsl(var(--hue),45%,8%) 75%) fixed}
+h1{color:#fff;-webkit-text-stroke:0;text-shadow:0 0 24px hsl(var(--hue),90%,65%);font-size:clamp(2.4rem,10vw,4.5rem)}
+.card,.modal .card{background:hsl(var(--hue),28%,14%);border:1px solid hsl(var(--hue),50%,40%);box-shadow:0 12px 32px #0008}
+button,.btn{color:#14141f;border:0;border-radius:12px;box-shadow:0 3px 0 #0007}
+.white,.lv{background:hsl(var(--hue),25%,88%)}.sky{background:hsl(var(--hue),85%,75%)}
+.bubble{background:hsl(var(--hue),35%,20%);border:1px solid hsl(var(--hue),70%,55%)}
+.slot{background:#0005;border:2px dashed hsl(var(--hue),60%,65%);color:#fff}.slot.full{background:hsl(var(--hue),70%,45%)}
+.word{color:#ffd23f}.lv{color:#14141f}.bulbs{border-color:#fff3}progress{width:100%;height:14px;accent-color:#ffd23f}
+.cat{filter:drop-shadow(0 0 10px hsl(var(--hue),90%,70%))}
+.chips{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;max-height:30vh;overflow:auto;margin:8px 0}.chips span{background:#fff2;border-radius:8px;padding:2px 10px}
+body[data-a="1"] .float{animation-name:spin;animation-timing-function:linear}body[data-a="2"] .float{animation-name:rise}body[data-a="3"] .float{animation-name:sway}body[data-a="4"] .float{animation-name:glow}body[data-a="5"] .float{animation-name:drift}
+@keyframes spin{to{transform:rotate(360deg)}}@keyframes rise{from{transform:translateY(60px);opacity:0}50%{opacity:.8}to{transform:translateY(-90px);opacity:0}}
+@keyframes sway{25%{transform:translateX(30px) rotate(25deg)}75%{transform:translateX(-30px) rotate(-25deg)}}@keyframes glow{50%{transform:scale(1.7);opacity:.3}}
+@keyframes drift{50%{transform:translate(40px,40px) scale(.7)}}
+</style>
+</head>
+<body>
+<div id="deco"></div>
+<main id="app"></main>
+<div class="modal" id="modal"><div class="card" id="box"></div></div>
+<canvas id="fx"></canvas>
+<script>
+/* ===== بنك الكلمات ===== */
+/* كل تصنيف: الاسم، الرمز، الكلمات السهلة المشهورة، ثم باقي الكلمات */
+const BANK=[
+['أسامي الحيوانات','🦁','قط فيل أسد دب ذئب نمر قرد حوت غزال جمل حصان أرنب خروف بقرة صقر نسر بطة ديك كلب فأر ثور معزة حمار وز قرش','ثعلب فهد ضفدع تمساح زرافة دلفين سلحفاة كنغر ببغاء طاووس عصفور حمامة قنفذ خفاش ديناصور أخطبوط عنكبوت ثعبان حرباء سنجاب راكون باندا كوالا غوريلا شمبانزي بطريق نعامة هدهد بومة غراب بلبل كناري لقلق بجعة فلامنجو عقاب حدأة سمان طائر خرتيت ضبع أيل وعل ماعز نعجة جدي عجل جاموس بغل مهر كبش خنزير فقمة سرطان جمبري قنديل حبار محار تونة سلمون بلطي بوري سردين أفعى كوبرا سحلية وبر يربوع نمس خلد قندس ليمور'],
+['أسامي الأكلات','🍲','رز خبز فول كبة تمر جبن عسل حمص لحم سمك بيض عيش لبن زبدة شوربة كشري فتة محشي كفتة بطاطس','كبسة منسف مندي فتوش تبولة ملوخية شاورما فلافل طعمية كنافة بقلاوة مقلوبة مسخن معكرونة مكرونة بسبوسة قطايف مجدرة برياني طاجين كسكسي سمبوسة مهلبية كباب حواوشي ممبار كوارع طحينة مسقعة بامية سبانخ قلقاس فاصوليا بسلة لوبيا عدس بصارة فطير رقاق شكشوكة عجة سجق بسطرمة لانشون برجر بيتزا نودلز سوشي لازانيا مشاوي شيش حنيذ مرقوق جريش هريس عصيدة ثريد مضغوط مطبق معصوب متبل مخلل زيتون قشطة زبادي رايب'],
+['أسامي الدول','🌍','مصر قطر عمان لبنان سوريا ليبيا تونس اليمن العراق الأردن المغرب الكويت تركيا فرنسا الصين الهند كندا','السودان الجزائر فلسطين البحرين اليابان إيطاليا ألمانيا البرازيل إسبانيا ماليزيا موريتانيا الصومال أستراليا الأرجنتين إندونيسيا جيبوتي روسيا إنجلترا أمريكا المكسيك كوبا بيرو تشيلي كولومبيا فنزويلا أوروغواي باراغواي بوليفيا الإكوادور البرتغال هولندا بلجيكا سويسرا النمسا السويد النرويج الدنمارك فنلندا أيسلندا أيرلندا بولندا التشيك المجر رومانيا بلغاريا اليونان قبرص مالطا ألبانيا صربيا كرواتيا أوكرانيا إيران باكستان أفغانستان بنغلاديش نيبال تايلاند فيتنام الفلبين سنغافورة كوريا منغوليا كازاخستان أوزبكستان أذربيجان أرمينيا جورجيا نيجيريا غانا السنغال مالي النيجر تشاد إثيوبيا إريتريا كينيا أوغندا تنزانيا أنغولا زامبيا الكاميرون الغابون مدغشقر'],
+['أسامي الجماد','🪑','باب قلم كتاب مكتب كرسي سرير مفتاح ساعة هاتف شباك طبق كوب علم مشط سلم حبل قفل','مرآة نافذة طاولة حقيبة مصباح مسطرة ممحاة دفتر خزانة وسادة سجادة ثلاجة غسالة مروحة ملعقة سكين إبريق تلفاز حاسوب مظلة نظارة سبورة طباشير دولاب كنبة أريكة ستارة بطانية لحاف مخدة شوكة طنجرة مقلاة غلاية خلاط فرن بوتاجاز سخان مكواة مكنسة دلو صابون فوطة منشفة فرشاة معجون مقص إبرة خيط مسمار شاكوش مفك منشار فأس شمعة كبريت ولاعة ميزان خاتم سوار عقد محفظة شنطة صندوق سلة كيس زجاجة قارورة فنجان ترمس مزهرية برواز لوحة ورقة ظرف طابع دباسة براية فرجار منبه مخرطة'],
+['أسامي النباتات','🌿','ورد فل نخل تين عنب رمان موز تفاح خيار بصل ثوم جزر قمح ليمون بطيخ','زيتون نعناع ريحان صبار ياسمين شعير قطن برتقال مانجو فراولة طماطم بقدونس زعتر لافندر نرجس بنفسج سنديان خوخ مشمش برقوق كمثرى أناناس كيوي شمام جوافة بلح كرز توت يوسفي أفوكادو باباي قشطة سفرجل فلفل باذنجان كوسة قرع خس جرجير كرنب قرنبيط بروكلي فجل لفت شمندر كرفس شبت كزبرة كمون ينسون شمر حبهان قرفة زنجبيل كركم خروع سمسم ذرة أرز شوفان برسيم قصب خيزران صنوبر بلوط سرو كافور صفصاف جميز لوتس بردي توليب أقحوان زنبق سوسن قرنفل جوري أوركيد خزامى طحلب فطر لوز جوز فستق بندق كاجو'],
+['أسامي الذكور','👦','علي عمر حسن سعد زيد أحمد محمد خالد سامي كريم ياسر فارس طارق ماجد وليد يوسف آدم','بلال حمزة أنس مروان سلمان فيصل ناصر هشام عثمان إياد مصطفى محمود عبدالله ياسين معاذ قصي سيف مازن رامي هاني شادي وائل تامر أيمن أشرف شريف عصام عماد علاء حسام وسام إسلام سيد رضا كمال جمال جلال نبيل منير سمير أمير بسام باسم حازم حاتم رائد زياد مؤمن أسامة أكرم أنور بدر تميم ثامر جابر حمدي خليل رأفت رشاد رفيق زكريا ساهر سليم شوقي صابر صلاح ضياء عادل عامر عاطف عدنان فادي فتحي فؤاد قاسم لؤي مالك مجدي مدحت معتز مهند نادر نزار هيثم يحيى يزن'],
+['أسامي الإناث','👧','هند منى ندى مها ريم سلمى ليلى مريم سارة نور هدى رنا دانة جود تالا ملك','فاطمة عائشة خديجة زينب لمى حنان أمينة سمية رقية آمنة ياسمين شيماء إسراء بشرى أسيل جمانة دعاء رحاب رشا رانيا دينا داليا دنيا نهى نهال نادية ناهد نجلاء نجوى نرمين نسرين نسمة نيفين هالة هبة هناء وفاء ولاء يارا يسرا أسماء أماني أميرة إيمان إيناس آية بسمة بسنت تسنيم جنى جميلة حبيبة حلا حياة رباب ربى رغد روان ريهام ريتاج زهرة سحر سعاد سلوى سماح سمر سندس سهى سهير شروق شهد صابرين صفاء ضحى عبير عزة علا غادة غدير فرح فريدة كاميليا كوثر لبنى لجين لينا مروة منار منال ميادة ميرنا'],
+['أسامي الأنبياء','🕌','آدم نوح هود لوط صالح موسى عيسى محمد يوسف يونس','شعيب إبراهيم إسماعيل إسحاق يعقوب أيوب هارون داود سليمان إلياس اليسع زكريا يحيى إدريس ذوالكفل'],
+['المعالم السياحية','🗼','الكعبة الأقصى الأزهر البتراء ايفل بيزا','الأهرامات الكولوسيوم الأكروبول ستونهنج قرطاج تدمر بعلبك الحمراء الكرنك الشلالات الأقصر جرش القلعة المتحف الحسين المعز القناطر الكورنيش البازار المسلة المعبد الجامع الحرم الروضة السلطان فيلة كليوباترا الأزبكية المنتزه الأوبرا الكنيسة الدير الواحة الأخدود العلا الدرعية مروي جبيل صيدا سقارة دندرة إدفو سيناء كرنك اللوفر الكرملين أنغكور كولوسيوم السور المئذنة القبة المحراب الحصن القصر الهرم'],
+['أسامي القارات','🗺️','آسيا أفريقيا أوروبا','أستراليا أمريكا أنتاركتيكا أوقيانوسيا'],
+['أسماء المهن','👩‍⚕️','طبيب معلم طيار نجار حداد خباز رسام شرطي قاضي كاتب','مهندس مزارع صياد خياط ممرض محامي سائق طباخ بحار حلاق مترجم صيدلي مبرمج إطفائي جزار بقال سباك نقاش بناء فلاح راعي جندي ضابط حارس بستاني صحفي مذيع ممثل مخرج مصور مطرب ملحن شاعر مؤلف عازف نحات خطاط محاسب مدير وزير سفير رئيس عالم باحث فلكي جراح بيطري قبطان مضيف دليل تاجر بائع صراف صائغ ساعاتي كهربائي ميكانيكي سمكري منجد ترزي إسكافي عطار حطاب غواص مدرب لاعب حكم معيد محلل مصمم مؤذن إمام خطيب مأذون'],
+['الطبيعة والفضاء','🌙','شمس قمر نجم بحر نهر جبل سهل غيم مطر ثلج رعد برق','رياح صحراء غابة واحة جزيرة محيط بركان كوكب مجرة شلال ضباب نيزك سماء أرض هواء ماء نار تراب رمل صخر حجر طين وادي تل هضبة كهف نبع عين بئر بحيرة خليج مضيق ساحل شاطئ موج مد جزر ندى صقيع برد إعصار عاصفة زلزال فيضان سحاب هلال بدر كسوف خسوف شهاب مذنب فضاء مدار زحل عطارد الزهرة المريخ المشتري أورانوس نبتون بلوتو سديم فجر شروق غروب شفق ليل نهار ربيع صيف خريف شتاء'],
+['مدن العالم','🏙️','القاهرة الرياض دمشق بغداد بيروت دبي جدة حلب باريس لندن روما مكة','الدوحة مسقط الخرطوم الرباط طرابلس صنعاء القدس البصرة وهران فاس أسوان المنصورة طنطا مدريد برلين طوكيو موسكو أثينا فيينا إسطنبول شيكاغو المدينة الطائف الدمام الشارقة عجمان الكويت المنامة عمان إربد العقبة غزة نابلس الخليل حيفا يافا صيدا حمص حماة اللاذقية الموصل أربيل النجف كربلاء عدن تعز بنغازي مصراتة صفاقس سوسة قسنطينة عنابة مراكش طنجة أغادير مكناس نواكشوط مقديشو ميلانو نابولي فينيسيا برشلونة إشبيلية لشبونة أمستردام بروكسل جنيف زيورخ براغ وارسو بودابست دبلن أوسلو ستوكهولم بكين شنغهاي سيول بانكوك دلهي مومباي كراتشي طهران أنقرة نيويورك بوسطن ميامي تورنتو سيدني'],
+['جسم الإنسان','🧠','رأس عين أنف فم أذن يد قدم قلب سن شعر خد بطن ظهر','كبد رئة معدة لسان جبهة ذقن رقبة كتف ذراع كوع إصبع ظفر صدر ركبة ساق كاحل مخ عظم عضلة شريان وريد حاجب رمش جفن شفة ضرس ناب لثة حلق حنجرة قصبة مريء أمعاء كلية طحال مثانة بنكرياس مرارة عصب جلد دم ضلع فقرة جمجمة فك ترقوة حوض فخذ كعب مشط رسغ معصم كف إبهام خنصر بنصر وسطى سبابة ساعد عضد إبط خصر ورك وجه عنق قفا صدغ مقلة قزحية بؤبؤ شبكية'],
+['الملابس','👔','قميص فستان حذاء جورب قبعة حزام بدلة شبشب','بنطلون جلباب عباءة معطف سترة طربوش عمامة وشاح قفاز تنورة صندل بيجامة منديل كرافتة جاكيت بلوزة تيشيرت شورت جيبة عباية جلابية قفطان غترة عقال شماغ طاقية كاسكيت خوذة نقاب حجاب خمار طرحة إيشارب كوفية شال روب مريلة سويتر بلوفر صديري فانلة بوت كوتشي جزمة قبقاب خلخال كم ياقة زرار سحاب جيب'],
+['المشاعر والصفات','🎭','فرح حزن غضب خوف حب أمل صبر كرم صدق فخر','شجاعة أمانة وفاء حنين قلق دهشة خجل غيرة رضا ملل حماس تواضع ذكاء طموح سعادة فرحة بهجة سرور راحة هدوء شوق عشق ود رحمة شفقة عطف حنان إخلاص عدل إحسان حلم حكمة نشاط كسل جبن بخل طمع حسد حقد كذب غرور كبرياء يأس ندم حيرة توتر ضيق زعل عتاب اطمئنان ثقة احترام تقدير امتنان تفاؤل تشاؤم إصرار عزيمة إرادة نبل شهامة مروءة نخوة أدب لطف رقة قسوة شدة براءة طيبة نقاء صفاء وقار'],
+['تكنولوجيا ورياضة','🎮','كرة ملعب هدف حكم شبكة شاشة ملف موقع تنس رمية','برنامج تطبيق طابعة كاميرا سماعة شاحن بطارية رابط رسالة إنترنت روبوت قمر مدرب سباحة ملاكمة مصارعة جودو كاراتيه رماية فروسية ماراثون حاسوب لابتوب تابلت موبايل ماوس كيبورد فيديو صورة بريد حساب تحميل تنزيل نسخة ذاكرة معالج سيرفر متصفح راوتر بلوتوث ريموت ميكروفون طيارة درون شريحة كابل فلاشة إشعار تحديث كلمة مرور فيروس هاكر لعبة جولة فريق لاعب كأس دوري بطولة ميدالية مباراة شوط صافرة تسلل ركلة ركنية حارس دفاع هجوم جمباز اسكواش جولف هوكي بيسبول رجبي بولينج بلياردو شطرنج تجديف غطس تزلج قفز جري وثب رمح قرص أثقال دراجات سباق'],
+['محافظات مصر','🇪🇬','القاهرة الجيزة أسوان الأقصر قنا سوهاج أسيوط المنيا','الإسكندرية الدقهلية الشرقية الغربية المنوفية القليوبية البحيرة دمياط بورسعيد الإسماعيلية السويس الفيوم مطروح كفرالشيخ سيناء'],
+['شخصيات كرتون','📺','ميكي توم جيري بطوط سمبا نيمو دورا','ميني بندق سنفور سبونج بسيط شفيق باتمان سوبرمان سبايدرمان سندريلا ربانزل إلسا آنا أولاف علاءالدين ياسمين مولان بينوكيو شريك فيونا بامبي دامبو تيمون بومبا سكار موانا ماوي دوري مارلين وودي باز غرندايزر كونان مازنجر سندباد ساسوكي ناروتو غوكو بيكاتشو سونيك ماريو لويجي غارفيلد سكوبي بوباي زيتونة سالي هايدي ريمي ماوكلي بالو باجيرا طرزان بكار بوجي طمطم عمارة فطوطة مسعود'],
+['أندية وكورة','⚽','الأهلي الزمالك الهلال النصر ليفربول برشلونة','الإسماعيلي المصري الاتحاد الشباب الترجي الرجاء الوداد المريخ العين السد الدحيل العربي القادسية الكرخ الزوراء مدريد تشيلسي أرسنال توتنهام مانشستر يوفنتوس ميلان إنتر روما نابولي بايرن دورتموند باريس ليون مارسيليا أياكس بورتو بنفيكا سلتيك إشبيلية فالنسيا سانتوس بوكا بيراميدز سموحة المقاولون الجونة إنبي'],
+['نجوم الكورة','🌟','صلاح ميسي تريكة رونالدو نيمار بيليه','مارادونا زيدان مبابي هالاند بنزيما مودريتش رونالدينيو كريستيانو إنييستا تشافي بوفون كاسياس نوير راموس بيكهام روني هنري كاكا ريفالدو كرويف بلاتيني مالديني بيرلو توتي دروغبا إيتو ماني محرز زياش حكيمي بونو الحضري شوبير الخطيب شيكابالا متعب زيزو وائل مرموش تريزيجيه النني حجازي الشناوي أفشة إمام بركات جمعة ميدو زكي فينيسيوس بيلينغهام لامين يامال رودري كين سون'],
+['العربيات والمواصلات','🚗','قطار باص تاكسي مركب طيارة عجلة فيات','سيارة دراجة حافلة شاحنة سفينة قارب يخت غواصة طائرة صاروخ مترو ترام توكتوك موتوسيكل إسعاف مطافي جرار لودر ونش مقطورة حنطور كارتة عبارة معدية منطاد تلفريك مرسيدس تويوتا نيسان هوندا هيونداي كيا مازدا سوزوكي ميتسوبيشي لكزس فورد شيفروليه جيب دودج تسلا أودي بورش فيراري لامبورغيني بوجاتي رينو بيجو سيتروين أوبل سكودا فولفو جاغوار بنتلي شيري'],
+['حلويات ومشروبات','🍰','شاي قهوة عصير لبن كيك بسكويت كنافة','ينسون نعناع كركديه سحلب قمرالدين خروب تمرهندي عرقسوس سوبيا ليموناضة كاكاو نسكافيه حلبة قرفة بقلاوة بسبوسة قطايف جلاش غريبة كحك بيتيفور تورتة جاتوه كريمة شوكولاتة ملبن حلاوة طحينية مهلبية جيلي كاسترد بودينج دونات وافل كريب بانكيك كوكيز براونيز تشيزكيك تيراميسو آيسكريم بوظة مربى عسلية سمسمية فولية حمصية لقيمات زلابية لقمة معمول ملفيه إكلير كرواسون'],
+['الأدوات والمطبخ','🍳','حلة طبق كوب معلقة شوكة سكينة','طاسة براد كنكة مصفاة مبشرة هون مدق نشابة صينية سلطانية كبشة مغرفة ملقط فتاحة قمع منخل غربال شواية فرامة عجانة محمصة ميكرويف ديب فريزر خلاط كبة قدر غطاء سفرة مفرش فوطة ليفة سلك مقشرة ساطور مسن قلاية حافظة برطمان علبة دورق مج فنجان قصعة زير قلة إبريق'],
+['الألوان والأشكال','🎨','أحمر أزرق أخضر أصفر أبيض أسود بني','برتقالي بنفسجي وردي رمادي ذهبي فضي برونزي نبيتي كحلي لبني فيروزي تركواز بيج كريمي زيتي عنابي قرمزي أرجواني ليلكي موف فوشيا نحاسي سماوي كاكي عسلي دائرة مربع مثلث مستطيل معين مخمس مسدس مثمن بيضاوي هلال نجمة مكعب كرة هرم مخروط أسطوانة منشور خط نقطة زاوية قوس قطر محور ضلع'],
+['الآلات الموسيقية','🎵','طبلة عود ناي بيانو جيتار رق','كمان قانون مزمار دف أرغول ربابة سمسمية طنبور بزق سنطور أكورديون أورج فلوت ساكسفون ترومبيت هارمونيكا تشيلو كونترباص قيثارة هارب مندولين بانجو درامز إكسيليفون صاجات شخشيخة دربكة بندير مرواس طار نفير بوق صفارة أوبوا كلارينيت ترومبون'],
+['البيت والمدرسة','🏫','بيت غرفة مطبخ حمام فصل درس قلم','صالة شرفة بلكونة سطح سلم حديقة جراج مدخل ممر جدار سقف أرضية عمود مدخنة نافورة سور بوابة مدرسة حصة امتحان واجب طالب تلميذ ناظر مكتبة معمل فناء طابور جرس كراسة كشكول مقلمة حقيبة زمزمية مريلة شهادة نتيجة نجاح تفوق إجازة رحلة مذاكرة حساب علوم تاريخ جغرافيا عربي إنجليزي رسم موسيقى ألعاب قراءة كتابة إملاء تعبير نحو صرف بلاغة جبر هندسة فيزياء كيمياء أحياء فلسفة']
+].map(c=>{const e=c[2].split(' ');return{n:c[0],i:c[1],e,w:[...e,...c[3].split(' ')].sort((a,b)=>a.length-b.length)}});
+/* عبارات من كلمتين لكل تصنيف (بنفس ترتيب البنك)، تظهر من الدور 31 */
+const PHRASES=['فرس النهر,حمار وحشي,كلب البحر,أسد البحر,دب قطبي,حوت أزرق,نجم البحر,ديك رومي',
+'ورق عنب,فول مدمس,أم علي,رز بلبن,محشي كرنب,عيش بلدي,جبنة قريش,بيض مقلي',
+'جنوب أفريقيا,كوريا الجنوبية,جزر القمر,سريلانكا الجميلة,الولايات المتحدة,المملكة المتحدة,ساحل العاج',
+'قلم رصاص,غرفة نوم,ساعة حائط,فرشاة أسنان,مفتاح إنجليزي,كرسي هزاز,لمبة سهاري',
+'عباد الشمس,جوز الهند,قصب السكر,فول سوداني,عين الجمل,ورد بلدي,شجرة الزيتون',
+'عبد الرحمن,عبد العزيز,نور الدين,صلاح الدين,سيف الدين,عبد الكريم',
+'فاطمة الزهراء,نور الهدى,ست الحسن,شجرة الدر,أم كلثوم',
+'خليل الله,كليم الله,أبو البشر,خاتم المرسلين,روح الله',
+'برج القاهرة,تاج محل,برج إيفل,برج خليفة,أبو الهول,قلعة صلاح,وادي الملوك,سور الصين,برج بيزا,قبة الصخرة',
+'أمريكا الشمالية,أمريكا الجنوبية,القطب الشمالي,القطب الجنوبي',
+'رائد فضاء,مهندس معماري,طبيب أسنان,عامل نظافة,ضابط شرطة,مدرس رياضيات',
+'كوكب الأرض,قوس قزح,البحر الأحمر,البحر الميت,نهر النيل,درب التبانة,جبل الطور',
+'مكة المكرمة,المدينة المنورة,أبو ظبي,شرم الشيخ,مرسى مطروح,كفر الدوار,لوس أنجلوس',
+'عضلة القلب,العمود الفقري,القفص الصدري,الغدة الدرقية,طبلة الأذن,إنسان العين',
+'بدلة رسمية,حذاء رياضي,فستان زفاف,نظارة شمس,قميص نوم,رابطة عنق',
+'راحة البال,حب الوطن,حسن الخلق,صدق النية,طيبة القلب,عزة النفس',
+'كرة القدم,كرة السلة,كرة اليد,تنس الطاولة,رفع الأثقال,شبكة الإنترنت,ألعاب القوى',
+'شمال سيناء,جنوب سيناء,البحر الأحمر,كفر الشيخ,بني سويف,الوادي الجديد',
+'ميكي ماوس,توم وجيري,عم دهب,المحقق كونان,الأسد الملك,بياض الثلج,الرجل العنكبوت',
+'ريال مدريد,مانشستر سيتي,النادي الأهلي,بايرن ميونخ,باريس سانجيرمان,إنتر ميامي',
+'محمد صلاح,ليونيل ميسي,محمد أبوتريكة,عمر مرموش,حسام حسن,محمود الخطيب',
+'عربية نقل,سيارة إسعاف,قطار النوم,دراجة نارية,سفينة فضاء,أتوبيس النهر',
+'قمر الدين,أم علي,غزل البنات,لقمة القاضي,عصير قصب,شاي بلبن',
+'حلة ضغط,طاسة تيفال,مفرمة لحمة,غلاية مياه,فرن كهربائي,سكينة خضار',
+'أزرق سماوي,أخضر زيتي,أحمر قاني,شبه منحرف,متوازي الأضلاع',
+'آلة التشيلو,ساكسفون ذهبي,طبلة بلدي,عود شرقي,ناي حزين',
+'غرفة الجلوس,حجرة الدراسة,جدول الضرب,اللغة العربية,طابور الصباح,حصة الرسم'].map(x=>x.split(','));
+const letters=w=>[...w.replace(/ /g,'')];
+const SIMILAR=['بتثني','جحخ','دذ','رز','سش','صض','طظ','عغ','فق','هة','اأإآ','وؤ','كل','ىي'];
+const PRAISE=['أحسنت','ممتاز','رائع','أنت مذهل','عبقري','برافو'],SCOLD=['أنت غبي!','أنت لا تفهم!','أنت أعمى!','ركّز قليلاً!','مواء! خطأ!'];
+const TOTAL=1000,$=id=>document.getElementById(id),pick=a=>a[Math.random()*a.length|0];
+
+/* ===== الحفظ ===== */
+const fresh={name:'',sound:true,done:[],max:1,cur:{lv:1,wi:0,h:2},seen:false,bonus:0,used:0,hbonus:0,hused:0,spent:0,m:null,v:1};
+let S={...fresh};
+try{S={...fresh,...JSON.parse(localStorage.getItem('teacherCat')||'{}')}}catch(e){}
+if(S.v!==4){S.v=4;S.cur={...S.cur,wi:0,h:2}}
+/* اللاعب القديم يحتفظ بمصابيحه وقلوبه لا تزيد عن 2 */
+if(!S.r10){S.r10=1;S.bonus+=Math.floor(S.done.length/5)-Math.floor(S.done.length/10);S.cur.h=Math.min(S.cur.h,2)}
+const save=()=>{try{localStorage.setItem('teacherCat',JSON.stringify(S))}catch(e){}};
+const call=()=>S.name?' يا '+S.name:'';
+const esc=t=>t.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+/* ===== الأصوات (تُولَّد داخل المتصفح) ===== */
+let AC;
+function tone(f,t=0,d=.15,type='sine',v=.18,to){
+ if(!S.sound)return;
+ try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();AC.resume();
+ const o=AC.createOscillator(),g=AC.createGain(),s=AC.currentTime+t;
+ o.type=type;o.frequency.setValueAtTime(f,s);if(to)o.frequency.exponentialRampToValueAtTime(to,s+d);
+ g.gain.setValueAtTime(v,s);g.gain.exponentialRampToValueAtTime(.001,s+d);
+ o.connect(g).connect(AC.destination);o.start(s);o.stop(s+d)}catch(e){}}
+const tune=(a,step=.1,type='triangle')=>a.forEach((f,i)=>tone(f,i*step,.2,type));
+const SFX={
+ tap:()=>tone(520,0,.08,'sine',.2,800),
+ bulb:()=>tune([880,1320,1760],.07,'sine'),
+ good:()=>tune([523,659,784,1047]),
+ dance:()=>tune([392,523,392,659,523,784],.14,'square'),
+ bad:()=>tone(220,0,.4,'sawtooth',.15,90),
+ heart:()=>tone(700,.35,.4,'triangle',.2,120),
+ angry:()=>[0,.18,.36].forEach(t=>tone(130,.6+t,.14,'square',.1,95)),
+ win:()=>tune([523,523,523,698,880,784,880,1047],.15)
+};
+
+/* ===== رسم المعلم قط ===== */
+function cat(mood='hello',n=skin){const [back,front]=OUTFITS[group(n)];return `<svg class="cat ${mood}" viewBox="0 0 200 230" role="img" aria-label="المعلم قط">
+<g stroke="#2b1d5c" stroke-width="4" stroke-linejoin="round" stroke-linecap="round">
+<path d="M55 205Q5 200 20 150" fill="none" stroke="#f59b32" stroke-width="16"/>
+${back}<path d="M55 225Q50 140 100 140T145 225Z" fill="#2c3350"/>
+<path d="M78 143L100 165L122 143" fill="#fff"/><path d="M100 160l-10 12 10 40 10-40z" fill="#ff5d8f"/>
+<path d="M118 185h20v18h-20z" fill="#404a70"/><path d="M128 190v-15" stroke="#ffd23f"/>
+<g class="arm"><path d="M142 170Q175 165 176 130" fill="none" stroke="#2c3350" stroke-width="18"/><circle cx="176" cy="125" r="13" fill="#ffb04d"/></g>
+<path class="head" fill="#ffb04d" d="M40 70L45 12L80 35Q100 30 120 35L155 12L160 70Q180 145 100 148Q20 145 40 70Z"/>
+<path d="M50 28l5 26 16-14zM150 28l-5 26-16-14z" fill="#ff9ab5" stroke="none"/>
+<ellipse cx="100" cy="115" rx="35" ry="24" fill="#fff4e0" stroke="none"/>
+<g fill="#2b1d5c" stroke="none"><ellipse class="eye" cx="72" cy="82" rx="8" ry="11"/><ellipse class="eye" cx="128" cy="82" rx="8" ry="11"/></g>
+<path d="M61 75h22M117 75h22" stroke-width="6"/><g fill="none"><circle cx="72" cy="82" r="22"/><circle cx="128" cy="82" r="22"/><path d="M94 80q6-6 12 0"/>
+<path d="M50 110L20 105M52 120L24 128M150 110l30-5M148 120l28 8"/></g>
+<path d="M93 103h14l-7 8z" fill="#ff5d8f"/>
+<path class="mouth" d="M82 118q9 12 18-4q9 16 18 4" fill="none"/>
+<ellipse class="mouth-o" cx="100" cy="124" rx="10" ry="9" fill="#a3264f"/>
+${front}
+<path class="brow" d="M52 48l38 14M148 48l-38 14" stroke-width="7"/>
+<path class="steam" d="M25 45q-18-8-6-22M175 45q18-8 6-22" fill="none" stroke="#fff" stroke-width="7"/>
+</g></svg>`}
+const mood=(m,msg)=>{const c=$('teacher'),s=$('say');if(c)c.innerHTML=cat(m);if(s)s.textContent=msg};
+
+/* ===== بيت خاص لكل دور ===== */
+function house(n,lit){const h=n*47%360,w=lit?'#ffe44d':'#777',r=['M5 40L40 8L75 40Z','M8 40Q40-8 72 40Z','M5 40L18 14H62L75 40Z'][n%3];
+return `<svg viewBox="0 0 80 80" ${lit?'':'style="filter:grayscale(1);opacity:.55"'}><g stroke="#2b1d5c" stroke-width="2.5">
+<path d="M55 30V10h9v28" fill="#b9773f"/><path d="M13 38h54v38H13z" fill="hsl(${h},80%,70%)"/><path d="${r}" fill="hsl(${(h+150)%360},70%,55%)"/>
+<path d="M34 76V${54+n%7}h13v${22-n%7}" fill="#8a5230"/><path d="M18 46h12v${9+n%5}H18zM51 46h11v${9+n%4}H51z" fill="${w}"/>
+<circle cx="40" cy="30" r="${3+n%4}" fill="${w}"/></g></svg>`}
+
+/* ===== توليد الدور: نفس الرقم يعطي نفس الكلمات ===== */
+function rng(seed){return()=>{seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t^=t+Math.imul(t^t>>>7,61|t);return((t^t>>>14)>>>0)/4294967296}}
+function mix(a,r=Math.random){a=[...a];for(let i=a.length-1;i>0;i--){const j=r()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a}
+const ALL=mix([...new Set(BANK.flatMap(c=>c.w))],rng(99));
+const POOL=BANK.map((c,i)=>mix(c.w,rng(i+5)));
+/* عدد الكلمات: الأدوار 1-10 كلمتان، 11-30 ثلاث، 31 خمس، وبعدها يزيد عشوائياً حتى 300 ولا ينقص أبداً */
+const COUNT=(()=>{const a=[];let last=5;for(let i=0;i<TOTAL;i++){const n=i+1;
+ if(n<=10){a.push(2);continue}if(n<=30){a.push(3);continue}
+ if(n>31){const base=5+295*Math.pow((n-31)/(TOTAL-31),1.15),j=(rng(i*131)()-.5)*(4+base*.15);last=Math.max(last,Math.min(300,Math.round(base+j)))}
+ if(n==TOTAL)last=300;a.push(last)}return a})();
+/* الصعوبة: أول 30 دوراً كلمات قصيرة ومشهورة، وبعدها تطول الكلمات تدريجياً */
+const band=n=>n<=30?[2,4]:n<=100?[2,5]:n<=300?[3,6]:n<=600?[4,99]:[5,99];
+function poolFor(k,n){
+ const [lo,hi]=band(n),fit=w=>w.length>=lo&&w.length<=hi;
+ if(n<=30){const e=POOL[k].filter(w=>BANK[k].e.includes(w)),f=e.filter(fit);return f.length>=COUNT[n-1]?f:e}
+ const f=POOL[k].filter(fit);return f.length>=8?f:POOL[k]}
+function level(n){
+ const k=(n-1)%BANK.length,c=BANK[k],pool=poolFor(k,n),count=COUNT[n-1],set=new Set();
+ let off=0;for(let m=k;m<n-1;m+=BANK.length)off+=Math.min(COUNT[m],pool.length); /* لا تتكرر كلمة حتى ينتهي التصنيف */
+ for(let i=0;i<Math.min(count,pool.length);i++)set.add(pool[(off+i)%pool.length]);
+ /* التكملة من باقي التصنيفات: المناسب للصعوبة أولاً */
+ const [lo,hi]=band(n),extra=[...ALL.filter(w=>w.length>=lo&&w.length<=hi),...ALL];
+ const at=n*37%Math.max(1,extra.length-ALL.length);
+ for(let i=0;set.size<count&&i<extra.length*2;i++)set.add(extra[(at+i)%extra.length]);
+ if(n>30){const ph=PHRASES[k];set.delete([...set].pop());set.add(ph[Math.floor((n-1)/BANK.length)%ph.length])} /* عبارة من كلمتين في كل دور */
+ return{c:{...c,n:count>pool.length&&n>30?c.n+' ومنوعات':c.n},words:[...set].sort((a,b)=>a.length-b.length),decoys:n<=30?0:n<100?1:Math.min(5,2+Math.floor((n-100)/220))}}
+
+/* ===== اسم وزي مختلف لكل 30 دوراً ===== */
+const RANKS=['دور المبتدئين','دور إنت كده في السليم','دور البهوات','دور الملوك','دور الشيفات','دور المتفوقين','دور أصحاب المزاج','دور الكاوبوي','دور القراصنة','دور السحرة','دور الهدايا','دور الفرفشة','دور الأصالة','دور العمدة','دور الأسطوات','دور الظباط','دور رواد الفضاء','دور الوحش','دور المحققين','دور الباشوات','دور الرايقين','دور أهل الشتا','دور الفراعنة','دور الفرسان','دور الأبطال الخارقين','دور الدكاترة','دور المطافي','دور البحارة','دور الفنانين','دور النينجا','دور الكباتن','دور الربيع','دور الغواصين','دور الأسطورة'];
+const group=n=>Math.min(RANKS.length-1,Math.floor((n-1)/30));
+const rank=n=>RANKS[group(n)];
+let skin=1;
+/* كل زي: [خلف القط، فوق القط] */
+const P_=(d,f,x='')=>`<path d="${d}" fill="${f}" ${x}/>`,C_=(x,y,r,f,e='')=>`<circle cx="${x}" cy="${y}" r="${r}" fill="${f}" ${e}/>`;
+const CAPE=c=>P_('M62 148Q20 180 14 228H186Q180 180 138 148Z',c);
+const CROWN=P_('M68 40L62 4L84 22L100 -4L116 22L138 4L132 40Z','#ffd23f')+C_(100,26,6,'#ff5d8f')+C_(80,30,4,'#7fd8ff')+C_(120,30,4,'#7fd8ff');
+const OUTFITS=[
+ ['',''],
+ ['',P_('M60 44Q62 8 100 8T140 44Z','#e63946')+P_('M112 42Q165 32 172 50Q140 56 112 48Z','#b5202d')+C_(100,9,5,'#fff')],
+ ['',P_('M72 42L80 2H120L128 42Z','#c1121f')+P_('M100 4Q138 2 136 40','none')+P_('M131 36l-4 16M136 38v16M141 36l4 16','none')],
+ ['',CROWN],
+ ['',P_('M74 42V22Q50 20 60 2Q70 -12 84 -2Q100 -20 116 -2Q132 -12 140 2Q150 20 126 22V42Z','#fff')+P_('M74 32H126','none')],
+ ['',P_('M76 42V24H124V42Z','#222')+P_('M45 20L100 2L155 20L100 36Z','#333')+P_('M100 19L148 24V50','none','style="stroke:#ffd23f"')+C_(148,52,5,'#ffd23f')],
+ ['',P_('M38 84Q36 14 100 14T162 84','none','style="stroke:#444;stroke-width:10"')+P_('M26 70h18v34H26zM156 70h18v34h-18z','#ff5d8f')],
+ ['',P_('M70 36Q68 -4 88 4Q100 12 112 4Q132 -4 130 36Z','#9c6b3f')+P_('M24 30Q40 52 100 42T176 30Q170 56 100 54T24 30Z','#8a5a30')+P_('M72 28H128','none','style="stroke:#ffd23f"')],
+ ['',P_('M36 46Q50 30 68 30Q70 -8 100 -8T132 30Q150 30 164 46Q100 32 36 46Z','#222')+C_(100,12,9,'#fff')+P_('M86 22l28 12M114 22L86 34','none','style="stroke:#fff"')],
+ ['',P_('M62 40L96 -12Q108 -8 122 -14L112 6L138 40Z','#5a3fc0')+P_('M38 44Q100 26 162 44Q100 54 38 44Z','#4a2fa8')+C_(94,18,4,'#ffd23f')+C_(114,30,3,'#ffd23f')],
+ ['',P_('M62 40Q76 -10 118 4Q150 16 158 56Q134 24 130 40Z','#d62828')+P_('M58 34H134V46H58Z','#fff')+C_(159,58,10,'#fff')],
+ ['',P_('M76 40L102 -10L126 40Z','#2ec4b6')+P_('M85 24l30 -4M81 34l40 -4','none','style="stroke:#ffd23f"')+C_(102,-10,8,'#ff5d8f')],
+ ['',P_('M38 72Q30 14 100 12T162 72L176 140L148 132L150 68Q130 44 100 44T50 68L52 132L24 140Z','#fff')+P_('M52 36Q100 18 148 36M50 46Q100 28 150 46','none','style="stroke:#222;stroke-width:6"')],
+ ['',P_('M54 48Q40 0 100 2T146 48Q100 26 54 48Z','#f4f1e8')+P_('M62 34Q100 4 140 30M58 22Q96 40 134 10','none')+C_(100,30,6,'#2a9d8f')],
+ ['',P_('M56 42Q58 4 100 4T144 42Z','#ffd23f')+P_('M42 40H158V50H42Z','#f4a300')+P_('M90 5V40M110 5V40','none')],
+ ['',P_('M62 34Q50 6 100 4T138 34Z','#1d3557')+P_('M62 32H138V46H62Z','#111')+P_('M64 46Q100 60 136 46Z','#222')+C_(100,20,8,'#ffd23f')],
+ [P_('M28 40h-12v-20','none'),C_(100,82,86,'#bfeaff','fill-opacity=".22" style="stroke:#fff;stroke-width:7"')+P_('M38 50Q52 22 82 12','none','style="stroke:#fff"')+P_('M55 158Q100 178 145 158L148 172Q100 194 52 172Z','#e8eef5')],
+ ['',P_('M50 38Q10 34 16 -2Q30 22 62 20ZM150 38Q190 34 184 -2Q170 22 138 20Z','#fff4e0')+P_('M56 44Q56 6 100 6T144 44Z','#8d99ae')+P_('M54 36H146V48H54Z','#b9773f')+P_('M100 8V36','none')],
+ ['',P_('M60 40Q62 6 100 6T140 40Z','#a68a64')+P_('M62 36Q40 40 34 54Q56 50 70 42ZM138 36Q160 40 166 54Q144 50 130 42Z','#8a6f4d')+P_('M80 12L86 40M120 12L114 40','none')+C_(44,168,17,'#bfeaff')+P_('M54 180L70 198','none','style="stroke-width:9"')],
+ ['',P_('M72 36V-8H128V36Z','#1b1b22')+P_('M52 36H148V46H52Z','#111')+P_('M72 22H128V34H72Z','#d62828')+P_('M100 152L76 140V166ZM100 152L124 140V166Z','#d62828')+C_(100,153,7,'#a81c1c')],
+ ['',P_('M50 70H94Q96 102 72 102T50 70ZM106 70H150Q152 102 128 102T106 70Z','#111')+P_('M94 76H106M50 74L40 68M150 74l10-6','none')+P_('M60 78l12-4M116 78l12-4','none','style="stroke:#fff"')],
+ ['',P_('M56 46Q52 0 100 0T144 46Z','#2a9d8f')+P_('M54 36H146V50H54Z','#e9c46a')+C_(100,-4,11,'#fff')+P_('M56 142Q100 166 144 142L148 160Q100 184 52 160Z','#e63946')+P_('M118 166l8 46h18l-6-50Z','#e63946')],
+ ['',P_('M42 92Q28 8 100 6T172 92L188 150H146L150 60Q130 42 100 42T50 60L54 150H12Z','#f4c430')+P_('M54 24Q100 8 146 24M46 42Q100 20 154 42M24 120h28M20 138h32M148 120h28M148 138h32','none','style="stroke:#1d4e89;stroke-width:6"')+P_('M94 40Q88 14 100 12T106 40Z','#1d4e89')],
+ ['',P_('M94 14Q80 -16 130 -10Q112 -2 110 14Z','#d62828')+P_('M50 62Q46 10 100 10T154 62L140 58Q136 46 100 46T60 58Z','#adb5bd')+P_('M95 46h10v22H95z','#8d99ae')+P_('M100 12V44','none')],
+ [CAPE('#d62828'),P_('M44 68Q72 54 100 72Q128 54 156 68Q160 104 128 102Q108 100 100 90Q92 100 72 102Q40 104 44 68Z','#1d3557','fill-opacity=".75"')+C_(72,82,8,'#fff')+C_(128,82,8,'#fff')+P_('M86 172h28l-14 20Z','#ffd23f')],
+ ['',P_('M62 42Q100 24 138 42L136 52Q100 36 64 52Z','#fff')+C_(100,26,16,'#cfd8dc')+C_(100,26,6,'#fff')+P_('M76 146Q62 196 92 200Q114 200 112 182M126 146Q134 166 122 176','none','style="stroke:#9aa5b1;stroke-width:6"')+C_(112,178,9,'#cfd8dc')],
+ ['',P_('M54 42Q54 0 100 0T146 42Z','#c1121f')+P_('M36 46Q100 26 164 46Q170 58 150 56Q100 42 50 56Q30 58 36 46Z','#a30f1a')+P_('M86 10h28v18L100 36L86 28Z','#ffd23f')],
+ ['',P_('M62 36Q58 6 100 6T138 36Z','#fff')+P_('M60 30H140V44H60Z','#1d4e89')+C_(100,20,7,'#ffd23f')+P_('M78 143L60 166L90 168L100 160L110 168L140 166L122 143L100 162Z','#1d4e89')],
+ ['',P_('M54 40Q50 6 108 6Q164 8 150 34Q120 46 54 40Z','#8e24aa')+P_('M108 7l6-14','none')+P_('M12 176Q14 148 48 156Q70 172 46 178Q38 182 46 192Q14 204 12 176Z','#d9a066')+C_(24,170,5,'#e63946')+C_(38,165,5,'#2a9d8f')+C_(28,186,5,'#ffd23f')],
+ ['',P_('M46 48Q100 26 154 48L152 64Q100 42 48 64Z','#222')+P_('M152 52L188 40L178 56L192 70L152 62Z','#222')+P_('M86 40h28v12H86z','#cfd8dc')],
+ ['',P_('M55 225Q52 158 78 144L100 160L122 144Q148 158 145 225Z','#d62828')+P_('M100 162V225','none','style="stroke:#fff;stroke-width:9"')+P_('M78 143L100 178L122 143','none','style="stroke:#ffd23f;stroke-width:6"')+C_(100,190,16,'#ffd23f')+P_('M100 181l3 6h6l-5 4 2 7-6-4-6 4 2-7-5-4h6Z','#fff')],
+ ['',P_('M48 46Q100 14 152 46','none','style="stroke:#3a7d44;stroke-width:8"')+[[52,44,'#ff5d8f'],[74,30,'#ffd23f'],[100,25,'#fff'],[126,30,'#b388ff'],[148,44,'#ff8a3d']].map(([x,y,c])=>[0,72,144,216,288].map(a=>C_(x+9*Math.cos(a*Math.PI/180),y+9*Math.sin(a*Math.PI/180),6,c)).join('')+C_(x,y,5,'#f4a300')).join('')],
+ ['',P_('M46 66Q100 50 154 66L150 104Q128 112 108 98Q100 90 92 98Q72 112 50 104Z','#7fd8ff','fill-opacity=".45" style="stroke:#0077b6;stroke-width:7"')+P_('M46 74L34 68M154 74l12-6','none')+P_('M104 126Q158 144 172 100V18','none','style="stroke:#ff8a3d;stroke-width:11"')],
+ [CAPE('#6a1b9a'),CROWN+P_('M56 142Q100 176 144 142','none','style="stroke:#ffd23f;stroke-width:8"')+C_(100,164,12,'#7fd8ff')+P_('M30 0l5 12 13 1-10 8 3 13-11-7-11 7 3-13-10-8 13-1ZM170 0l5 12 13 1-10 8 3 13-11-7-11 7 3-13-10-8 13-1Z','#ffd23f')]
+];
+
+/* ===== ثيم ولون وحركة لكل 30 دوراً ===== */
+const ICONS=['⭐💡🐾📚','🚀🪐✨🌙','☕🎧🎮⚡','🔥💎🎯🏆','🌊🐟⚓🐚','🍁🍂🦉🌰','🎲🃏♟️🧩'];
+function theme(n){
+ skin=n;
+ if(!document.body)return;const t=Math.floor((n-1)/30);
+ document.body.style.setProperty('--hue',(230+t*137)%360);document.body.dataset.a=t%6;
+ const e=[...ICONS[t%ICONS.length]].filter(x=>x!='\uFE0F');
+ $('deco').innerHTML=Array.from({length:8},(_,i)=>`<span class="float" style="left:${i*13+2}%;top:${(i*37+t*11)%88+4}%;animation-delay:-${i}s;animation-duration:${5+(t+i)%6}s">${e[i%e.length]}</span>`).join('')}
+
+/* ===== دعابات المعلم قط ===== */
+const JOKES=['مرة واحد كسلان اتجوز كسلانة، خلفوا واد اسمه بعدين.','أنا مش بنام في الحصة، أنا بشحن.','الدايت بتاعي ماشي تمام، لحد ما أشوف أكل.','صحيت بدري النهارده، ونمت تاني عشان أحتفل.','مرتبي زي السمك، أول ما يطلع من البنك يموت.','قلت لنفسي ركّز، ردت: في إيه؟','أنا قط بسبع أرواح، ومفيش روح فيهم عايزة تصحى الصبح.','الواي فاي فصل، فاكتشفت إن عندي أهل. ناس محترمين.','سألوني بتشتغل إيه؟ قلت: مستني الويك إند.','النظارة دي للهيبة بس، أنا أصلاً مش قاري حاجة.'];
+const WIN=['أحسنت! مخك طلع شغال، مفاجأة للجميع.','ممتاز! هقول للجيران إنك تلميذي.','رائع! إنت كده تستاهل شاي بلبن.','أنت مذهل! أنا نفسي اتخضيت.','عاش! حتى أنا ماكنتش عارفها.','برافو! السيرة الذاتية بقت أقوى.','صح! الحظ النهارده معاك ولا إيه؟'];
+const LOSE=['أنت غبي! بس دمك خفيف.','أنت لا تفهم! وأنا مرتبي مايكفيش.','أنت أعمى! خد نظارتي.','الإجابة دي محتاجة محامي.','كيبوردك اتكسف منك.','ركّز! القهوة على حسابك.','أنا هقدم استقالتي.'];
+function joke(){const j=pick(JOKES);mood('talk',j);SFX.tap();setTimeout(()=>{const c=$('teacher');if(c)c.innerHTML=cat('hello')},2000)}
+
+/* ===== الشاشات ===== */
+let G=null,timer=0,page=0,view='home';
+function show(v,html){view=v;clearTimeout(timer);shut();$('app').innerHTML=html;scrollTo(0,0)}
+function modal(h){$('box').innerHTML=h;$('modal').classList.add('open')}
+function shut(){$('modal').classList.remove('open')}
+const lamps=()=>Math.floor(S.done.length/10)+S.bonus-S.used;
+const hints=()=>Math.floor(S.done.length/5)+S.hbonus-S.hused;
+const coins=()=>S.done.length-S.spent;
+
+/* ===== مهمة اليوم: كلمة واحدة بمحاولة واحدة، وتتجدد كل يوم ===== */
+const DAY=86400000,tz=()=>new Date().getTimezoneOffset()*60000;
+let Q=null;
+function mission(){
+ const d=Math.floor((Date.now()-tz())/DAY);
+ if(!S.q||S.q.d!==d){
+  const r=rng(d*31337);r();
+  const c=BANK[r()*BANK.length|0],l=c.w.filter(w=>!w.includes(' ')&&w.length>=4&&w.length<=6),w=l[r()*l.length|0];
+  let t;do{t=mix([...w],r)}while(t.join('')===w);
+  S.q={d,w,c:c.n,t,res:null};save()}
+ return S.q}
+function missions(){Q={d:mission().d,chosen:[]};SFX.tap();drawMission()}
+function drawMission(){
+ const m=mission(),h=Math.max(1,Math.ceil(((m.d+1)*DAY+tz()-Date.now())/3600000));
+ if(Q.d!==m.d)Q={d:m.d,chosen:[]};
+ if(m.res!==null){modal(`${cat(m.res?'dance':'angry')}<h2>${m.res?'أحسنت'+esc(call())+'! كسبت مصباحين 💡💡 وتلميحين 🔍🔍':'غلط! ضاعت عليك مهمة اليوم'}</h2>
+  <p>الكلمة كانت</p><div class="big word">${m.w}</div><p>المهمة الجديدة بعد ${h} ساعة تقريباً</p><button onclick="home()">تم</button>`);return}
+ modal(`${cat('talk')}<h2>مهمة اليوم</h2><div class="bubble">كوّن الكلمة (${m.c}). معاك محاولة واحدة، والمكافأة مصباحين 💡💡 وتلميحين 🔍🔍</div>
+  <div class="slots">${[...m.w].map((_,i)=>{const t=Q.chosen[i];return `<button class="slot ${t!=null?'full':''}" onclick="dropM(${i})">${t!=null?m.t[t]:''}</button>`}).join('')}</div>
+  <div class="tiles">${m.t.map((c,i)=>`<button class="tile ${Q.chosen.includes(i)?'used':''}" onclick="tapM(${i})">${c}</button>`).join('')}</div>
+  <button class="white" onclick="shut()">رجوع</button>`)}
+function dropM(i){if(Q.chosen[i]==null)return;Q.chosen.splice(i,1);SFX.tap();drawMission()}
+function tapM(i){
+ const m=mission();if(m.res!==null||Q.d!==m.d||Q.chosen.includes(i))return drawMission();
+ Q.chosen.push(i);SFX.tap();
+ if(Q.chosen.length==m.w.length){
+  m.res=Q.chosen.map(j=>m.t[j]).join('')===m.w;
+  if(m.res){S.bonus+=2;S.hbonus+=2;SFX.win();party()}else{SFX.bad();SFX.angry()}
+  save();home()}
+ drawMission()}
+
+function home(){theme(S.cur.lv);show('home',`<h1>المعلم قط</h1><div id="teacher" onclick="joke()">${cat('hello')}</div>
+<div class="bubble" id="say"></div><div class="row"><b>💡 مصابيحي: ${lamps()}</b><b>🔍 تلميحاتي: ${hints()}</b><b>🪙 عملاتي: ${coins()}</b><b>🏠 بيوتي: ${S.done.length}</b><b>🏅 ${rank(S.cur.lv)}</b></div>
+<div class="col"><button class="big" onclick="start(S.cur.lv)">▶️ استمرار اللعب (الدور ${S.cur.lv})</button>
+<button class="sky" onclick="board()">🗂️ اختيار الأدوار</button><button onclick="missions()">🎯 المهمات ${mission().res===null?'🔔':mission().res?'✅':'❌'}</button><button onclick="shop()">🛒 متجر القط</button><button class="pink" onclick="settings()">⚙️ الإعدادات</button>
+<button class="white" onclick="tutorial(0)">🎓 شرح اللعبة</button>
+<a class="btn white" target="_blank" rel="noopener" href="https://github.com/zozkatik-star/Htmltoapk/releases/download/bmxhs9xkd/app-mxhs9xkd.apk">📲 حمل متجر التطبيقات</a></div>`);
+$('say').textContent=`منوّر${call()}! ${pick(JOKES)} (دوس عليا لو عايز كمان)`}
+
+/* ===== متجر القط: القط المعلم هو البائع ===== */
+const GOODS={lamp:{price:20,icon:'💡',name:'مصباح',info:'يحل الكلمة كلها',add:()=>S.bonus++,have:lamps},
+ tip:{price:10,icon:'🔍',name:'تلميح',info:'يضع لك الحرف التالي',add:()=>S.hbonus++,have:hints}};
+/* زي البائع: مريلة وكاب أخضر */
+const SELLER='<path d="M70 165H130L140 228H60Z" fill="#2a9d8f"/><path d="M70 165L82 142M130 165L118 142" fill="none" stroke="#2a9d8f"/><path d="M86 190h28v18H86z" fill="#e9c46a"/><path d="M60 44Q62 10 100 10T140 44Z" fill="#2a9d8f"/><path d="M50 44H150V52H50Z" fill="#e9c46a"/>';
+const seller=m=>cat(m,1).replace('<path class="brow"',SELLER+'<path class="brow"');
+function shop(){theme(S.cur.lv);show('shop',`<h2>🛒 متجر القط</h2><div class="row"><button class="white" onclick="home()">🏠 الرئيسية</button><b id="wallet"></b></div>
+ <div class="shop" id="stall"><div class="awning"></div><span class="ware" style="right:8%">💡</span><span class="ware" style="left:8%;animation-delay:-1s">🔍</span><div class="keeper" id="keeper"></div><div class="counter">دكان المعلم قط 🐾</div></div>
+ <div class="bubble" id="say"></div><div class="row">${Object.entries(GOODS).map(([k,g])=>`<div class="card" style="flex:1;min-width:130px"><div style="font-size:2.6rem">${g.icon}</div><b>${g.name}</b><p>${g.info}</p><p id="have-${k}"></p><button style="padding:10px 8px;white-space:nowrap" onclick="buy('${k}')">اشتري بـ ${g.price} 🪙</button></div>`).join('')}</div>`);
+ serve('hello',`أهلاً${call()}! نورت الدكان، تشتري إيه؟`);wallet()}
+function serve(m,msg){$('keeper').innerHTML=seller(m);$('say').textContent=msg}
+function wallet(){$('wallet').textContent=`🪙 ${coins()}`;for(const k in GOODS)$('have-'+k).textContent=`معاك: ${GOODS[k].have()}`}
+function buy(k){
+ const g=GOODS[k];clearTimeout(timer);
+ if(coins()<g.price){serve('angry',`ناقصك ${g.price-coins()} عملة${call()}! مفيش شكك هنا.`);SFX.bad()}
+ else{S.spent+=g.price;g.add();save();wallet();serve('dance',`مبروك ال${g.name}! زبون محترم.`);SFX.good();
+  const c=document.createElement('span');c.className='coin';c.textContent='🪙';$('stall').appendChild(c);
+  const f=document.createElement('span');f.className='fly';f.textContent=g.icon;document.body.appendChild(f);
+  setTimeout(()=>{c.remove();f.remove()},1200)}
+ timer=setTimeout(()=>serve('hello','تحب حاجة تانية؟'),2200)}
+
+function tutorial(i){
+ const T=[`أهلاً${call()}! أنا المعلم قط، وسأشرح لك اللعبة.`,'قبل كل دور أخبرك برقمه وموضوع كلماته: حيوانات، دول، أنبياء وغيرها.','اضغط الحروف بالترتيب لتكوّن الكلمة. اضغط على خانة لتُرجع حرفها.','كل كلمة صحيحة تُنير مصباحها. وكل 5 أدوار تكسب تلميحاً 🔍، وكل 10 أدوار مصباحاً 💡 يحل الكلمة!','لديك قلبان في كل دور، وكل 20 كلمة صح ترجّعلك قلب. كل خطأ يُسقط قلباً، وأنا سأتضايق ولن أقول لك الحل.','كل دور جديد تكمله يعطيك عملة، وفي متجري تشتري المصابيح والتلميحات.','أكمل الدور لتبني بيته. هيا نبدأ!'];
+ modal(`${cat(i?'talk':'hello')}<div class="bubble">${esc(T[i])}</div><p>${i+1} من ${T.length}</p>
+ <div class="row"><button onclick="${i<T.length-1?`tutorial(${i+1})`:'endTut()'}">${i<T.length-1?'متابعة الشرح':'ابدأ اللعب'}</button><button class="white" onclick="endTut()">تخطّي الشرح</button></div>`);SFX.tap()}
+function endTut(){S.seen=true;save();shut()}
+
+function settings(){modal(`<h2>الإعدادات</h2><p>اسم اللاعب</p><input id="nm" maxlength="20" placeholder="اكتب اسمك">
+<div class="col"><button class="sky" id="snd" onclick="S.sound=!S.sound;save();settings();SFX.good()">${S.sound?'🔊 الأصوات تعمل':'🔇 الأصوات متوقفة'}</button>
+<button class="pink" onclick="askReset()">🗑️ إعادة ضبط التقدم</button><button onclick="home()">تم</button></div>
+<p>المعلم قط: ${TOTAL} دور، ${BANK.length} تصنيفاً، قلبين لكل دور.</p>`);
+$('nm').value=S.name;$('nm').oninput=e=>{S.name=e.target.value.trim();save()}}
+function askReset(){modal(`<h2>هل تريد مسح كل تقدمك؟</h2><div class="row"><button class="pink" onclick="S={...fresh,done:[],cur:{lv:1,wi:0,h:2},name:S.name,sound:S.sound,seen:true};save();home()">نعم، امسح</button><button onclick="settings()">إلغاء</button></div>`)}
+
+function board(p){
+ page=p??Math.floor((S.cur.lv-1)/40);let g='';
+ for(let n=page*40+1;n<=Math.min(TOTAL,page*40+40);n++){const d=S.done.includes(n),open=n<=S.max;
+  if((n-1)%30==0||n==page*40+1)g+=`<h3 style="grid-column:1/-1">🏅 ${rank(n)}</h3>`;
+  g+=`<button class="lv ${n==S.cur.lv?'cur':''}" ${open?'':'disabled'} onclick="info(${n})">${house(n,d)}${open?'':'🔒 '}${n}</button>`}
+ show('board',`<h2>لوحة الأدوار</h2><div class="row"><button class="white" onclick="home()">🏠 الرئيسية</button>
+ <button ${page?'':'disabled'} onclick="board(${page-1})">السابق</button><b>صفحة ${page+1} من 25</b><button ${page<24?'':'disabled'} onclick="board(${page+1})">التالي</button></div>
+ <div class="grid">${g}</div>`)}
+function info(n){const c=level(n).c,d=S.done.includes(n);
+ const words=d?`<div class="chips">${level(n).words.map(w=>`<span>${w}</span>`).join('')}</div>`:'<p>🔒 خلّص الدور الأول عشان تشوف كلماته</p>';
+ modal(`<div style="width:130px;margin:auto">${house(n,d)}</div><p><b>🏅 ${rank(n)}</b></p><h2>الدور ${n}: ${c.n}</h2><p>${COUNT[n-1]} كلمة</p>${words}<div class="row">
+ <button onclick="begin(${n})">${d?'🔁 إعادة الدور':'▶️ بدء الدور'}</button>${n<S.max?`<button class="sky" onclick="info(${n+1})">⏭️ الدور التالي</button>`:''}<button class="white" onclick="shut()">إغلاق</button></div>`)}
+
+/* عنوان الدور يظهر إجبارياً قبل البدء */
+function start(n){const L=level(n);
+ modal(`${cat('talk',n)}<p><b>🏅 ${rank(n)}</b></p><h2>الدور ${n}: ${L.c.n} ${L.c.i}</h2><p>${L.words.length} كلمات${L.decoys?`، مع ${L.decoys} حروف خادعة`:''}</p>
+ <div class="row"><button onclick="begin(${n})">ابدأ الدور</button><button class="white" onclick="shut()">رجوع</button></div>`);SFX.tap()}
+function begin(n){
+ const resume=S.cur.lv==n&&S.cur.h>0&&S.cur.wi<level(n).words.length;
+ if(!resume){S.cur={lv:n,wi:0,h:2};save()}
+ G={n,...level(n)};theme(n);
+ show('play',`<div class="hud"><button class="white" onclick="home()">🏠</button><b>الدور ${n}: ${G.c.n}<br><small>🏅 ${rank(n)}</small></b><span class="hearts" id="hearts"></span></div>
+ <div class="bulbs" id="bulbs" onclick="hint()" style="cursor:pointer"></div><div id="teacher" onclick="joke()"></div><div class="bubble" id="say"></div>
+ <div class="card"><div class="slots" id="slots"></div><div class="tiles" id="tiles"></div>
+ <div class="row"><button class="sky" onclick="undo()">↩️ تراجع</button><button class="white" onclick="clearAll()">🧹 مسح</button><button class="sky" id="clue" onclick="clue()"></button><button id="hint" onclick="hint()"></button></div></div>`);
+ word(`هيا${call()}، ${G.words[S.cur.wi].includes(' ')?'كوّن العبارة (كلمتين)!':'كوّن الكلمة!'}`)}
+
+function word(msg){
+ const w=G.words[S.cur.wi];G.chosen=[];G.lock=false;
+ /* الحروف الخادعة: حروف تشبه حروف الكلمة */
+ const fake=letters(w).flatMap(ch=>[...(SIMILAR.find(s=>s.includes(ch))||'')].filter(x=>x!=ch));
+ const all=[...letters(w),...mix(fake.length?fake:[...'سمنرل']).slice(0,G.decoys)];
+ do{G.tiles=mix(all)}while(G.tiles.join('').startsWith(letters(w).join('')));
+ if(w.includes(' '))msg+=' (دي كلمتين)';mood('talk',msg);timer=setTimeout(()=>mood('hello',msg),1500);draw()}
+function drawStatus(){
+ $('clue').textContent=`🔍 تلميح (معاك ${hints()})`;
+ $('hint').textContent=`💡 حل الكلمة (معاك ${lamps()})`;
+ $('hearts').textContent='❤️'.repeat(S.cur.h)+'🖤'.repeat(2-S.cur.h);
+ $('bulbs').innerHTML=G.words.length>12?`<b>💡 ${S.cur.wi} من ${G.words.length}</b><progress max="${G.words.length}" value="${S.cur.wi}"></progress>`:G.words.map((_,i)=>`<span class="bulb ${i<S.cur.wi?'on':i==S.cur.wi?'now':''}">💡</span>`).join('')}
+function draw(){
+ const w=G.words[S.cur.wi];drawStatus();
+ let at=0;$('slots').innerHTML=[...w].map(ch=>{if(ch===' ')return '<span style="flex-basis:100%;height:6px"></span>';const i=at++,t=G.chosen[i];return `<button class="slot ${t!=null?'full':''}" onclick="removeAt(${i})">${t!=null?G.tiles[t]:''}</button>`}).join('');
+ $('tiles').innerHTML=G.tiles.map((c,i)=>`<button class="tile ${G.chosen.includes(i)?'used':''}" onclick="tapTile(${i})">${c}</button>`).join('')}
+function tapTile(i){if(G.lock||G.chosen.includes(i))return;G.chosen.push(i);SFX.tap();draw();if(G.chosen.length==letters(G.words[S.cur.wi]).length)check()}
+function removeAt(i){if(G.lock||G.chosen[i]==null)return;G.chosen.splice(i,1);SFX.tap();draw()}
+const undo=()=>removeAt(G.chosen.length-1);
+function clearAll(){if(!G.lock){G.chosen=[];SFX.tap();draw()}}
+
+/* المصباح يحل الكلمة الحالية ويُخصم من الرصيد */
+function hint(){
+ if(G.lock)return;
+ if(lamps()<1){mood('talk','مفيش مصابيح! خلّص 10 أدوار أو مهمة اليوم، أو اشتري من متجري.');SFX.tap();return}
+ S.used++;save();clearTimeout(timer);
+ const used=new Set();
+ G.chosen=letters(G.words[S.cur.wi]).map(ch=>{const i=G.tiles.findIndex((c,j)=>c===ch&&!used.has(j));used.add(i);return i});
+ draw();check()}
+
+/* التلميح يضع الحرف الصحيح التالي ويصحح ما قبله */
+function clue(){
+ if(G.lock)return;
+ if(hints()<1){mood('talk','مفيش تلميحات! خلّص 5 أدوار أو مهمة اليوم، أو اشتري من متجري.');SFX.tap();return}
+ const w=letters(G.words[S.cur.wi]);let k=0;
+ while(k<G.chosen.length&&G.tiles[G.chosen[k]]===w[k])k++;
+ G.chosen=G.chosen.slice(0,k);
+ G.chosen.push(G.tiles.findIndex((c,j)=>c===w[k]&&!G.chosen.includes(j)));
+ S.hused++;save();SFX.bulb();clearTimeout(timer);mood('talk','خد الحرف ده، وكمّل أنت!');draw();
+ if(G.chosen.length==w.length)check()}
+
+function check(){
+ G.lock=true;const w=G.words[S.cur.wi];
+ if(G.chosen.map(i=>G.tiles[i]).join('')===letters(w).join('')){
+  S.cur.wi++;if(S.cur.wi%20==0&&S.cur.h<2)S.cur.h++;save();drawStatus();SFX.bulb();SFX.good();setTimeout(SFX.dance,450);
+  mood('dance',`${pick(WIN)}${call()}`);
+  if(S.cur.wi==G.words.length){complete();return}
+  timer=setTimeout(()=>word('اللي بعدها!'),2200);
+ }else{
+  S.cur.h--;S.cur.miss=true;save();draw();SFX.bad();SFX.heart();SFX.angry();
+  const s=pick(LOSE)+call();mood('angry',s);
+  timer=setTimeout(()=>modal(`${cat('angry')}<h2>${esc(s)}</h2><p>${S.cur.h?"خسرت قلب! ركّز وحاول تاني، مش هقولك الحل 😾":"مش هقولك الحل، حاول من الأول"}</p>
+  ${S.cur.h?`<button onclick="shut();word('حاول مرة أخرى، أنت تستطيع!')">حاول مجدداً</button>`
+  :`<p>انتهت القلوب</p><div class="row"><button onclick="begin(${G.n})">🔁 إعادة الدور</button><button class="white" onclick="home()">الرئيسية</button></div>`}`),900);
+ }}
+
+function complete(){
+ const n=G.n,isNew=!S.done.includes(n),next=Math.min(TOTAL,n+1);
+ if(isNew)S.done.push(n);
+ S.max=Math.max(S.max,next);S.cur={lv:next,wi:0,h:2};save();
+ const bonus=isNew&&S.done.length%10==0,tip=isNew&&S.done.length%5==0;
+ timer=setTimeout(()=>{SFX.win();party();
+  modal(`${cat('dance',n)}<h2>أكملت الدور ${n}${esc(call())}!</h2><div style="width:150px;margin:auto">${house(n,true)}</div><p>بُني بيت الدور وأضاءت نوافذه</p>
+  ${isNew?'<h2>🪙 +1 عملة</h2>':''}
+  ${bonus?`<div class="bulb on" style="margin:18px auto;width:80px;height:80px;font-size:3rem">💡</div><h2>مصباح جديد! رصيدك ${lamps()}</h2>`:''}
+  ${tip?`<h2>🔍 تلميح جديد! رصيدك ${hints()}</h2>`:''}
+  <div class="row">${n<TOTAL?`<button onclick="start(${next})">الدور التالي</button>`:'<b>ختمت اللعبة كلها!</b>'}<button class="sky" onclick="begin(${n})">إعادة</button><button class="white" onclick="board()">الأدوار</button></div>`);
+  if(bonus)setTimeout(SFX.bulb,1300)},1300)}
+
+/* ===== الألعاب النارية والقصاصات ===== */
+const cv=$('fx'),cx=cv.getContext('2d');let P=[],run=false;
+function party(){cv.width=innerWidth;cv.height=innerHeight;
+ for(let b=0;b<5;b++){const x=Math.random()*cv.width,y=Math.random()*cv.height*.6,h=Math.random()*360;
+  for(let i=0;i<45;i++){const a=Math.random()*6.28,s=2+Math.random()*6;P.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s-2,t:80+b*15,h:h+Math.random()*60})}}
+ if(!run){run=true;anim()}}
+function anim(){cx.clearRect(0,0,cv.width,cv.height);P=P.filter(p=>p.t-->0);
+ for(const p of P){p.x+=p.vx;p.y+=p.vy;p.vy+=.12;p.vx*=.98;cx.fillStyle=`hsl(${p.h},95%,55%)`;cx.fillRect(p.x,p.y,7,p.t%14<7?11:4)}
+ if(P.length)requestAnimationFrame(anim);else run=false}
+
+/* ===== التشغيل ===== */
+$('deco').innerHTML=['⭐','💡','🐾','📚','✏️','🌟','🐟','🎈'].map((e,i)=>`<span class="float" style="left:${i*13+2}%;top:${(i*37)%88+4}%;animation-delay:-${i}s">${e}</span>`).join('');
+home();
+if(!S.seen)tutorial(0);
+</script>
+</body>
+</html>
