@@ -27,7 +27,7 @@ jobs:
         id: cache
         with:
           path: php-out/libphp.so
-          key: php83-android-arm64-v1
+          key: php83-android-arm64-v2
       - name: Compile PHP
         if: steps.cache.outputs.cache-hit != 'true'
         env:
@@ -37,7 +37,35 @@ jobs:
           chmod +x spc
           ./spc doctor --auto-fix
           ./spc download --with-php=8.3 --for-extensions="$EXT"
-          ./spc build "$EXT" --build-cli || ./spc build "${EXT/sqlite3,/}" --build-cli
+          # Android blocks the accept() system call for apps: build PHP to use accept4()
+          cat > android.php <<'EOF'
+          <?php
+          if (patch_point() === 'before-php-make') {
+              foreach (['sapi/cli/php_cli_server.c', 'main/network.c'] as $f) {
+                  $p = SOURCE_PATH . '/php-src/' . $f;
+                  $c = file_get_contents($p);
+                  if ($c === false) throw new RuntimeException('missing ' . $f);
+                  if (str_contains($c, 'accept4(s,a,l,0)')) continue;
+                  file_put_contents($p, "#define _GNU_SOURCE 1\n#include <sys/socket.h>\n#define accept(s,a,l) accept4(s,a,l,0)\n" . $c);
+              }
+          }
+          EOF
+          ./spc build "$EXT" --build-cli -P android.php || ./spc build "${EXT/sqlite3,/}" --build-cli -P android.php
+      - name: Test PHP server
+        if: steps.cache.outputs.cache-hit != 'true'
+        run: |
+          command -v strace || sudo apt-get install -y strace
+          echo '<?php echo "ok-" . PHP_VERSION;' > t.php
+          strace -f -e trace=accept,accept4 -o trace.txt buildroot/bin/php -S 127.0.0.1:8099 t.php &
+          sleep 3
+          curl -fsS http://127.0.0.1:8099/ | grep ok-
+          pkill -f 127.0.0.1:8099 || true
+          cat trace.txt
+          grep -q 'accept4(' trace.txt
+          if grep -qE '(^|[^_a-z0-9])accept\(' trace.txt; then echo '::error::PHP still uses accept()'; exit 1; fi
+      - name: Collect PHP
+        if: steps.cache.outputs.cache-hit != 'true'
+        run: |
           mkdir -p php-out
           cp buildroot/bin/php php-out/libphp.so
       - uses: actions/upload-artifact@v4
