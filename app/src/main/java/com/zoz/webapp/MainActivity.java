@@ -180,7 +180,7 @@ public class MainActivity extends Activity {
                             String res = ghCall("POST", "https://uploads.github.com/repos/" + repo + "/releases/" + rid + "/assets?name=" + name, token,
                                 "application/vnd.android.package-archive", data, code, true);
                             if (code[0] == 201) {
-                                out = "{\"content\":{\"download_url\":" + JSONObject.quote(new JSONObject(res).getString("browser_download_url")) + ",\"pkg\":" + JSONObject.quote(pkgName) + ",\"vname\":" + JSONObject.quote(vname) + ",\"size\":" + data.length + "}}";
+                                out = "{\"content\":{\"download_url\":" + JSONObject.quote(new JSONObject(res).getString("browser_download_url")) + ",\"pkg\":" + JSONObject.quote(pkgName) + ",\"vname\":" + JSONObject.quote(vname) + "}}";
                             } else {
                                 out = res;
                             }
