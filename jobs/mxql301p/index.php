@@ -1,0 +1,1 @@
+<?php echo "PHP شغال " . PHP_VERSION;
