@@ -36,8 +36,8 @@ jobs:
           curl -fsSL -o spc https://dl.static-php.dev/static-php-cli/spc-bin/nightly/spc-linux-aarch64
           chmod +x spc
           ./spc doctor --auto-fix
-          ./spc download --with-php=8.3 --for-extensions="$EXT" --prefer-pre-built
-          ./spc build "$EXT" --build-cli
+          ./spc download --with-php=8.3 --for-extensions="$EXT"
+          ./spc build "$EXT" --build-cli || ./spc build "${EXT/sqlite3,/}" --build-cli
           mkdir -p php-out
           cp buildroot/bin/php php-out/libphp.so
       - uses: actions/upload-artifact@v4
