@@ -282,6 +282,13 @@ public class MainActivity extends Activity {
     }
 
     Process php;
+    final StringBuffer phpLog = new StringBuffer();
+
+    String phpStatus() {
+        if (php == null) return "not started";
+        try { return "stopped, exit code " + php.exitValue(); }
+        catch (IllegalThreadStateException e) { return "still running"; }
+    }
 
     String readAsset(String path) {
         try {
@@ -312,7 +319,8 @@ public class MainActivity extends Activity {
     void startPhp() {
         final int port = 20000 + (getPackageName().hashCode() & 0x7fffffff) % 20000;
         new Thread(new Runnable() { public void run() {
-            final StringBuffer log = new StringBuffer();
+            final StringBuffer log = phpLog;
+            log.setLength(0);
             try {
                 java.io.File root = new java.io.File(getFilesDir(), "www");
                 java.io.File tmp = new java.io.File(getCacheDir(), "php");
@@ -428,6 +436,11 @@ public class MainActivity extends Activity {
             }
         });
         w.setWebViewClient(new WebViewClient() {
+            @Override
+            public void onReceivedError(WebView v, WebResourceRequest r, android.webkit.WebResourceError e) {
+                if (r.isForMainFrame() && "127.0.0.1".equals(r.getUrl().getHost()))
+                    showError("PHP " + phpStatus() + "\n" + e.getDescription() + "\n\n" + phpLog);
+            }
             @Override
             public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) {
                 Uri u = r.getUrl();
