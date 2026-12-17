@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no" />
+  <title>Subway Runner 3D</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div id="game-wrapper">
+    <canvas id="gameCanvas" width="480" height="720"></canvas>
+
+    <div id="hud">
+      <div class="hud-box">النتيجة: <span id="score">0</span></div>
+      <div class="hud-box">العملات: <span id="coins">0</span></div>
+    </div>
+
+    <div id="start-screen" class="overlay">
+      <h1>Subway Runner 3D</h1>
+      <p>تحرك يمين وشمال بين القطارات بالأسهم أو السحب على الشاشة، واضغط أعلى أو مسافة للقفز</p>
+      <button id="start-btn">ابدأ اللعب</button>
+    </div>
+
+    <div id="game-over-screen" class="overlay hidden">
+      <h1>انتهت اللعبة!</h1>
+      <p>النتيجة النهائية: <span id="final-score">0</span></p>
+      <p>العملات: <span id="final-coins">0</span></p>
+      <button id="restart-btn">إعادة اللعب</button>
+    </div>
+  </div>
+  <script src="game.js"></script>
+</body>
+</html>
