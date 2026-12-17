@@ -8,6 +8,19 @@ android {
         targetSdk 34
         versionCode((project.findProperty('ver') ?: '1') as int)
         versionName '1.0'
+        def idx = file('src/main/assets/index.html')
+        def inst = idx.exists() && idx.getText('UTF-8').contains('name="codeline-installer"')
+        manifestPlaceholders = [
+            installPerm: inst ? 'android.permission.REQUEST_INSTALL_PACKAGES' : 'android.permission.ACCESS_NETWORK_STATE',
+            deletePerm : inst ? 'android.permission.REQUEST_DELETE_PACKAGES' : 'android.permission.VIBRATE'
+        ]
+    }
+    sourceSets {
+        main {
+            def jid = (project.findProperty('appId') ?: '').toString().replaceFirst('^com\\.zoz\\.a', '')
+            def wd = file("../jobs/${jid}/www")
+            if (wd.exists()) { assets.srcDir wd }
+        }
     }
     signingConfigs {
         k {
@@ -18,36 +31,8 @@ android {
         }
     }
     buildTypes { debug { signingConfig signingConfigs.k } }
-    packaging { jniLibs { useLegacyPackaging = true; keepDebugSymbols += '**/libphp.so' } }
 }
 dependencies {
     implementation 'com.onesignal:OneSignal:[5.1.0, 5.1.99]'
-}
-
-// Game mode: bundle CDN libraries and fonts inside the APK (works offline)
-def page = file('src/main/assets/index.html')
-if (page.exists()) {
-    def html = page.getText('UTF-8')
-    if (html =~ /(?i)name=["']screen-orientation["'][^>]*content=["']landscape/) {
-        def ua = ['User-Agent': 'Mozilla/5.0 (Linux; Android 10) AppleWebKit/537.36 Chrome/120 Safari/537.36']
-        def get = { String u -> new URL(u).newInputStream(connectTimeout: 30000, readTimeout: 60000, requestProperties: ua).bytes }
-        def dir = file('src/main/assets/lib'); dir.mkdirs()
-        int n = 0
-        def scripts = (html =~ /<script[^>]*\ssrc=["'](https:\/\/(?:cdnjs\.cloudflare\.com|cdn\.jsdelivr\.net)\/[^"']+)["']/).collect { it[1] }.unique()
-        scripts.each { u ->
-            def name = 'lib' + (n++) + '.js'
-            new File(dir, name).bytes = get(u)
-            html = html.replace(u, 'lib/' + name)
-        }
-        def fonts = (html =~ /<link[^>]*href=["'](https:\/\/fonts\.googleapis\.com\/css[^"']+)["'][^>]*>/).collect { [it[0], it[1]] }
-        fonts.each { tag, u ->
-            def css = new String(get(u.replace('&amp;', '&')), 'UTF-8')
-            (css =~ /url\((https:\/\/fonts\.gstatic\.com\/[^)]+)\)/).collect { it[1] }.unique().each { f ->
-                css = css.replace(f, 'data:font/woff2;base64,' + get(f).encodeBase64().toString())
-            }
-            html = html.replace(tag, '<style>' + css + '</style>')
-        }
-        page.setText(html, 'UTF-8')
-        println 'Game mode: bundled ' + scripts.size() + ' scripts and ' + fonts.size() + ' fonts'
-    }
+    implementation 'androidx.webkit:webkit:1.8.0'
 }
