@@ -1,0 +1,11 @@
+:root{--p:#7c3aed}
+*{box-sizing:border-box;font-family:Tahoma,Arial,sans-serif}
+body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:linear-gradient(135deg,#7c3aed,#2563eb);padding:16px}
+.card{background:#fff;border-radius:22px;padding:22px;width:100%;max-width:380px;text-align:center;box-shadow:0 10px 30px #0004}
+.logo{width:90px;height:90px;border-radius:20px}
+h1{margin:10px 0 4px;font-size:24px}
+.sub{color:#6b7280;font-size:13px;margin:6px 0}
+ul{list-style:none;padding:0;margin:14px 0;text-align:right}
+li{padding:8px 10px;border-bottom:1px solid #eee;font-size:15px}
+button{background:var(--p);color:#fff;border:0;border-radius:24px;padding:14px 22px;font-size:17px;font-weight:700;width:100%}
+button:active{transform:scale(.97)}
