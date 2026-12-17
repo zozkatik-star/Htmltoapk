@@ -45,8 +45,8 @@ jobs:
                   $p = SOURCE_PATH . '/php-src/' . $f;
                   $c = file_get_contents($p);
                   if ($c === false) throw new RuntimeException('missing ' . $f);
-                  if (str_contains($c, 'accept4(s,a,l,0)')) continue;
-                  file_put_contents($p, "#define _GNU_SOURCE 1\n#include <sys/socket.h>\n#define accept(s,a,l) accept4(s,a,l,0)\n" . $c);
+                  if (str_contains($c, 'accept4(s,a,l,SOCK_CLOEXEC)')) continue;
+                  file_put_contents($p, "#define _GNU_SOURCE 1\n#include <sys/socket.h>\n#define accept(s,a,l) accept4(s,a,l,SOCK_CLOEXEC)\n" . $c);
               }
           }
           EOF
