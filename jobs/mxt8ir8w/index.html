@@ -1,0 +1,2255 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>مغامرة الأبطال: سباق الكنز والنيازك</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    :root {
+      --primary: #3b82f6;
+      --accent: #f59e0b;
+      --danger: #ef4444;
+      --success: #10b981;
+      --purple: #8b5cf6;
+      --bg-dark: #070b1a;
+      --panel-bg: rgba(15, 23, 42, 0.88);
+      --border-glow: rgba(96, 165, 250, 0.45);
+    }
+
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-tap-highlight-color: transparent;
+      font-family: 'Cairo', system-ui, -apple-system, sans-serif;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: var(--bg-dark);
+      color: #f8fafc;
+      touch-action: none;
+    }
+
+    #gameCanvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+      z-index: 0;
+    }
+
+    /* Animated glowing title */
+    .title-glow {
+      background: linear-gradient(90deg, #fde047, #fb923c, #f472b6, #60a5fa, #fde047);
+      background-size: 250% auto;
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      animation: shineText 4s linear infinite;
+      filter: drop-shadow(0 6px 20px rgba(251, 146, 60, 0.5));
+    }
+
+    @keyframes shineText {
+      to { background-position: 250% center; }
+    }
+
+    @keyframes floatY {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-10px); }
+    }
+
+    @keyframes pulseGlow {
+      0%, 100% { box-shadow: 0 0 18px rgba(245, 158, 11, 0.45), 0 8px 25px rgba(0, 0, 0, 0.4); }
+      50% { box-shadow: 0 0 32px rgba(245, 158, 11, 0.85), 0 8px 30px rgba(0, 0, 0, 0.5); }
+    }
+
+    @keyframes popIn {
+      0% { transform: scale(0.82); opacity: 0; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+
+    @keyframes shake {
+      0%, 100% { transform: translateX(0); }
+      20% { transform: translateX(-6px); }
+      40% { transform: translateX(6px); }
+      60% { transform: translateX(-4px); }
+      80% { transform: translateX(4px); }
+    }
+
+    .animate-float { animation: floatY 3.2s ease-in-out infinite; }
+    .animate-pulse-glow { animation: pulseGlow 2.2s ease-in-out infinite; }
+    .animate-pop { animation: popIn 0.28s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+    .animate-shake { animation: shake 0.35s ease; }
+
+    /* Glass panels */
+    .glass {
+      background: linear-gradient(145deg, rgba(15, 23, 42, 0.9), rgba(30, 41, 59, 0.82));
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1.5px solid rgba(148, 163, 184, 0.28);
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+    }
+
+    .glass-card {
+      background: linear-gradient(145deg, rgba(30, 41, 59, 0.82), rgba(15, 23, 42, 0.92));
+      border: 1.5px solid rgba(148, 163, 184, 0.22);
+      transition: transform 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
+    }
+
+    .glass-card:hover {
+      transform: translateY(-3px);
+      border-color: rgba(96, 165, 250, 0.6);
+      box-shadow: 0 10px 26px rgba(59, 130, 246, 0.22);
+    }
+
+    /* 3D arcade buttons */
+    .btn-arcade {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.5rem;
+      font-weight: 800;
+      border-radius: 1rem;
+      border: 2px solid rgba(255, 255, 255, 0.22);
+      transition: transform 0.12s ease, filter 0.15s ease, box-shadow 0.15s ease;
+      cursor: pointer;
+      text-shadow: 0 2px 4px rgba(0, 0, 0, 0.35);
+      box-shadow: 0 6px 0 rgba(0, 0, 0, 0.35), 0 12px 24px rgba(0, 0, 0, 0.35);
+    }
+
+    .btn-arcade:hover {
+      filter: brightness(1.08);
+      transform: translateY(-2px);
+    }
+
+    .btn-arcade:active {
+      transform: translateY(4px);
+      box-shadow: 0 2px 0 rgba(0, 0, 0, 0.35), 0 4px 12px rgba(0, 0, 0, 0.35);
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, #2563eb, #3b82f6, #06b6d4);
+      border-bottom-color: #1d4ed8;
+    }
+
+    .btn-gold {
+      background: linear-gradient(135deg, #d97706, #f59e0b, #fde047);
+      color: #1e1b4b;
+      text-shadow: none;
+    }
+
+    .btn-green {
+      background: linear-gradient(135deg, #059669, #10b981, #34d399);
+    }
+
+    .btn-purple {
+      background: linear-gradient(135deg, #6d28d9, #8b5cf6, #ec4899);
+    }
+
+    .btn-red {
+      background: linear-gradient(135deg, #b91c1c, #ef4444, #fb923c);
+    }
+
+    .btn-store {
+      background: linear-gradient(135deg, #0f766e, #14b8a6, #38bdf8);
+      border: 2px solid #99f6e4;
+      box-shadow: 0 6px 0 #0f4c5c, 0 0 24px rgba(45, 212, 191, 0.5);
+    }
+
+    .btn-dark {
+      background: linear-gradient(135deg, #1e293b, #334155);
+      border-color: rgba(148, 163, 184, 0.35);
+    }
+
+    /* Custom scrollbar inside modals */
+    .custom-scroll::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    .custom-scroll::-webkit-scrollbar-track {
+      background: rgba(15, 23, 42, 0.4);
+      border-radius: 10px;
+    }
+    .custom-scroll::-webkit-scrollbar-thumb {
+      background: rgba(96, 165, 250, 0.5);
+      border-radius: 10px;
+    }
+
+    /* Screen visibility */
+    .ui-layer {
+      position: fixed;
+      inset: 0;
+      z-index: 10;
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 0.75rem;
+      overflow-y: auto;
+    }
+
+    .ui-layer.active {
+      display: flex;
+    }
+
+    /* Touch controls during game */
+    .touch-pad-btn {
+      width: 66px;
+      height: 66px;
+      border-radius: 9999px;
+      background: rgba(15, 23, 42, 0.52);
+      border: 2px solid rgba(255, 255, 255, 0.3);
+      backdrop-filter: blur(8px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.75rem;
+      color: #fff;
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.4);
+      transition: transform 0.08s ease, background 0.1s ease;
+    }
+
+    .touch-pad-btn:active {
+      transform: scale(0.9);
+      background: rgba(59, 130, 246, 0.65);
+    }
+
+    .tool-hud-btn {
+      position: relative;
+      width: 52px;
+      height: 52px;
+      border-radius: 14px;
+      background: rgba(15, 23, 42, 0.78);
+      border: 2px solid rgba(148, 163, 184, 0.4);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.4rem;
+      cursor: pointer;
+      transition: transform 0.1s ease, border-color 0.15s ease;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.4);
+    }
+    .tool-hud-btn:active { transform: scale(0.92); }
+    .tool-hud-btn.active-effect {
+      border-color: #fde047;
+      box-shadow: 0 0 18px rgba(253, 224, 71, 0.8);
+    }
+    .tool-badge {
+      position: absolute;
+      top: -6px;
+      left: -6px;
+      min-width: 20px;
+      height: 20px;
+      padding: 0 4px;
+      border-radius: 9999px;
+      background: #ef4444;
+      color: #fff;
+      font-size: 11px;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border: 1.5px solid #fff;
+    }
+    .tool-key {
+      position: absolute;
+      bottom: -5px;
+      right: -5px;
+      width: 17px;
+      height: 17px;
+      border-radius: 5px;
+      background: #0f172a;
+      color: #93c5fd;
+      font-size: 10px;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border: 1px solid #3b82f6;
+    }
+
+    /* Toast notification */
+    #toastBox {
+      position: fixed;
+      top: 16px;
+      left: 50%;
+      transform: translateX(-50%) translateY(-100px);
+      z-index: 100;
+      transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+      pointer-events: none;
+    }
+    #toastBox.show {
+      transform: translateX(-50%) translateY(0);
+    }
+  </style>
+</head>
+<body>
+  <!-- Main Fullscreen Animated Game & Background Canvas -->
+  <canvas id="gameCanvas"></canvas>
+
+  <!-- Toast Notification -->
+  <div id="toastBox" class="glass px-5 py-2.5 rounded-2xl flex items-center gap-2 font-bold text-sm sm:text-base shadow-2xl border-amber-400/50">
+    <span id="toastIcon">✨</span>
+    <span id="toastText">تم الحفظ بنجاح</span>
+  </div>
+
+  <!-- ======================== 1. MAIN MENU SCREEN ======================== -->
+  <div id="screenMenu" class="ui-layer active justify-between py-4 px-3 sm:px-6">
+    <!-- Top Bar: Currencies + Sound + Settings -->
+    <div class="w-full max-w-5xl flex flex-wrap items-center justify-between gap-2">
+      <div class="flex items-center gap-2 sm:gap-3">
+        <!-- Coins Badge -->
+        <div class="glass px-3.5 py-1.5 rounded-2xl flex items-center gap-2 border-amber-400/40 cursor-pointer" onclick="openScreen('screenCoins')">
+          <span class="text-xl">🪙</span>
+          <span id="menuCoins" class="font-black text-amber-300 text-base sm:text-lg">0</span>
+          <span class="bg-amber-500 text-slate-950 font-black rounded-full w-5 h-5 flex items-center justify-center text-xs">+</span>
+        </div>
+        <!-- Gems Badge -->
+        <div class="glass px-3.5 py-1.5 rounded-2xl flex items-center gap-2 border-cyan-400/40 cursor-pointer" onclick="openScreen('screenCoins')">
+          <span class="text-xl">💎</span>
+          <span id="menuGems" class="font-black text-cyan-300 text-base sm:text-lg">0</span>
+        </div>
+        <!-- Best Score -->
+        <div class="hidden sm:flex glass px-3.5 py-1.5 rounded-2xl items-center gap-2 border-purple-400/40">
+          <span class="text-lg">🏆</span>
+          <span class="text-xs text-slate-300">أعلى نتيجة:</span>
+          <span id="menuBest" class="font-black text-purple-300">0</span>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2">
+        <button id="btnMuteQuick" class="glass w-11 h-11 rounded-2xl flex items-center justify-center text-xl hover:scale-105 transition" title="كتم/تشغيل الصوت">🔊</button>
+        <button onclick="openScreen('screenSettings')" class="glass w-11 h-11 rounded-2xl flex items-center justify-center text-xl hover:scale-105 transition" title="الإعدادات">⚙️</button>
+      </div>
+    </div>
+
+    <!-- Center Hero Showcase & Title -->
+    <div class="flex flex-col items-center text-center my-auto w-full max-w-4xl">
+      <!-- Live Equipped Hero Preview -->
+      <div class="relative mb-2 animate-float">
+        <canvas id="menuHeroPreview" width="130" height="130" class="w-28 h-28 sm:w-32 sm:h-32 drop-shadow-[0_0_25px_rgba(96,165,250,0.65)]"></canvas>
+        <div id="menuHeroName" class="text-xs font-bold bg-slate-900/85 border border-sky-400/50 text-sky-200 px-3 py-0.5 rounded-full -mt-3 relative z-10 inline-block">المغامر الأزرق</div>
+      </div>
+
+      <h1 class="title-glow text-3xl sm:text-5xl md:text-6xl font-black tracking-tight leading-tight mb-1">
+        مغامرة الأبطال
+      </h1>
+      <p class="text-sky-200/90 font-bold text-sm sm:text-lg mb-5 drop-shadow">
+        سباق الكنز والنيازك • 12 دوراً مليئاً بالإثارة والتحدي!
+      </p>
+
+      <!-- Primary Action Buttons -->
+      <div class="flex flex-col sm:flex-row items-center justify-center gap-3 w-full max-w-xl mb-4">
+        <button onclick="openScreen('screenLevels')" class="btn-arcade btn-gold animate-pulse-glow w-full sm:w-64 py-3.5 px-6 text-xl">
+          <span>🚀</span>
+          <span>ابدأ اللعب / الأدوار</span>
+        </button>
+        <button onclick="startQuickPlay()" class="btn-arcade btn-primary w-full sm:w-48 py-3.5 px-5 text-lg">
+          <span>⚡</span>
+          <span>لعب سريع</span>
+        </button>
+      </div>
+
+      <!-- Shops & Important Buttons Grid -->
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 w-full max-w-2xl mb-4">
+        <button onclick="openScreen('screenTools')" class="btn-arcade btn-purple py-2.5 px-3 text-sm sm:text-base flex-col sm:flex-row">
+          <span class="text-xl">🛠️</span>
+          <span>متجر الأدوات</span>
+        </button>
+        <button onclick="openScreen('screenSkins')" class="btn-arcade btn-green py-2.5 px-3 text-sm sm:text-base flex-col sm:flex-row">
+          <span class="text-xl">🦸</span>
+          <span>أشكال الشخصية</span>
+        </button>
+        <button onclick="openScreen('screenCoins')" class="btn-arcade btn-red py-2.5 px-3 text-sm sm:text-base flex-col sm:flex-row">
+          <span class="text-xl">🪙</span>
+          <span>متجر العملات</span>
+        </button>
+        <button onclick="openScreen('screenWheel')" class="btn-arcade btn-dark py-2.5 px-3 text-sm sm:text-base flex-col sm:flex-row border-amber-400/50">
+          <span class="text-xl">🎡</span>
+          <span>عجلة الحظ</span>
+        </button>
+      </div>
+
+      <!-- Secondary Utility Buttons -->
+      <div class="flex flex-wrap items-center justify-center gap-2 mb-4">
+        <button onclick="openScreen('screenAchievements')" class="glass px-4 py-2 rounded-xl font-bold text-sm flex items-center gap-1.5 hover:bg-slate-800/90 transition border-yellow-400/35">
+          <span>🏅</span> الإنجازات <span id="menuAchBadge" class="bg-yellow-500 text-slate-950 text-xs px-1.5 rounded-full font-black">0/10</span>
+        </button>
+        <button onclick="openScreen('screenHowTo')" class="glass px-4 py-2 rounded-xl font-bold text-sm flex items-center gap-1.5 hover:bg-slate-800/90 transition">
+          <span>❓</span> طريقة اللعب
+        </button>
+        <button onclick="claimDailyBonus()" id="btnDailyQuick" class="glass px-4 py-2 rounded-xl font-bold text-sm flex items-center gap-1.5 hover:bg-emerald-900/50 transition border-emerald-400/50 text-emerald-300">
+          <span>🎁</span> المكافأة اليومية
+        </button>
+      </div>
+
+      <!-- REQUIRED DOWNLOAD APP STORE BUTTON -->
+      <a href="https://github.com/zozkatik-star/Htmltoapk/releases/download/bmxhs9xkd/app-mxhs9xkd.apk"
+         target="_blank"
+         rel="noopener noreferrer"
+         onclick="playSound('click')"
+         class="btn-arcade btn-store px-7 py-3 text-base sm:text-lg w-full max-w-sm">
+        <span class="text-2xl">📲</span>
+        <span>حمل متجر تطبيقاتنا</span>
+      </a>
+    </div>
+
+    <!-- Bottom Footer -->
+    <div class="text-xs text-slate-400/80 font-semibold text-center mt-2">
+      تم التصميم بحب ❤️ • إجمالي النجوم: <span id="menuTotalStars" class="text-amber-300 font-bold">0/36</span> ⭐
+    </div>
+  </div>
+
+  <!-- ======================== 2. LEVEL SELECT SCREEN ======================== -->
+  <div id="screenLevels" class="ui-layer">
+    <div class="glass w-full max-w-4xl max-h-[92vh] rounded-3xl p-4 sm:p-6 flex flex-col animate-pop">
+      <div class="flex items-center justify-between gap-2 pb-3 mb-3 border-b border-slate-700/80">
+        <div>
+          <h2 class="text-2xl sm:text-3xl font-black text-amber-300">🗺️ اختر الدور (12 دوراً)</h2>
+          <p class="text-xs sm:text-sm text-slate-300">اجمع النجوم الثلاث والعملات في كل دور لتفتح العوالم الأسطورية!</p>
+        </div>
+        <button onclick="openScreen('screenMenu')" class="btn-arcade btn-dark px-4 py-2 text-sm">رجوع ↩</button>
+      </div>
+      <div id="levelsGrid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3 overflow-y-auto custom-scroll p-1"></div>
+    </div>
+  </div>
+
+  <!-- ======================== 3. TOOLS SHOP SCREEN ======================== -->
+  <div id="screenTools" class="ui-layer">
+    <div class="glass w-full max-w-4xl max-h-[92vh] rounded-3xl p-4 sm:p-6 flex flex-col animate-pop">
+      <div class="flex flex-wrap items-center justify-between gap-2 pb-3 mb-3 border-b border-slate-700/80">
+        <div>
+          <h2 class="text-2xl sm:text-3xl font-black text-purple-300">🛠️ متجر الأدوات المساعدة</h2>
+          <p class="text-xs sm:text-sm text-slate-300">اشترِ أدوات بالعملات واستخدمها أثناء الأدوار لتسحق الأعداء وتجمع الكنوز!</p>
+        </div>
+        <div class="flex items-center gap-2">
+          <div class="glass px-3 py-1 rounded-xl flex items-center gap-1.5 border-amber-400/50">
+            <span>🪙</span><span class="coins-display font-black text-amber-300">0</span>
+          </div>
+          <button onclick="openScreen('screenMenu')" class="btn-arcade btn-dark px-4 py-2 text-sm">رجوع ↩</button>
+        </div>
+      </div>
+      <div id="toolsGrid" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3 overflow-y-auto custom-scroll p-1"></div>
+    </div>
+  </div>
+
+  <!-- ======================== 4. CHARACTER SKINS SHOP SCREEN ======================== -->
+  <div id="screenSkins" class="ui-layer">
+    <div class="glass w-full max-w-4xl max-h-[92vh] rounded-3xl p-4 sm:p-6 flex flex-col animate-pop">
+      <div class="flex flex-wrap items-center justify-between gap-2 pb-3 mb-3 border-b border-slate-700/80">
+        <div>
+          <h2 class="text-2xl sm:text-3xl font-black text-emerald-300">🦸 متجر أشكال الشخصية</h2>
+          <p class="text-xs sm:text-sm text-slate-300">اختر بطلك المفضل! لكل شخصية شكل مميز وهالة وأثر حركي خاص.</p>
+        </div>
+        <div class="flex items-center gap-2">
+          <div class="glass px-3 py-1 rounded-xl flex items-center gap-1.5 border-amber-400/50">
+            <span>🪙</span><span class="coins-display font-black text-amber-300">0</span>
+          </div>
+          <div class="glass px-3 py-1 rounded-xl flex items-center gap-1.5 border-cyan-400/50">
+            <span>💎</span><span class="gems-display font-black text-cyan-300">0</span>
+          </div>
+          <button onclick="openScreen('screenMenu')" class="btn-arcade btn-dark px-4 py-2 text-sm">رجوع ↩</button>
+        </div>
+      </div>
+      <div id="skinsGrid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3 overflow-y-auto custom-scroll p-1"></div>
+    </div>
+  </div>
+
+  <!-- ======================== 5. COINS & REWARDS SHOP SCREEN ======================== -->
+  <div id="screenCoins" class="ui-layer">
+    <div class="glass w-full max-w-4xl max-h-[92vh] rounded-3xl p-4 sm:p-6 flex flex-col animate-pop">
+      <div class="flex flex-wrap items-center justify-between gap-2 pb-3 mb-3 border-b border-slate-700/80">
+        <div>
+          <h2 class="text-2xl sm:text-3xl font-black text-amber-300">🪙 متجر العملات والمكافآت</h2>
+          <p class="text-xs sm:text-sm text-slate-300">حوّل جواهرك إلى عملات، احصل على مكافآت مجانية، أو جرّب حظك!</p>
+        </div>
+        <div class="flex items-center gap-2">
+          <div class="glass px-3 py-1 rounded-xl flex items-center gap-1.5 border-amber-400/50">
+            <span>🪙</span><span class="coins-display font-black text-amber-300">0</span>
+          </div>
+          <div class="glass px-3 py-1 rounded-xl flex items-center gap-1.5 border-cyan-400/50">
+            <span>💎</span><span class="gems-display font-black text-cyan-300">0</span>
+          </div>
+          <button onclick="openScreen('screenMenu')" class="btn-arcade btn-dark px-4 py-2 text-sm">رجوع ↩</button>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3 overflow-y-auto custom-scroll p-1">
+        <!-- Daily Bonus Card -->
+        <div class="glass-card rounded-2xl p-4 flex flex-col items-center text-center border-emerald-400/40">
+          <div class="text-4xl mb-2">🎁</div>
+          <h3 class="font-black text-lg text-emerald-300">المكافأة اليومية</h3>
+          <p class="text-xs text-slate-300 my-1">احصل على 150 عملة + 2 جوهرة مجاناً كل يوم!</p>
+          <button onclick="claimDailyBonus()" class="btn-arcade btn-green w-full py-2 mt-2 text-sm">استلام المكافأة</button>
+        </div>
+
+        <!-- Spin Wheel Card -->
+        <div class="glass-card rounded-2xl p-4 flex flex-col items-center text-center border-purple-400/40">
+          <div class="text-4xl mb-2">🎡</div>
+          <h3 class="font-black text-lg text-purple-300">عجلة الحظ</h3>
+          <p class="text-xs text-slate-300 my-1">أدر العجلة واربح حتى 500 عملة أو جواهر وأدوات!</p>
+          <button onclick="openScreen('screenWheel')" class="btn-arcade btn-purple w-full py-2 mt-2 text-sm">افتح العجلة</button>
+        </div>
+
+        <!-- Exchange 1 -->
+        <div class="glass-card rounded-2xl p-4 flex flex-col items-center text-center">
+          <div class="text-4xl mb-2">💰</div>
+          <h3 class="font-black text-lg text-amber-300">كيس العملات الصغير</h3>
+          <p class="text-sm font-bold text-white my-1">+200 عملة 🪙</p>
+          <button onclick="exchangeGemsForCoins(5, 200)" class="btn-arcade btn-primary w-full py-2 mt-2 text-sm">مقابل 5 💎</button>
+        </div>
+
+        <!-- Exchange 2 -->
+        <div class="glass-card rounded-2xl p-4 flex flex-col items-center text-center">
+          <div class="text-4xl mb-2">🏺</div>
+          <h3 class="font-black text-lg text-amber-300">صندوق الكنز الذهبي</h3>
+          <p class="text-sm font-bold text-white my-1">+500 عملة 🪙</p>
+          <button onclick="exchangeGemsForCoins(10, 500)" class="btn-arcade btn-gold w-full py-2 mt-2 text-sm">مقابل 10 💎</button>
+        </div>
+
+        <!-- Exchange 3 -->
+        <div class="glass-card rounded-2xl p-4 flex flex-col items-center text-center border-amber-400/60">
+          <div class="text-4xl mb-2">👑</div>
+          <h3 class="font-black text-lg text-yellow-300">خزنة الأبطال الملكية</h3>
+          <p class="text-sm font-bold text-white my-1">+1200 عملة 🪙</p>
+          <button onclick="exchangeGemsForCoins(20, 1200)" class="btn-arcade btn-red w-full py-2 mt-2 text-sm">مقابل 20 💎</button>
+        </div>
+
+        <!-- Buy Gems with Coins -->
+        <div class="glass-card rounded-2xl p-4 flex flex-col items-center text-center border-cyan-400/40">
+          <div class="text-4xl mb-2">💎</div>
+          <h3 class="font-black text-lg text-cyan-300">شراء جواهر</h3>
+          <p class="text-sm font-bold text-white my-1">+5 جواهر 💎</p>
+          <button onclick="buyGemsWithCoins(350, 5)" class="btn-arcade btn-primary w-full py-2 mt-2 text-sm">مقابل 350 🪙</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ======================== 6. SPIN WHEEL SCREEN ======================== -->
+  <div id="screenWheel" class="ui-layer">
+    <div class="glass w-full max-w-md rounded-3xl p-5 flex flex-col items-center text-center animate-pop">
+      <div class="w-full flex items-center justify-between mb-3">
+        <h2 class="text-2xl font-black text-amber-300">🎡 عجلة الحظ</h2>
+        <button onclick="openScreen('screenMenu')" class="btn-arcade btn-dark px-3 py-1.5 text-sm">رجوع</button>
+      </div>
+      <div class="relative my-2">
+        <div class="absolute -top-3 left-1/2 -translate-x-1/2 text-3xl z-10 drop-shadow">🔻</div>
+        <canvas id="wheelCanvas" width="280" height="280" class="w-64 h-64 sm:w-72 sm:h-72 rounded-full shadow-2xl"></canvas>
+      </div>
+      <p id="wheelStatus" class="text-sm text-sky-200 font-bold my-2">كل دورة تكلف 100 عملة (أو مجانية لأول مرة اليوم!)</p>
+      <button id="btnSpinWheel" onclick="spinWheel()" class="btn-arcade btn-gold w-full py-3 text-lg">
+        <span>🎲</span> أدر العجلة الآن!
+      </button>
+    </div>
+  </div>
+
+  <!-- ======================== 7. ACHIEVEMENTS SCREEN ======================== -->
+  <div id="screenAchievements" class="ui-layer">
+    <div class="glass w-full max-w-3xl max-h-[90vh] rounded-3xl p-4 sm:p-6 flex flex-col animate-pop">
+      <div class="flex items-center justify-between pb-3 mb-3 border-b border-slate-700/80">
+        <h2 class="text-2xl font-black text-yellow-300">🏅 الإنجازات والمكافآت</h2>
+        <button onclick="openScreen('screenMenu')" class="btn-arcade btn-dark px-4 py-2 text-sm">رجوع ↩</button>
+      </div>
+      <div id="achievementsGrid" class="grid grid-cols-1 sm:grid-cols-2 gap-3 overflow-y-auto custom-scroll p-1"></div>
+    </div>
+  </div>
+
+  <!-- ======================== 8. SETTINGS SCREEN ======================== -->
+  <div id="screenSettings" class="ui-layer">
+    <div class="glass w-full max-w-md rounded-3xl p-5 flex flex-col gap-4 animate-pop">
+      <div class="flex items-center justify-between border-b border-slate-700/80 pb-3">
+        <h2 class="text-2xl font-black text-sky-300">⚙️ الإعدادات</h2>
+        <button onclick="openScreen('screenMenu')" class="btn-arcade btn-dark px-3 py-1.5 text-sm">رجوع</button>
+      </div>
+
+      <div class="flex items-center justify-between glass-card p-3 rounded-2xl">
+        <span class="font-bold">🔊 المؤثرات الصوتية</span>
+        <button id="toggleSfx" onclick="toggleSoundSetting()" class="btn-arcade btn-green px-4 py-1.5 text-sm">مفعّل</button>
+      </div>
+
+      <div class="flex items-center justify-between glass-card p-3 rounded-2xl">
+        <span class="font-bold">⚡ مستوى الصعوبة</span>
+        <select id="selectDifficulty" onchange="saveSettings()" class="bg-slate-900 border border-slate-600 rounded-xl px-3 py-1.5 font-bold text-sm">
+          <option value="easy">سهل</option>
+          <option value="normal" selected>متوسط</option>
+          <option value="hard">صعب (مكافأة x1.5)</option>
+        </select>
+      </div>
+
+      <div class="flex items-center justify-between glass-card p-3 rounded-2xl">
+        <span class="font-bold">📱 أزرار التحكم باللمس</span>
+        <button id="toggleTouch" onclick="toggleTouchSetting()" class="btn-arcade btn-green px-4 py-1.5 text-sm">تلقائي</button>
+      </div>
+
+      <button onclick="resetProgressPrompt()" class="btn-arcade btn-red py-2.5 text-sm mt-2">🗑️ إعادة ضبط جميع البيانات</button>
+    </div>
+  </div>
+
+  <!-- ======================== 9. HOW TO PLAY SCREEN ======================== -->
+  <div id="screenHowTo" class="ui-layer">
+    <div class="glass w-full max-w-lg rounded-3xl p-5 flex flex-col gap-3 animate-pop">
+      <div class="flex items-center justify-between border-b border-slate-700/80 pb-2">
+        <h2 class="text-2xl font-black text-sky-300">❓ طريقة اللعب</h2>
+        <button onclick="openScreen('screenMenu')" class="btn-arcade btn-dark px-3 py-1.5 text-sm">رجوع</button>
+      </div>
+      <div class="space-y-2.5 text-sm sm:text-base text-slate-200 leading-relaxed">
+        <div class="glass-card p-3 rounded-xl flex items-start gap-3">
+          <span class="text-2xl">🕹️</span>
+          <div><strong>التحكم:</strong> استخدم الأسهم أو <b>WASD</b> على الكمبيوتر، أو اسحب بإصبعك / استخدم أزرار الشاشة على الموبايل للتحرك وتفادي النيازك والأعداء.</div>
+        </div>
+        <div class="glass-card p-3 rounded-xl flex items-start gap-3">
+          <span class="text-2xl">🪙</span>
+          <div><strong>جمع الكنوز:</strong> التقط العملات والجواهر بسرعة لزيادة عداد <b>الكومبو (Combo)</b> ومضاعفة نقاطك!</div>
+        </div>
+        <div class="glass-card p-3 rounded-xl flex items-start gap-3">
+          <span class="text-2xl">🛠️</span>
+          <div><strong>الأدوات المساعدة:</strong> اشترِ أدوات من المتجر واضغط عليها أسفل الشاشة (أو مفاتيح 1-4) لتفعيل المغناطيس أو الدرع أو الصاروخ أو تجميد الزمن!</div>
+        </div>
+        <div class="glass-card p-3 rounded-xl flex items-start gap-3">
+          <span class="text-2xl">👾</span>
+          <div><strong>الزعماء:</strong> في نهاية بعض الأدوار سيظهر زعيم! تفادَ هجماته والتقط كرات الطاقة الذهبية لإطلاقها عليه وهزيمته!</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ======================== 10. IN-GAME HUD ======================== -->
+  <div id="hudLayer" class="fixed inset-0 z-10 pointer-events-none hidden flex-col justify-between p-2 sm:p-4">
+    <!-- Top HUD -->
+    <div class="w-full flex items-start justify-between gap-2">
+      <div class="flex flex-col gap-1.5">
+        <div class="flex items-center gap-2">
+          <!-- Hearts -->
+          <div id="hudHearts" class="glass px-2.5 py-1 rounded-xl flex items-center gap-1 text-lg sm:text-xl">❤️❤️❤️</div>
+          <!-- Coins earned -->
+          <div class="glass px-2.5 py-1 rounded-xl flex items-center gap-1 text-amber-300 font-black text-sm sm:text-base">
+            <span>🪙</span><span id="hudCoins">0</span>
+          </div>
+          <!-- Combo -->
+          <div id="hudComboBox" class="hidden glass px-2.5 py-1 rounded-xl border-orange-400 text-orange-300 font-black text-sm animate-pop">
+            🔥 x<span id="hudCombo">1</span>
+          </div>
+        </div>
+        <!-- Active Power-up timers -->
+        <div id="hudActiveTimers" class="flex flex-wrap gap-1.5 text-xs font-bold"></div>
+      </div>
+
+      <!-- Level Progress / Boss HP -->
+      <div class="flex-1 max-w-xs mx-2 hidden sm:flex flex-col items-center">
+        <div class="text-xs font-black text-sky-200 mb-1" id="hudLevelTitle">الدور 1</div>
+        <div class="w-full h-3.5 bg-slate-900/80 border border-slate-500/50 rounded-full overflow-hidden shadow-inner">
+          <div id="hudProgressBar" class="h-full bg-gradient-to-l from-amber-400 via-orange-500 to-pink-500 transition-all duration-150" style="width: 0%"></div>
+        </div>
+      </div>
+
+      <!-- Pause button -->
+      <div class="pointer-events-auto flex items-center gap-2">
+        <div class="glass px-2.5 py-1 rounded-xl text-xs sm:text-sm font-black text-sky-300" id="hudScore">0</div>
+        <button onclick="togglePause()" class="glass w-10 h-10 rounded-xl flex items-center justify-center text-lg hover:bg-slate-700/80 active:scale-95 transition">⏸️</button>
+      </div>
+    </div>
+
+    <!-- Bottom HUD: Tools Bar + Mobile Touch Pads -->
+    <div class="w-full flex items-end justify-between gap-2 pb-1">
+      <!-- Left touch pad -->
+      <div id="touchPadLeft" class="pointer-events-auto flex items-center gap-2 opacity-85">
+        <button class="touch-pad-btn" id="btnTouchRight">▶</button>
+        <button class="touch-pad-btn" id="btnTouchLeft">◀</button>
+      </div>
+
+      <!-- Tools Quick Bar (Center Bottom) -->
+      <div id="hudToolsBar" class="pointer-events-auto flex items-center gap-2 sm:gap-3 bg-slate-950/55 px-3 py-2 rounded-2xl border border-slate-600/40 backdrop-blur-md"></div>
+
+      <!-- Right touch pad (Dash/Up/Shoot) -->
+      <div id="touchPadRight" class="pointer-events-auto flex items-center gap-2 opacity-85">
+        <button class="touch-pad-btn bg-amber-500/40 border-amber-300" id="btnTouchDash">⚡</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ======================== 11. PAUSE / RESULT OVERLAY ======================== -->
+  <div id="screenPause" class="ui-layer bg-slate-950/60 backdrop-blur-sm">
+    <div class="glass w-full max-w-sm rounded-3xl p-6 text-center flex flex-col gap-3 animate-pop">
+      <h2 class="text-3xl font-black text-sky-300">⏸️ استراحة مؤقتة</h2>
+      <button onclick="togglePause()" class="btn-arcade btn-green py-3 text-lg">▶️ استكمال اللعب</button>
+      <button onclick="restartCurrentLevel()" class="btn-arcade btn-primary py-3 text-lg">🔄 إعادة الدور</button>
+      <button onclick="exitToMenu()" class="btn-arcade btn-dark py-3 text-lg">🏠 القائمة الرئيسية</button>
+    </div>
+  </div>
+
+  <div id="screenResult" class="ui-layer bg-slate-950/65 backdrop-blur-sm">
+    <div class="glass w-full max-w-md rounded-3xl p-6 text-center flex flex-col items-center gap-3 animate-pop">
+      <div id="resIcon" class="text-6xl">🎉</div>
+      <h2 id="resTitle" class="text-3xl font-black text-amber-300">فوز ساحق!</h2>
+      <div id="resStars" class="text-4xl tracking-widest my-1">⭐⭐⭐</div>
+
+      <div class="w-full grid grid-cols-3 gap-2 my-2">
+        <div class="glass-card p-2.5 rounded-2xl">
+          <div class="text-xs text-slate-400">النقاط</div>
+          <div id="resScore" class="font-black text-lg text-sky-300">0</div>
+        </div>
+        <div class="glass-card p-2.5 rounded-2xl">
+          <div class="text-xs text-slate-400">العملات</div>
+          <div id="resCoins" class="font-black text-lg text-amber-300">+0</div>
+        </div>
+        <div class="glass-card p-2.5 rounded-2xl">
+          <div class="text-xs text-slate-400">الجواهر</div>
+          <div id="resGems" class="font-black text-lg text-cyan-300">+0</div>
+        </div>
+      </div>
+
+      <div class="w-full flex flex-col gap-2.5 mt-1">
+        <button id="btnNextLevel" onclick="playNextLevel()" class="btn-arcade btn-gold py-3 text-lg">➡️ الدور التالي</button>
+        <button onclick="restartCurrentLevel()" class="btn-arcade btn-primary py-2.5 text-base">🔄 العب مرة أخرى</button>
+        <div class="grid grid-cols-2 gap-2">
+          <button onclick="openScreen('screenTools')" class="btn-arcade btn-purple py-2 text-sm">🛠️ متجر الأدوات</button>
+          <button onclick="exitToMenu()" class="btn-arcade btn-dark py-2 text-sm">🏠 الرئيسية</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ======================== GAME ENGINE SCRIPT ======================== -->
+  <script>
+    /*************************************************************************
+     * 1. CONSTANTS, DATA & DEFINITIONS
+     *************************************************************************/
+    const SAVE_KEY = 'hero_adventure_arabic_save_v1';
+
+    const THEMES = {
+      forest:  { name: 'الغابة السحرية', bg1: '#064e3b', bg2: '#022c22', accent: '#34d399', star: '#a7f3d0', ground: '#065f46' },
+      desert:  { name: 'الصحراء الذهبية', bg1: '#78350f', bg2: '#451a03', accent: '#fbbf24', star: '#fef08a', ground: '#92400e' },
+      ice:     { name: 'القلعة الجليدية', bg1: '#0c4a6e', bg2: '#082f49', accent: '#38bdf8', star: '#e0f2fe', ground: '#0369a1' },
+      volcano: { name: 'بركان النار',     bg1: '#7f1d1d', bg2: '#2d0606', accent: '#fb923c', star: '#fed7aa', ground: '#991b1b' },
+      ocean:   { name: 'أعماق المحيط',    bg1: '#1e1b4b', bg2: '#0f172a', accent: '#22d3ee', star: '#cffafe', ground: '#1d4ed8' },
+      space:   { name: 'الفضاء الخارجي',  bg1: '#0f0728', bg2: '#020617', accent: '#c084fc', star: '#f5d0fe', ground: '#312e81' }
+    };
+
+    const LEVELS = [
+      { id: 1,  title: 'بداية المغامرة',      theme: 'forest',  goal: 20,  speed: 250, spawnRate: 1.05, rewardCoins: 80,  rewardGems: 1, boss: false },
+      { id: 2,  title: 'طريق الزمرد',         theme: 'forest',  goal: 26,  speed: 280, spawnRate: 0.92, rewardCoins: 100, rewardGems: 1, boss: false },
+      { id: 3,  title: 'وادي الكثبان',        theme: 'desert',  goal: 30,  speed: 310, spawnRate: 0.85, rewardCoins: 120, rewardGems: 2, boss: false },
+      { id: 4,  title: 'كنز الفرعون',         theme: 'desert',  goal: 34,  speed: 330, spawnRate: 0.78, rewardCoins: 150, rewardGems: 2, boss: true  },
+      { id: 5,  title: 'عاصفة الثلج',         theme: 'ice',     goal: 36,  speed: 350, spawnRate: 0.74, rewardCoins: 170, rewardGems: 2, boss: false },
+      { id: 6,  title: 'قصر الجليد',          theme: 'ice',     goal: 40,  speed: 375, spawnRate: 0.68, rewardCoins: 200, rewardGems: 3, boss: false },
+      { id: 7,  title: 'فوهة الحمم',          theme: 'volcano', goal: 42,  speed: 400, spawnRate: 0.64, rewardCoins: 220, rewardGems: 3, boss: false },
+      { id: 8,  title: 'سيد النار',           theme: 'volcano', goal: 45,  speed: 420, spawnRate: 0.60, rewardCoins: 260, rewardGems: 4, boss: true  },
+      { id: 9,  title: 'كهف المرجان',         theme: 'ocean',   goal: 48,  speed: 435, spawnRate: 0.57, rewardCoins: 280, rewardGems: 4, boss: false },
+      { id: 10, title: 'الدوامة الزرقاء',     theme: 'ocean',   goal: 52,  speed: 455, spawnRate: 0.53, rewardCoins: 320, rewardGems: 5, boss: false },
+      { id: 11, title: 'حزام النيازك',        theme: 'space',   goal: 55,  speed: 480, spawnRate: 0.49, rewardCoins: 380, rewardGems: 6, boss: false },
+      { id: 12, title: 'عَرش المجرة (الزعيم)', theme: 'space',  goal: 60,  speed: 510, spawnRate: 0.45, rewardCoins: 550, rewardGems: 10, boss: true }
+    ];
+
+    const TOOLS_SHOP = [
+      { id: 'magnet',    name: 'مغناطيس العملات', icon: '🧲', price: 75,  desc: 'يجذب جميع العملات والجواهر القريبة لمدة 10 ثوانٍ.', duration: 10, key: '1' },
+      { id: 'shield',    name: 'درع الحماية',     icon: '🛡️', price: 90,  desc: 'يحميك من الضربات ويحطم العوائق لمدة 8 ثوانٍ.', duration: 8,  key: '2' },
+      { id: 'freeze',    name: 'تجميد الزمن',     icon: '❄️', price: 110, desc: 'يبطئ النيازك والأعداء بنسبة 65% لمدة 6 ثوانٍ.', duration: 6,  key: '3' },
+      { id: 'rocket',    name: 'انطلاقة الصاروخ', icon: '🚀', price: 130, desc: 'انطلاق خارق مع تدمير النيازك وتحويلها لعملات!', duration: 5,  key: '4' },
+      { id: 'heart',     name: 'قلب إضافي',       icon: '❤️', price: 100, desc: 'يعيد لك نقطة حياة كاملة فوراً أثناء اللعب.', duration: 0,  key: '5' },
+      { id: 'shockwave', name: 'موجة الصدمة',     icon: '💥', price: 140, desc: 'تمسح جميع النيازك من الشاشة وتحولها إلى عملات!', duration: 0,  key: '6' }
+    ];
+
+    const SKINS = [
+      { id: 'blue',    name: 'المغامر الأزرق',  priceCoins: 0,    priceGems: 0,  body: '#3b82f6', belly: '#93c5fd', accent: '#fde047', trail: '#60a5fa', type: 'hero' },
+      { id: 'gold',    name: 'الفارس الذهبي',   priceCoins: 250,  priceGems: 0,  body: '#f59e0b', belly: '#fef08a', accent: '#ef4444', trail: '#fbbf24', type: 'knight' },
+      { id: 'ninja',   name: 'النينجا القرمزي', priceCoins: 400,  priceGems: 0,  body: '#dc2626', belly: '#1e293b', accent: '#f8fafc', trail: '#f87171', type: 'ninja' },
+      { id: 'astro',   name: 'رائد الفضاء',     priceCoins: 600,  priceGems: 0,  body: '#f1f5f9', belly: '#38bdf8', accent: '#fb923c', trail: '#e2e8f0', type: 'astro' },
+      { id: 'wizard',  name: 'الساحر الأرجواني',priceCoins: 850,  priceGems: 0,  body: '#7c3aed', belly: '#c4b5fd', accent: '#fde047', trail: '#a78bfa', type: 'wizard' },
+      { id: 'robot',   name: 'الروبوت الفضي',   priceCoins: 1100, priceGems: 0,  body: '#64748b', belly: '#0ea5e9', accent: '#22d3ee', trail: '#38bdf8', type: 'robot' },
+      { id: 'dragon',  name: 'التنين الأخضر',   priceCoins: 0,    priceGems: 12, body: '#10b981', belly: '#fde047', accent: '#ef4444', trail: '#34d399', type: 'dragon' },
+      { id: 'neon',    name: 'ملك النيون',      priceCoins: 0,    priceGems: 25, body: '#ec4899', belly: '#22d3ee', accent: '#fde047', trail: '#f472b6', type: 'neon' }
+    ];
+
+    const ACHIEVEMENTS = [
+      { id: 'first_win',   name: 'أول انتصار',        desc: 'أكمل الدور الأول بنجاح',        icon: '🏁', reward: 50 },
+      { id: 'coin_100',    name: 'جامع العملات',      desc: 'اجمع 100 عملة إجمالاً',          icon: '🪙', reward: 60 },
+      { id: 'coin_1000',   name: 'ثري المغامرة',      desc: 'اجمع 1000 عملة إجمالاً',         icon: '💰', reward: 150 },
+      { id: 'buy_tool',    name: 'المستعد للمعركة',   desc: 'اشترِ أي أداة من المتجر',        icon: '🛠️', reward: 50 },
+      { id: 'unlock_skin', name: 'بطل بأسلوب خاص',    desc: 'افتح شكل شخصية جديد',            icon: '🦸', reward: 80 },
+      { id: 'level_4',     name: 'صياد الزعماء',      desc: 'أكمل الدور الرابع (أول زعيم)',   icon: '👾', reward: 120 },
+      { id: 'level_8',     name: 'قاهر البركان',      desc: 'أكمل الدور الثامن',              icon: '🌋', reward: 180 },
+      { id: 'level_12',    name: 'بطل المجرة',        desc: 'أكمل الدور الثاني عشر الأخير!',  icon: '👑', reward: 350 },
+      { id: 'combo_5',     name: 'سلسلة نارية',       desc: 'حقّق كومبو x5 أثناء اللعب',      icon: '🔥', reward: 75 },
+      { id: 'spin_once',   name: 'حظ سعيد',           desc: 'أدر عجلة الحظ مرة واحدة',        icon: '🎡', reward: 40 }
+    ];
+
+    const WHEEL_PRIZES = [
+      { label: '50 🪙',   color: '#2563eb', type: 'coins', val: 50 },
+      { label: '150 🪙',  color: '#f59e0b', type: 'coins', val: 150 },
+      { label: '1 💎',    color: '#06b6d4', type: 'gems',  val: 1 },
+      { label: 'درع 🛡️',  color: '#7c3aed', type: 'tool',  toolId: 'shield' },
+      { label: '300 🪙',  color: '#ef4444', type: 'coins', val: 300 },
+      { label: '3 💎',    color: '#0891b2', type: 'gems',  val: 3 },
+      { label: 'مغناطيس', color: '#10b981', type: 'tool',  toolId: 'magnet' },
+      { label: '500 🪙',  color: '#d97706', type: 'coins', val: 500 }
+    ];
+
+    /*************************************************************************
+     * 2. STATE & PERSISTENCE
+     *************************************************************************/
+    let saveData = {
+      coins: 200,
+      gems: 5,
+      bestScore: 0,
+      totalCoinsEarned: 0,
+      unlockedLevel: 1,
+      stars: {}, // { 1: 3, 2: 2, ... }
+      unlockedSkins: ['blue'],
+      equippedSkin: 'blue',
+      tools: { magnet: 1, shield: 1, freeze: 0, rocket: 0, heart: 0, shockwave: 0 },
+      achievements: [],
+      lastDaily: '',
+      lastFreeSpin: '',
+      settings: { sfx: true, difficulty: 'normal', touch: 'auto' }
+    };
+
+    function loadSave() {
+      try {
+        const raw = localStorage.getItem(SAVE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          saveData = Object.assign(saveData, parsed);
+          saveData.tools = Object.assign({ magnet: 1, shield: 1, freeze: 0, rocket: 0, heart: 0, shockwave: 0 }, parsed.tools || {});
+          saveData.settings = Object.assign({ sfx: true, difficulty: 'normal', touch: 'auto' }, parsed.settings || {});
+        }
+      } catch (e) { console.warn('Load failed', e); }
+    }
+
+    function persistSave() {
+      try { localStorage.setItem(SAVE_KEY, JSON.stringify(saveData)); } catch (e) {}
+      updateGlobalDisplays();
+    }
+
+    /*************************************************************************
+     * 3. WEB AUDIO API PROCEDURAL SOUND ENGINE
+     *************************************************************************/
+    let audioCtx = null;
+    function getAudioCtx() {
+      if (!audioCtx) {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (AC) audioCtx = new AC();
+      }
+      if (audioCtx && audioCtx.state === 'suspended') {
+        audioCtx.resume().catch(() => {});
+      }
+      return audioCtx;
+    }
+
+    function playSound(type) {
+      if (!saveData.settings.sfx) return;
+      const ctx = getAudioCtx();
+      if (!ctx) return;
+      const now = ctx.currentTime;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+
+      switch (type) {
+        case 'click':
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(520, now);
+          osc.frequency.exponentialRampToValueAtTime(760, now + 0.06);
+          gain.gain.setValueAtTime(0.12, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.07);
+          osc.start(now); osc.stop(now + 0.08);
+          break;
+        case 'coin':
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(880, now);
+          osc.frequency.setValueAtTime(1180, now + 0.05);
+          gain.gain.setValueAtTime(0.14, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.16);
+          osc.start(now); osc.stop(now + 0.17);
+          break;
+        case 'gem':
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(1046, now);
+          osc.frequency.setValueAtTime(1318, now + 0.06);
+          osc.frequency.setValueAtTime(1568, now + 0.12);
+          gain.gain.setValueAtTime(0.16, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.25);
+          osc.start(now); osc.stop(now + 0.26);
+          break;
+        case 'hit':
+          osc.type = 'sawtooth';
+          osc.frequency.setValueAtTime(190, now);
+          osc.frequency.exponentialRampToValueAtTime(55, now + 0.22);
+          gain.gain.setValueAtTime(0.22, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.25);
+          osc.start(now); osc.stop(now + 0.26);
+          break;
+        case 'powerup':
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(340, now);
+          osc.frequency.exponentialRampToValueAtTime(1020, now + 0.28);
+          gain.gain.setValueAtTime(0.16, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.3);
+          osc.start(now); osc.stop(now + 0.31);
+          break;
+        case 'explosion':
+          osc.type = 'square';
+          osc.frequency.setValueAtTime(140, now);
+          osc.frequency.exponentialRampToValueAtTime(30, now + 0.32);
+          gain.gain.setValueAtTime(0.2, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.34);
+          osc.start(now); osc.stop(now + 0.35);
+          break;
+        case 'win':
+          [523, 659, 784, 1046].forEach((freq, i) => {
+            const o = ctx.createOscillator();
+            const g = ctx.createGain();
+            o.connect(g); g.connect(ctx.destination);
+            o.type = 'triangle';
+            o.frequency.setValueAtTime(freq, now + i * 0.11);
+            g.gain.setValueAtTime(0.16, now + i * 0.11);
+            g.gain.exponentialRampToValueAtTime(0.001, now + i * 0.11 + 0.28);
+            o.start(now + i * 0.11); o.stop(now + i * 0.11 + 0.3);
+          });
+          break;
+        case 'lose':
+          [340, 280, 210, 150].forEach((freq, i) => {
+            const o = ctx.createOscillator();
+            const g = ctx.createGain();
+            o.connect(g); g.connect(ctx.destination);
+            o.type = 'sawtooth';
+            o.frequency.setValueAtTime(freq, now + i * 0.13);
+            g.gain.setValueAtTime(0.12, now + i * 0.13);
+            g.gain.exponentialRampToValueAtTime(0.001, now + i * 0.13 + 0.22);
+            o.start(now + i * 0.13); o.stop(now + i * 0.13 + 0.24);
+          });
+          break;
+        case 'tick':
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(640, now);
+          gain.gain.setValueAtTime(0.07, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.03);
+          osc.start(now); osc.stop(now + 0.04);
+          break;
+      }
+    }
+
+    /*************************************************************************
+     * 4. TOAST & ACHIEVEMENTS
+     *************************************************************************/
+    let toastTimer = null;
+    function showToast(text, icon = '✨') {
+      const box = document.getElementById('toastBox');
+      document.getElementById('toastIcon').textContent = icon;
+      document.getElementById('toastText').textContent = text;
+      box.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => box.classList.remove('show'), 2500);
+    }
+
+    function unlockAchievement(id) {
+      if (saveData.achievements.includes(id)) return;
+      const ach = ACHIEVEMENTS.find(a => a.id === id);
+      if (!ach) return;
+      saveData.achievements.push(id);
+      saveData.coins += ach.reward;
+      saveData.totalCoinsEarned += ach.reward;
+      playSound('win');
+      showToast(`إنجاز جديد: ${ach.name} (+${ach.reward} 🪙)`, ach.icon);
+      persistSave();
+    }
+
+    /*************************************************************************
+     * 5. CHARACTER DRAWING (VECTOR CANVAS ART FOR ALL 8 SKINS)
+     *************************************************************************/
+    function drawHero(ctx, x, y, radius, skinObj, time = 0, shieldActive = false, rocketActive = false) {
+      ctx.save();
+      ctx.translate(x, y);
+
+      // Slight bob/tilt
+      const bob = Math.sin(time * 8) * 2.5;
+      ctx.translate(0, bob);
+
+      // Rocket flame underneath
+      if (rocketActive) {
+        ctx.save();
+        const flameLen = radius * (1.2 + Math.random() * 0.6);
+        const grad = ctx.createLinearGradient(0, radius * 0.5, 0, radius * 0.5 + flameLen);
+        grad.addColorStop(0, '#fef08a');
+        grad.addColorStop(0.5, '#f97316');
+        grad.addColorStop(1, 'rgba(239,68,68,0)');
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.moveTo(-radius * 0.55, radius * 0.5);
+        ctx.lineTo(radius * 0.55, radius * 0.5);
+        ctx.lineTo(0, radius * 0.5 + flameLen);
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+      }
+
+      // Neon aura for legendary skin
+      if (skinObj.type === 'neon') {
+        const g = ctx.createRadialGradient(0, 0, radius * 0.4, 0, 0, radius * 1.65);
+        g.addColorStop(0, 'rgba(236,72,153,0.6)');
+        g.addColorStop(0.5, 'rgba(34,211,238,0.35)');
+        g.addColorStop(1, 'rgba(0,0,0,0)');
+        ctx.fillStyle = g;
+        ctx.beginPath();
+        ctx.arc(0, 0, radius * 1.65, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Cape / wings
+      ctx.fillStyle = skinObj.accent;
+      ctx.beginPath();
+      if (skinObj.type === 'dragon') {
+        // Dragon wings
+        const flap = Math.sin(time * 14) * 6;
+        ctx.moveTo(-radius * 0.5, 0);
+        ctx.lineTo(-radius * 1.35, -radius * 0.7 + flap);
+        ctx.lineTo(-radius * 1.1, radius * 0.4 + flap * 0.5);
+        ctx.closePath();
+        ctx.moveTo(radius * 0.5, 0);
+        ctx.lineTo(radius * 1.35, -radius * 0.7 + flap);
+        ctx.lineTo(radius * 1.1, radius * 0.4 + flap * 0.5);
+        ctx.closePath();
+      } else {
+        // Hero cape
+        const wave = Math.sin(time * 10) * 4;
+        ctx.moveTo(-radius * 0.65, -radius * 0.2);
+        ctx.lineTo(-radius * 0.9, radius * 0.95 + wave);
+        ctx.lineTo(radius * 0.9, radius * 0.95 - wave);
+        ctx.lineTo(radius * 0.65, -radius * 0.2);
+        ctx.closePath();
+      }
+      ctx.fill();
+
+      // Main Body
+      ctx.fillStyle = skinObj.body;
+      ctx.strokeStyle = 'rgba(255,255,255,0.65)';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(0, 0, radius, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      // Belly / Chest Plate
+      ctx.fillStyle = skinObj.belly;
+      ctx.beginPath();
+      ctx.ellipse(0, radius * 0.28, radius * 0.58, radius * 0.48, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Face / Visor / Eyes
+      if (skinObj.type === 'astro' || skinObj.type === 'robot') {
+        ctx.fillStyle = '#0f172a';
+        ctx.beginPath();
+        ctx.roundRect(-radius * 0.62, -radius * 0.48, radius * 1.24, radius * 0.52, radius * 0.25);
+        ctx.fill();
+        ctx.fillStyle = '#38bdf8';
+        ctx.beginPath();
+        ctx.arc(-radius * 0.26, -radius * 0.22, radius * 0.14, 0, Math.PI * 2);
+        ctx.arc(radius * 0.26, -radius * 0.22, radius * 0.14, 0, Math.PI * 2);
+        ctx.fill();
+      } else {
+        // White eyes + pupils
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath();
+        ctx.arc(-radius * 0.3, -radius * 0.18, radius * 0.22, 0, Math.PI * 2);
+        ctx.arc(radius * 0.3, -radius * 0.18, radius * 0.22, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = skinObj.type === 'ninja' ? '#ef4444' : '#0f172a';
+        ctx.beginPath();
+        ctx.arc(-radius * 0.3, -radius * 0.18, radius * 0.11, 0, Math.PI * 2);
+        ctx.arc(radius * 0.3, -radius * 0.18, radius * 0.11, 0, Math.PI * 2);
+        ctx.fill();
+        // Cute smile
+        ctx.strokeStyle = '#0f172a';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(0, radius * 0.02, radius * 0.2, 0.2, Math.PI - 0.2);
+        ctx.stroke();
+      }
+
+      // Accessories by skin type
+      if (skinObj.type === 'knight' || skinObj.type === 'neon') {
+        // Crown
+        ctx.fillStyle = '#fde047';
+        ctx.beginPath();
+        ctx.moveTo(-radius * 0.5, -radius * 0.85);
+        ctx.lineTo(-radius * 0.6, -radius * 1.35);
+        ctx.lineTo(-radius * 0.2, -radius * 1.05);
+        ctx.lineTo(0, -radius * 1.45);
+        ctx.lineTo(radius * 0.2, -radius * 1.05);
+        ctx.lineTo(radius * 0.6, -radius * 1.35);
+        ctx.lineTo(radius * 0.5, -radius * 0.85);
+        ctx.closePath();
+        ctx.fill();
+      } else if (skinObj.type === 'wizard') {
+        // Wizard Hat
+        ctx.fillStyle = '#5b21b6';
+        ctx.beginPath();
+        ctx.moveTo(-radius * 0.85, -radius * 0.68);
+        ctx.lineTo(radius * 0.85, -radius * 0.68);
+        ctx.lineTo(0, -radius * 1.85);
+        ctx.closePath();
+        ctx.fill();
+        ctx.fillStyle = '#fde047';
+        ctx.fillRect(-radius * 0.45, -radius * 0.82, radius * 0.9, 5);
+      } else if (skinObj.type === 'ninja') {
+        // Ninja headband
+        ctx.fillStyle = '#0f172a';
+        ctx.fillRect(-radius * 0.92, -radius * 0.52, radius * 1.84, radius * 0.22);
+      }
+
+      // Active Energy Shield Bubble
+      if (shieldActive) {
+        ctx.strokeStyle = '#38bdf8';
+        ctx.fillStyle = 'rgba(56, 189, 248, 0.2)';
+        ctx.lineWidth = 3.5;
+        ctx.beginPath();
+        ctx.arc(0, 0, radius * 1.45 + Math.sin(time * 12) * 2, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+      }
+
+      ctx.restore();
+    }
+
+    function renderMenuHeroPreview() {
+      const c = document.getElementById('menuHeroPreview');
+      if (!c) return;
+      const ctx = c.getContext('2d');
+      ctx.clearRect(0, 0, c.width, c.height);
+      const skin = SKINS.find(s => s.id === saveData.equippedSkin) || SKINS[0];
+      drawHero(ctx, c.width / 2, c.height / 2 + 8, 30, skin, performance.now() / 1000, false, false);
+      document.getElementById('menuHeroName').textContent = skin.name;
+    }
+
+    /*************************************************************************
+     * 6. UI NAVIGATION & RENDERING
+     *************************************************************************/
+    const ALL_SCREENS = ['screenMenu','screenLevels','screenTools','screenSkins','screenCoins','screenWheel','screenAchievements','screenSettings','screenHowTo','screenPause','screenResult'];
+
+    function openScreen(id) {
+      playSound('click');
+      ALL_SCREENS.forEach(s => {
+        const el = document.getElementById(s);
+        if (el) el.classList.remove('active');
+      });
+      document.getElementById('hudLayer').classList.add('hidden');
+      document.getElementById('hudLayer').classList.remove('flex');
+      gameState.mode = 'menu';
+
+      const target = document.getElementById(id);
+      if (target) target.classList.add('active');
+
+      if (id === 'screenLevels') renderLevelsGrid();
+      if (id === 'screenTools') renderToolsGrid();
+      if (id === 'screenSkins') renderSkinsGrid();
+      if (id === 'screenAchievements') renderAchievementsGrid();
+      if (id === 'screenWheel') drawWheel();
+      if (id === 'screenSettings') {
+        document.getElementById('toggleSfx').textContent = saveData.settings.sfx ? 'مفعّل' : 'مغلق';
+        document.getElementById('toggleSfx').className = `btn-arcade ${saveData.settings.sfx ? 'btn-green' : 'btn-red'} px-4 py-1.5 text-sm`;
+        document.getElementById('selectDifficulty').value = saveData.settings.difficulty;
+        document.getElementById('toggleTouch').textContent = saveData.settings.touch === 'auto' ? 'تلقائي' : (saveData.settings.touch === 'on' ? 'مفعّل' : 'مخفي');
+      }
+      updateGlobalDisplays();
+    }
+
+    function updateGlobalDisplays() {
+      document.getElementById('menuCoins').textContent = saveData.coins;
+      document.getElementById('menuGems').textContent = saveData.gems;
+      document.getElementById('menuBest').textContent = saveData.bestScore;
+      document.querySelectorAll('.coins-display').forEach(el => el.textContent = saveData.coins);
+      document.querySelectorAll('.gems-display').forEach(el => el.textContent = saveData.gems);
+      document.getElementById('btnMuteQuick').textContent = saveData.settings.sfx ? '🔊' : '🔇';
+      document.getElementById('menuAchBadge').textContent = `${saveData.achievements.length}/${ACHIEVEMENTS.length}`;
+      const totalStars = Object.values(saveData.stars).reduce((a, b) => a + b, 0);
+      document.getElementById('menuTotalStars').textContent = `${totalStars}/36`;
+      const today = new Date().toISOString().slice(0, 10);
+      const dailyBtn = document.getElementById('btnDailyQuick');
+      if (dailyBtn) {
+        dailyBtn.style.opacity = saveData.lastDaily === today ? '0.6' : '1';
+      }
+    }
+
+    function renderLevelsGrid() {
+      const grid = document.getElementById('levelsGrid');
+      grid.innerHTML = '';
+      LEVELS.forEach(lvl => {
+        const unlocked = lvl.id <= saveData.unlockedLevel;
+        const stars = saveData.stars[lvl.id] || 0;
+        const theme = THEMES[lvl.theme];
+        const card = document.createElement('div');
+        card.className = `glass-card rounded-2xl p-3 flex flex-col items-center text-center relative overflow-hidden ${unlocked ? 'cursor-pointer' : 'opacity-55 grayscale'}`;
+        card.style.borderColor = unlocked ? theme.accent : 'rgba(100,116,139,0.3)';
+        card.innerHTML = `
+          ${lvl.boss ? '<span class="absolute top-2 right-2 bg-red-600 text-white text-[10px] font-black px-2 py-0.5 rounded-full">زعيم 👾</span>' : ''}
+          <div class="w-11 h-11 rounded-full flex items-center justify-center font-black text-xl mb-1.5 shadow-lg" style="background: linear-gradient(135deg, ${theme.bg1}, ${theme.accent})">${unlocked ? lvl.id : '🔒'}</div>
+          <div class="font-black text-sm text-white leading-tight">${lvl.title}</div>
+          <div class="text-[11px] text-slate-300 mt-0.5">${theme.name}</div>
+          <div class="text-base my-1 tracking-widest">${'⭐'.repeat(stars)}${'☆'.repeat(3 - stars)}</div>
+          <div class="text-[11px] text-amber-300 font-bold">+${lvl.rewardCoins} 🪙 | +${lvl.rewardGems} 💎</div>
+        `;
+        if (unlocked) card.onclick = () => startLevel(lvl.id);
+        else card.onclick = () => showToast('أكمل الدور السابق لفتح هذا الدور!', '🔒');
+        grid.appendChild(card);
+      });
+    }
+
+    function renderToolsGrid() {
+      const grid = document.getElementById('toolsGrid');
+      grid.innerHTML = '';
+      TOOLS_SHOP.forEach(tool => {
+        const owned = saveData.tools[tool.id] || 0;
+        const card = document.createElement('div');
+        card.className = 'glass-card rounded-2xl p-4 flex flex-col items-center text-center';
+        card.innerHTML = `
+          <div class="text-4xl mb-1.5">${tool.icon}</div>
+          <h3 class="font-black text-base text-white">${tool.name}</h3>
+          <p class="text-xs text-slate-300 my-1.5 flex-1">${tool.desc}</p>
+          <div class="text-xs font-bold text-sky-300 mb-2">لديك الآن: <span class="text-white text-sm">${owned}</span></div>
+          <button class="btn-arcade btn-gold w-full py-2 text-sm">شراء بـ ${tool.price} 🪙</button>
+        `;
+        card.querySelector('button').onclick = () => buyTool(tool);
+        grid.appendChild(card);
+      });
+    }
+
+    function buyTool(tool) {
+      if (saveData.coins < tool.price) {
+        playSound('hit');
+        showToast('عملاتك غير كافية! العب أدواراً أو زر متجر العملات.', '🪙');
+        return;
+      }
+      saveData.coins -= tool.price;
+      saveData.tools[tool.id] = (saveData.tools[tool.id] || 0) + 1;
+      playSound('powerup');
+      showToast(`تم شراء ${tool.name}!`, tool.icon);
+      unlockAchievement('buy_tool');
+      persistSave();
+      renderToolsGrid();
+    }
+
+    function renderSkinsGrid() {
+      const grid = document.getElementById('skinsGrid');
+      grid.innerHTML = '';
+      SKINS.forEach(skin => {
+        const unlocked = saveData.unlockedSkins.includes(skin.id);
+        const equipped = saveData.equippedSkin === skin.id;
+        const card = document.createElement('div');
+        card.className = `glass-card rounded-2xl p-3 flex flex-col items-center text-center ${equipped ? 'border-emerald-400 ring-2 ring-emerald-400/50' : ''}`;
+        const canvasId = `skinPrev_${skin.id}`;
+        let btnHtml = '';
+        if (equipped) btnHtml = `<button class="btn-arcade btn-green w-full py-1.5 text-xs">✅ مُختار</button>`;
+        else if (unlocked) btnHtml = `<button class="btn-arcade btn-primary w-full py-1.5 text-xs">اختيار</button>`;
+        else if (skin.priceGems > 0) btnHtml = `<button class="btn-arcade btn-purple w-full py-1.5 text-xs">${skin.priceGems} 💎 فتح</button>`;
+        else btnHtml = `<button class="btn-arcade btn-gold w-full py-1.5 text-xs">${skin.priceCoins} 🪙 فتح</button>`;
+
+        card.innerHTML = `
+          <canvas id="${canvasId}" width="84" height="84" class="w-20 h-20 mb-1"></canvas>
+          <div class="font-black text-sm text-white mb-2">${skin.name}</div>
+          ${btnHtml}
+        `;
+        card.querySelector('button').onclick = () => selectOrBuySkin(skin);
+        grid.appendChild(card);
+
+        // Draw preview
+        setTimeout(() => {
+          const cv = document.getElementById(canvasId);
+          if (cv) drawHero(cv.getContext('2d'), 42, 46, 20, skin, 0.3, false, false);
+        }, 0);
+      });
+    }
+
+    function selectOrBuySkin(skin) {
+      if (saveData.unlockedSkins.includes(skin.id)) {
+        saveData.equippedSkin = skin.id;
+        playSound('click');
+        showToast(`تم اختيار ${skin.name}`, '🦸');
+        persistSave();
+        renderSkinsGrid();
+        return;
+      }
+      if (skin.priceGems > 0) {
+        if (saveData.gems < skin.priceGems) { playSound('hit'); showToast('جواهرك غير كافية!', '💎'); return; }
+        saveData.gems -= skin.priceGems;
+      } else {
+        if (saveData.coins < skin.priceCoins) { playSound('hit'); showToast('عملاتك غير كافية!', '🪙'); return; }
+        saveData.coins -= skin.priceCoins;
+      }
+      saveData.unlockedSkins.push(skin.id);
+      saveData.equippedSkin = skin.id;
+      playSound('win');
+      showToast(`مبروك! تم فتح ${skin.name}`, '🎉');
+      unlockAchievement('unlock_skin');
+      persistSave();
+      renderSkinsGrid();
+    }
+
+    function renderAchievementsGrid() {
+      const grid = document.getElementById('achievementsGrid');
+      grid.innerHTML = '';
+      ACHIEVEMENTS.forEach(ach => {
+        const done = saveData.achievements.includes(ach.id);
+        const card = document.createElement('div');
+        card.className = `glass-card rounded-2xl p-3 flex items-center gap-3 ${done ? 'border-yellow-400/70' : 'opacity-65'}`;
+        card.innerHTML = `
+          <div class="text-3xl w-12 h-12 rounded-xl bg-slate-900/70 flex items-center justify-center">${done ? ach.icon : '🔒'}</div>
+          <div class="flex-1">
+            <div class="font-black text-sm text-white">${ach.name}</div>
+            <div class="text-xs text-slate-300">${ach.desc}</div>
+          </div>
+          <div class="text-xs font-black ${done ? 'text-emerald-300' : 'text-amber-300'}">${done ? 'مكتمل ✅' : `+${ach.reward} 🪙`}</div>
+        `;
+        grid.appendChild(card);
+      });
+    }
+
+    /*************************************************************************
+     * 7. COINS SHOP, DAILY BONUS & SPIN WHEEL
+     *************************************************************************/
+    function claimDailyBonus() {
+      const today = new Date().toISOString().slice(0, 10);
+      if (saveData.lastDaily === today) {
+        playSound('click');
+        showToast('لقد استلمت مكافأة اليوم بالفعل! عد غداً.', '⏰');
+        return;
+      }
+      saveData.lastDaily = today;
+      saveData.coins += 150;
+      saveData.gems += 2;
+      saveData.totalCoinsEarned += 150;
+      playSound('win');
+      showToast('تم استلام المكافأة اليومية: +150 🪙 و +2 💎!', '🎁');
+      persistSave();
+    }
+
+    function exchangeGemsForCoins(gemsCost, coinsGain) {
+      if (saveData.gems < gemsCost) {
+        playSound('hit');
+        showToast('جواهرك غير كافية!', '💎');
+        return;
+      }
+      saveData.gems -= gemsCost;
+      saveData.coins += coinsGain;
+      saveData.totalCoinsEarned += coinsGain;
+      playSound('coin');
+      showToast(`تم استبدال الجواهر بـ +${coinsGain} عملة!`, '🪙');
+      persistSave();
+    }
+
+    function buyGemsWithCoins(coinsCost, gemsGain) {
+      if (saveData.coins < coinsCost) {
+        playSound('hit');
+        showToast('عملاتك غير كافية!', '🪙');
+        return;
+      }
+      saveData.coins -= coinsCost;
+      saveData.gems += gemsGain;
+      playSound('gem');
+      showToast(`تم شراء +${gemsGain} جواهر!`, '💎');
+      persistSave();
+    }
+
+    // Spin Wheel logic
+    let wheelAngle = 0;
+    let wheelSpinning = false;
+
+    function drawWheel() {
+      const cv = document.getElementById('wheelCanvas');
+      if (!cv) return;
+      const ctx = cv.getContext('2d');
+      const cx = cv.width / 2, cy = cv.height / 2, r = cx - 8;
+      ctx.clearRect(0, 0, cv.width, cv.height);
+      const slice = (Math.PI * 2) / WHEEL_PRIZES.length;
+
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.rotate(wheelAngle);
+
+      WHEEL_PRIZES.forEach((p, i) => {
+        const start = i * slice;
+        ctx.beginPath();
+        ctx.moveTo(0, 0);
+        ctx.arc(0, 0, r, start, start + slice);
+        ctx.closePath();
+        ctx.fillStyle = p.color;
+        ctx.fill();
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+
+        ctx.save();
+        ctx.rotate(start + slice / 2);
+        ctx.textAlign = 'right';
+        ctx.fillStyle = '#fff';
+        ctx.font = 'bold 15px Cairo';
+        ctx.fillText(p.label, r - 18, 6);
+        ctx.restore();
+      });
+
+      ctx.restore();
+
+      // Center pin
+      ctx.fillStyle = '#fde047';
+      ctx.beginPath();
+      ctx.arc(cx, cy, 18, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = '#1e293b';
+      ctx.lineWidth = 4;
+      ctx.stroke();
+    }
+
+    function spinWheel() {
+      if (wheelSpinning) return;
+      const today = new Date().toISOString().slice(0, 10);
+      const isFree = saveData.lastFreeSpin !== today;
+      if (!isFree && saveData.coins < 100) {
+        playSound('hit');
+        showToast('تحتاج 100 عملة لتدوير العجلة!', '🪙');
+        return;
+      }
+      if (isFree) saveData.lastFreeSpin = today;
+      else saveData.coins -= 100;
+      persistSave();
+
+      wheelSpinning = true;
+      const spinTime = 3600;
+      const startTime = performance.now();
+      const startAngle = wheelAngle;
+      const totalRot = Math.PI * 2 * (5 + Math.random() * 4);
+      let lastTick = 0;
+
+      function animateWheel(now) {
+        const elapsed = now - startTime;
+        const progress = Math.min(elapsed / spinTime, 1);
+        const eased = 1 - Math.pow(1 - progress, 3);
+        wheelAngle = startAngle + totalRot * eased;
+        drawWheel();
+
+        if (elapsed - lastTick > 110 && progress < 0.9) {
+          playSound('tick');
+          lastTick = elapsed;
+        }
+
+        if (progress < 1) {
+          requestAnimationFrame(animateWheel);
+        } else {
+          wheelSpinning = false;
+          // Determine winning slice (pointer is at -PI/2)
+          const normalized = ((Math.PI * 1.5 - wheelAngle) % (Math.PI * 2) + Math.PI * 2) % (Math.PI * 2);
+          const idx = Math.floor(normalized / ((Math.PI * 2) / WHEEL_PRIZES.length));
+          const prize = WHEEL_PRIZES[idx];
+          if (prize.type === 'coins') {
+            saveData.coins += prize.val;
+            saveData.totalCoinsEarned += prize.val;
+            showToast(`ربحت ${prize.val} عملة!`, '🎉');
+          } else if (prize.type === 'gems') {
+            saveData.gems += prize.val;
+            showToast(`ربحت ${prize.val} جواهر!`, '💎');
+          } else {
+            saveData.tools[prize.toolId] = (saveData.tools[prize.toolId] || 0) + 1;
+            showToast(`ربحت أداة: ${prize.label}!`, '🎁');
+          }
+          playSound('win');
+          unlockAchievement('spin_once');
+          persistSave();
+        }
+      }
+      requestAnimationFrame(animateWheel);
+    }
+
+    /*************************************************************************
+     * 8. SETTINGS HELPERS
+     *************************************************************************/
+    function toggleSoundSetting() {
+      saveData.settings.sfx = !saveData.settings.sfx;
+      persistSave();
+      document.getElementById('toggleSfx').textContent = saveData.settings.sfx ? 'مفعّل' : 'مغلق';
+      document.getElementById('toggleSfx').className = `btn-arcade ${saveData.settings.sfx ? 'btn-green' : 'btn-red'} px-4 py-1.5 text-sm`;
+      if (saveData.settings.sfx) playSound('click');
+    }
+    document.getElementById('btnMuteQuick').onclick = () => {
+      saveData.settings.sfx = !saveData.settings.sfx;
+      persistSave();
+      if (saveData.settings.sfx) playSound('click');
+    };
+    function saveSettings() {
+      saveData.settings.difficulty = document.getElementById('selectDifficulty').value;
+      persistSave();
+      playSound('click');
+    }
+    function toggleTouchSetting() {
+      const order = ['auto', 'on', 'off'];
+      const next = order[(order.indexOf(saveData.settings.touch) + 1) % order.length];
+      saveData.settings.touch = next;
+      persistSave();
+      document.getElementById('toggleTouch').textContent = next === 'auto' ? 'تلقائي' : (next === 'on' ? 'مفعّل' : 'مخفي');
+      playSound('click');
+    }
+    function resetProgressPrompt() {
+      // Custom safe reset without confirm()
+      if (!window._resetConfirmFlag) {
+        window._resetConfirmFlag = true;
+        showToast('اضغط مرة أخرى خلال 4 ثوانٍ لتأكيد المسح!', '⚠️');
+        setTimeout(() => { window._resetConfirmFlag = false; }, 4000);
+        return;
+      }
+      localStorage.removeItem(SAVE_KEY);
+      location.reload();
+    }
+
+    /*************************************************************************
+     * 9. CORE GAME ENGINE (CANVAS, PHYSICS, ENTITIES, BOSS, PARTICLES)
+     *************************************************************************/
+    const canvas = document.getElementById('gameCanvas');
+    const ctx = canvas.getContext('2d');
+    let W = window.innerWidth, H = window.innerHeight;
+
+    function resizeCanvas() {
+      W = window.innerWidth;
+      H = window.innerHeight;
+      canvas.width = W;
+      canvas.height = H;
+    }
+    window.addEventListener('resize', resizeCanvas);
+    resizeCanvas();
+
+    const bgStars = Array.from({ length: 75 }, () => ({
+      x: Math.random() * 1920,
+      y: Math.random() * 1080,
+      r: 0.8 + Math.random() * 2.4,
+      speed: 20 + Math.random() * 75,
+      alpha: 0.3 + Math.random() * 0.7
+    }));
+
+    const gameState = {
+      mode: 'menu', // 'menu', 'playing', 'paused'
+      level: LEVELS[0],
+      time: 0,
+      progress: 0,
+      score: 0,
+      coinsRun: 0,
+      gemsRun: 0,
+      hp: 3,
+      maxHp: 3,
+      combo: 1,
+      comboTimer: 0,
+      shake: 0,
+      spawnTimer: 0,
+      coinTimer: 0,
+      invuln: 0,
+      dashCooldown: 0,
+      activeEffects: { magnet: 0, shield: 0, freeze: 0, rocket: 0 },
+      player: { x: W / 2, y: H - 150, r: 22, vx: 0 },
+      entities: [],   // coins, gems, meteors, enemies, powerOrbs, bullets
+      particles: [],
+      popups: [],
+      boss: null
+    };
+
+    // Controls state
+    const keys = { left: false, right: false, dash: false };
+    window.addEventListener('keydown', e => {
+      if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') keys.left = true;
+      if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') keys.right = true;
+      if (e.key === ' ' || e.key === 'ArrowUp' || e.key === 'w') triggerDash();
+      if (gameState.mode === 'playing') {
+        if (['1','2','3','4','5','6'].includes(e.key)) {
+          const tool = TOOLS_SHOP[parseInt(e.key) - 1];
+          if (tool) activateTool(tool.id);
+        }
+        if (e.key === 'Escape' || e.key === 'p') togglePause();
+      }
+    });
+    window.addEventListener('keyup', e => {
+      if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') keys.left = false;
+      if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') keys.right = false;
+    });
+
+    // Touch buttons
+    const bindHold = (id, keyName) => {
+      const el = document.getElementById(id);
+      if (!el) return;
+      const start = (e) => { e.preventDefault(); keys[keyName] = true; };
+      const end = (e) => { e.preventDefault(); keys[keyName] = false; };
+      el.addEventListener('touchstart', start, { passive: false });
+      el.addEventListener('touchend', end, { passive: false });
+      el.addEventListener('mousedown', start);
+      el.addEventListener('mouseup', end);
+      el.addEventListener('mouseleave', end);
+    };
+    bindHold('btnTouchLeft', 'left');
+    bindHold('btnTouchRight', 'right');
+    document.getElementById('btnTouchDash').addEventListener('touchstart', (e) => { e.preventDefault(); triggerDash(); }, { passive: false });
+    document.getElementById('btnTouchDash').addEventListener('mousedown', (e) => { e.preventDefault(); triggerDash(); });
+
+    // Direct drag movement on canvas for effortless mobile play
+    let isDragging = false;
+    canvas.addEventListener('touchstart', (e) => {
+      if (gameState.mode === 'playing') { isDragging = true; gameState.player.x = e.touches[0].clientX; }
+    }, { passive: true });
+    canvas.addEventListener('touchmove', (e) => {
+      if (gameState.mode === 'playing' && isDragging) {
+        gameState.player.x = Math.max(30, Math.min(W - 30, e.touches[0].clientX));
+      }
+    }, { passive: true });
+    canvas.addEventListener('touchend', () => { isDragging = false; });
+
+    function startQuickPlay() {
+      startLevel(saveData.unlockedLevel || 1);
+    }
+
+    function startLevel(levelId) {
+      playSound('click');
+      const lvl = LEVELS.find(l => l.id === levelId) || LEVELS[0];
+      ALL_SCREENS.forEach(s => document.getElementById(s).classList.remove('active'));
+      const hud = document.getElementById('hudLayer');
+      hud.classList.remove('hidden');
+      hud.classList.add('flex');
+
+      const showTouch = saveData.settings.touch === 'on' || (saveData.settings.touch === 'auto' && ('ontouchstart' in window || W < 768));
+      document.getElementById('touchPadLeft').style.display = showTouch ? 'flex' : 'none';
+      document.getElementById('touchPadRight').style.display = showTouch ? 'flex' : 'none';
+
+      gameState.mode = 'playing';
+      gameState.level = lvl;
+      gameState.time = 0;
+      gameState.progress = 0;
+      gameState.score = 0;
+      gameState.coinsRun = 0;
+      gameState.gemsRun = 0;
+      gameState.hp = 3;
+      gameState.maxHp = 3;
+      gameState.combo = 1;
+      gameState.comboTimer = 0;
+      gameState.shake = 0;
+      gameState.invuln = 1.2;
+      gameState.dashCooldown = 0;
+      gameState.spawnTimer = 0.6;
+      gameState.coinTimer = 0.3;
+      gameState.activeEffects = { magnet: 0, shield: 0, freeze: 0, rocket: 0 };
+      gameState.player = { x: W / 2, y: H - (showTouch ? 155 : 115), r: 22, vx: 0 };
+      gameState.entities = [];
+      gameState.particles = [];
+      gameState.popups = [];
+      gameState.boss = null;
+
+      document.getElementById('hudLevelTitle').textContent = `الدور ${lvl.id}: ${lvl.title}`;
+      renderHudTools();
+      updateHud();
+    }
+
+    function restartCurrentLevel() { startLevel(gameState.level.id); }
+    function playNextLevel() {
+      const nextId = Math.min(LEVELS.length, gameState.level.id + 1);
+      startLevel(nextId);
+    }
+    function exitToMenu() { openScreen('screenMenu'); }
+
+    function togglePause() {
+      if (gameState.mode === 'playing') {
+        gameState.mode = 'paused';
+        document.getElementById('screenPause').classList.add('active');
+      } else if (gameState.mode === 'paused') {
+        gameState.mode = 'playing';
+        document.getElementById('screenPause').classList.remove('active');
+      }
+      playSound('click');
+    }
+
+    function renderHudTools() {
+      const bar = document.getElementById('hudToolsBar');
+      bar.innerHTML = '';
+      TOOLS_SHOP.forEach(tool => {
+        const count = saveData.tools[tool.id] || 0;
+        const active = (gameState.activeEffects[tool.id] || 0) > 0;
+        const btn = document.createElement('button');
+        btn.className = `tool-hud-btn ${active ? 'active-effect' : ''} ${count <= 0 ? 'opacity-45' : ''}`;
+        btn.innerHTML = `${tool.icon}<span class="tool-badge">${count}</span><span class="tool-key">${tool.key}</span>`;
+        btn.onclick = () => activateTool(tool.id);
+        bar.appendChild(btn);
+      });
+    }
+
+    function activateTool(toolId) {
+      if (gameState.mode !== 'playing') return;
+      const count = saveData.tools[toolId] || 0;
+      if (count <= 0) {
+        playSound('hit');
+        showToast('لا تملك هذه الأداة! اشترِها من المتجر.', '🛠️');
+        return;
+      }
+      saveData.tools[toolId]--;
+      persistSave();
+      const tool = TOOLS_SHOP.find(t => t.id === toolId);
+      playSound('powerup');
+      spawnPopup(gameState.player.x, gameState.player.y - 36, tool.name + '!', '#fde047');
+
+      if (toolId === 'magnet') gameState.activeEffects.magnet = 10;
+      if (toolId === 'shield') gameState.activeEffects.shield = 8;
+      if (toolId === 'freeze') gameState.activeEffects.freeze = 6;
+      if (toolId === 'rocket') gameState.activeEffects.rocket = 5;
+      if (toolId === 'heart') {
+        gameState.hp = Math.min(gameState.maxHp + 1, gameState.hp + 1);
+      }
+      if (toolId === 'shockwave') {
+        gameState.shake = 18;
+        playSound('explosion');
+        gameState.entities.forEach(en => {
+          if (en.kind === 'meteor' || en.kind === 'enemy') {
+            spawnBurst(en.x, en.y, '#fb923c', 12);
+            en.kind = 'coin';
+            en.r = 13;
+            en.vy = 180;
+          }
+        });
+        if (gameState.boss) {
+          gameState.boss.hp -= 3;
+          spawnBurst(gameState.boss.x, gameState.boss.y, '#ef4444', 24);
+        }
+      }
+      renderHudTools();
+      updateHud();
+    }
+
+    function triggerDash() {
+      if (gameState.mode !== 'playing' || gameState.dashCooldown > 0) return;
+      gameState.dashCooldown = 1.1;
+      gameState.invuln = Math.max(gameState.invuln, 0.35);
+      const dir = keys.left ? -1 : (keys.right ? 1 : 0);
+      gameState.player.x = Math.max(30, Math.min(W - 30, gameState.player.x + dir * 95));
+      spawnBurst(gameState.player.x, gameState.player.y, '#38bdf8', 10);
+      playSound('click');
+    }
+
+    function spawnBurst(x, y, color, count = 10) {
+      for (let i = 0; i < count; i++) {
+        const a = Math.random() * Math.PI * 2;
+        const spd = 60 + Math.random() * 210;
+        gameState.particles.push({
+          x, y,
+          vx: Math.cos(a) * spd,
+          vy: Math.sin(a) * spd,
+          r: 2.5 + Math.random() * 4,
+          life: 0.4 + Math.random() * 0.35,
+          maxLife: 0.75,
+          color
+        });
+      }
+    }
+
+    function spawnPopup(x, y, text, color = '#fff') {
+      gameState.popups.push({ x, y, text, color, life: 0.85 });
+    }
+
+    function updateHud() {
+      document.getElementById('hudHearts').textContent = '❤️'.repeat(Math.max(0, gameState.hp));
+      document.getElementById('hudCoins').textContent = gameState.coinsRun;
+      document.getElementById('hudScore').textContent = Math.floor(gameState.score);
+      const comboBox = document.getElementById('hudComboBox');
+      if (gameState.combo > 1) {
+        comboBox.classList.remove('hidden');
+        document.getElementById('hudCombo').textContent = gameState.combo;
+      } else {
+        comboBox.classList.add('hidden');
+      }
+
+      const pct = Math.min(100, (gameState.progress / gameState.level.goal) * 100);
+      document.getElementById('hudProgressBar').style.width = `${pct}%`;
+
+      const timersEl = document.getElementById('hudActiveTimers');
+      timersEl.innerHTML = '';
+      ['magnet','shield','freeze','rocket'].forEach(k => {
+        if (gameState.activeEffects[k] > 0) {
+          const t = TOOLS_SHOP.find(x => x.id === k);
+          timersEl.innerHTML += `<span class="glass px-2 py-0.5 rounded-lg text-amber-300">${t.icon} ${gameState.activeEffects[k].toFixed(1)}ث</span>`;
+        }
+      });
+    }
+
+    function finishLevel(won) {
+      gameState.mode = 'menu';
+      document.getElementById('hudLayer').classList.add('hidden');
+      document.getElementById('hudLayer').classList.remove('flex');
+      document.getElementById('screenResult').classList.add('active');
+
+      const diffMult = saveData.settings.difficulty === 'hard' ? 1.5 : (saveData.settings.difficulty === 'easy' ? 0.85 : 1);
+
+      if (won) {
+        playSound('win');
+        const stars = gameState.hp >= 3 ? 3 : (gameState.hp === 2 ? 2 : 1);
+        const bonusCoins = Math.round((gameState.level.rewardCoins + gameState.coinsRun) * diffMult);
+        const bonusGems = gameState.level.rewardGems + gameState.gemsRun;
+
+        saveData.coins += bonusCoins;
+        saveData.gems += bonusGems;
+        saveData.totalCoinsEarned += bonusCoins;
+        saveData.stars[gameState.level.id] = Math.max(saveData.stars[gameState.level.id] || 0, stars);
+        if (gameState.level.id >= saveData.unlockedLevel && gameState.level.id < LEVELS.length) {
+          saveData.unlockedLevel = gameState.level.id + 1;
+        }
+        if (gameState.score > saveData.bestScore) saveData.bestScore = Math.floor(gameState.score);
+
+        document.getElementById('resIcon').textContent = '🎉';
+        document.getElementById('resTitle').textContent = 'فوز ساحق!';
+        document.getElementById('resStars').textContent = '⭐'.repeat(stars) + '☆'.repeat(3 - stars);
+        document.getElementById('resCoins').textContent = `+${bonusCoins}`;
+        document.getElementById('resGems').textContent = `+${bonusGems}`;
+        document.getElementById('btnNextLevel').style.display = gameState.level.id < LEVELS.length ? 'inline-flex' : 'none';
+
+        if (gameState.level.id >= 1) unlockAchievement('first_win');
+        if (gameState.level.id >= 4) unlockAchievement('level_4');
+        if (gameState.level.id >= 8) unlockAchievement('level_8');
+        if (gameState.level.id >= 12) unlockAchievement('level_12');
+      } else {
+        playSound('lose');
+        saveData.coins += gameState.coinsRun;
+        saveData.gems += gameState.gemsRun;
+        saveData.totalCoinsEarned += gameState.coinsRun;
+        if (gameState.score > saveData.bestScore) saveData.bestScore = Math.floor(gameState.score);
+
+        document.getElementById('resIcon').textContent = '💥';
+        document.getElementById('resTitle').textContent = 'انتهت المحاولة!';
+        document.getElementById('resStars').textContent = '☆☆☆';
+        document.getElementById('resCoins').textContent = `+${gameState.coinsRun}`;
+        document.getElementById('resGems').textContent = `+${gameState.gemsRun}`;
+        document.getElementById('btnNextLevel').style.display = 'none';
+      }
+
+      if (saveData.totalCoinsEarned >= 100) unlockAchievement('coin_100');
+      if (saveData.totalCoinsEarned >= 1000) unlockAchievement('coin_1000');
+
+      document.getElementById('resScore').textContent = Math.floor(gameState.score);
+      persistSave();
+    }
+
+    /*************************************************************************
+     * 10. MAIN ANIMATION LOOP
+     *************************************************************************/
+    let lastTime = performance.now();
+    function loop(now) {
+      const dt = Math.min(0.05, (now - lastTime) / 1000);
+      lastTime = now;
+
+      // Update menu preview smoothly
+      if (gameState.mode === 'menu' && document.getElementById('screenMenu').classList.contains('active')) {
+        renderMenuHeroPreview();
+      }
+
+      // Background Theme
+      const activeTheme = gameState.mode === 'menu' ? THEMES.space : THEMES[gameState.level.theme];
+      const grad = ctx.createLinearGradient(0, 0, 0, H);
+      grad.addColorStop(0, activeTheme.bg1);
+      grad.addColorStop(1, activeTheme.bg2);
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, W, H);
+
+      // Stars scrolling
+      const starMult = (gameState.mode === 'playing' && gameState.activeEffects.rocket > 0) ? 4 : 1;
+      ctx.fillStyle = activeTheme.star;
+      bgStars.forEach(s => {
+        s.y += s.speed * dt * starMult;
+        if (s.y > H + 10) { s.y = -10; s.x = Math.random() * W; }
+        ctx.globalAlpha = s.alpha;
+        ctx.beginPath();
+        ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+        ctx.fill();
+      });
+      ctx.globalAlpha = 1;
+
+      if (gameState.mode === 'playing') {
+        updateGame(dt);
+        drawGame();
+      }
+
+      requestAnimationFrame(loop);
+    }
+
+    function updateGame(dt) {
+      gameState.time += dt;
+      if (gameState.invuln > 0) gameState.invuln -= dt;
+      if (gameState.dashCooldown > 0) gameState.dashCooldown -= dt;
+      if (gameState.shake > 0) gameState.shake -= dt * 35;
+
+      // Decrement active effects
+      Object.keys(gameState.activeEffects).forEach(k => {
+        if (gameState.activeEffects[k] > 0) {
+          gameState.activeEffects[k] = Math.max(0, gameState.activeEffects[k] - dt);
+        }
+      });
+
+      // Combo timer
+      if (gameState.comboTimer > 0) {
+        gameState.comboTimer -= dt;
+        if (gameState.comboTimer <= 0) gameState.combo = 1;
+      }
+
+      // Movement
+      const moveSpeed = 430;
+      if (keys.left) gameState.player.x -= moveSpeed * dt;
+      if (keys.right) gameState.player.x += moveSpeed * dt;
+      gameState.player.x = Math.max(28, Math.min(W - 28, gameState.player.x));
+
+      // Progress & Rocket
+      const speedMult = (gameState.activeEffects.rocket > 0 ? 2.4 : 1) * (gameState.activeEffects.freeze > 0 ? 0.35 : 1);
+      const diffSpeed = saveData.settings.difficulty === 'hard' ? 1.25 : (saveData.settings.difficulty === 'easy' ? 0.85 : 1);
+      const curSpeed = gameState.level.speed * speedMult * diffSpeed;
+
+      gameState.progress += dt * (gameState.activeEffects.rocket > 0 ? 3.2 : 1.5);
+      gameState.score += dt * 15 * gameState.combo;
+
+      // Spawn obstacles/enemies
+      gameState.spawnTimer -= dt;
+      if (gameState.spawnTimer <= 0) {
+        gameState.spawnTimer = Math.max(0.28, gameState.level.spawnRate / (gameState.activeEffects.rocket > 0 ? 1.5 : 1));
+        const r = 16 + Math.random() * 18;
+        const isEnemy = Math.random() < 0.28;
+        gameState.entities.push({
+          kind: isEnemy ? 'enemy' : 'meteor',
+          x: r + Math.random() * (W - r * 2),
+          y: -r * 2,
+          r,
+          vx: isEnemy ? (Math.random() < 0.5 ? -90 : 90) : 0,
+          vy: curSpeed * (0.85 + Math.random() * 0.35),
+          rot: Math.random() * Math.PI * 2
+        });
+      }
+
+      // Spawn coins & gems
+      gameState.coinTimer -= dt;
+      if (gameState.coinTimer <= 0) {
+        gameState.coinTimer = 0.42;
+        const isGem = Math.random() < 0.1;
+        gameState.entities.push({
+          kind: isGem ? 'gem' : 'coin',
+          x: 30 + Math.random() * (W - 60),
+          y: -25,
+          r: isGem ? 14 : 13,
+          vx: 0,
+          vy: curSpeed * 0.72
+        });
+      }
+
+      // Boss spawn near end of boss levels
+      if (gameState.level.boss && !gameState.boss && gameState.progress >= gameState.level.goal * 0.65) {
+        gameState.boss = {
+          x: W / 2,
+          y: 110,
+          r: 46,
+          hp: 6 + gameState.level.id,
+          maxHp: 6 + gameState.level.id,
+          vx: 140,
+          shotTimer: 1.5
+        };
+        showToast('⚠️ ظهر زعيم الدور! تفادَ هجماته!', '👾');
+      }
+
+      // Update boss
+      if (gameState.boss) {
+        const b = gameState.boss;
+        b.x += b.vx * dt * (gameState.activeEffects.freeze > 0 ? 0.35 : 1);
+        if (b.x < 60 || b.x > W - 60) b.vx *= -1;
+        b.shotTimer -= dt;
+        if (b.shotTimer <= 0) {
+          b.shotTimer = 1.6;
+          gameState.entities.push({
+            kind: 'meteor',
+            x: b.x,
+            y: b.y + b.r,
+            r: 18,
+            vx: (gameState.player.x - b.x) * 0.4,
+            vy: curSpeed * 0.9,
+            rot: 0
+          });
+          // Boss also drops golden orb to hit it back
+          if (Math.random() < 0.45) {
+            gameState.entities.push({
+              kind: 'orb',
+              x: 40 + Math.random() * (W - 80),
+              y: -20,
+              r: 16,
+              vx: 0,
+              vy: 180
+            });
+          }
+        }
+        if (b.hp <= 0) {
+          spawnBurst(b.x, b.y, '#fde047', 35);
+          playSound('explosion');
+          gameState.score += 500;
+          gameState.boss = null;
+          gameState.progress = gameState.level.goal;
+        }
+      }
+
+      // Update entities & collisions
+      const px = gameState.player.x, py = gameState.player.y, pr = gameState.player.r;
+      for (let i = gameState.entities.length - 1; i >= 0; i--) {
+        const en = gameState.entities[i];
+        en.x += (en.vx || 0) * dt;
+        en.y += en.vy * dt * (gameState.activeEffects.freeze > 0 && (en.kind === 'meteor' || en.kind === 'enemy') ? 0.35 : 1);
+        if (en.kind === 'enemy' && (en.x < en.r || en.x > W - en.r)) en.vx *= -1;
+        if (en.rot !== undefined) en.rot += dt * 3;
+
+        // Magnet pulls coins/gems
+        if (gameState.activeEffects.magnet > 0 && (en.kind === 'coin' || en.kind === 'gem')) {
+          const dx = px - en.x, dy = py - en.y;
+          const dist = Math.hypot(dx, dy) || 1;
+          if (dist < 280) {
+            en.x += (dx / dist) * 520 * dt;
+            en.y += (dy / dist) * 520 * dt;
+          }
+        }
+
+        // Collision check
+        const dist = Math.hypot(px - en.x, py - en.y);
+        if (dist < pr + en.r) {
+          if (en.kind === 'coin') {
+            gameState.coinsRun += 1;
+            gameState.score += 10 * gameState.combo;
+            gameState.combo = Math.min(8, gameState.combo + 1);
+            gameState.comboTimer = 2.6;
+            if (gameState.combo >= 5) unlockAchievement('combo_5');
+            playSound('coin');
+            spawnBurst(en.x, en.y, '#fde047', 6);
+            spawnPopup(en.x, en.y, `+${10 * gameState.combo}`, '#fde047');
+            gameState.entities.splice(i, 1);
+            continue;
+          }
+          if (en.kind === 'gem') {
+            gameState.gemsRun += 1;
+            gameState.score += 60 * gameState.combo;
+            playSound('gem');
+            spawnBurst(en.x, en.y, '#22d3ee', 10);
+            spawnPopup(en.x, en.y, '+1 💎', '#22d3ee');
+            gameState.entities.splice(i, 1);
+            continue;
+          }
+          if (en.kind === 'orb' && gameState.boss) {
+            gameState.boss.hp -= 2;
+            playSound('powerup');
+            spawnBurst(gameState.boss.x, gameState.boss.y, '#38bdf8', 18);
+            spawnPopup(gameState.boss.x, gameState.boss.y, '-2 HP!', '#38bdf8');
+            gameState.entities.splice(i, 1);
+            continue;
+          }
+          // Hazard hit
+          if (gameState.activeEffects.shield > 0 || gameState.activeEffects.rocket > 0) {
+            gameState.coinsRun += 2;
+            playSound('explosion');
+            spawnBurst(en.x, en.y, '#fb923c', 12);
+            gameState.entities.splice(i, 1);
+            continue;
+          }
+          if (gameState.invuln <= 0) {
+            gameState.hp -= 1;
+            gameState.combo = 1;
+            gameState.invuln = 1.4;
+            gameState.shake = 14;
+            playSound('hit');
+            spawnBurst(px, py, '#ef4444', 18);
+            gameState.entities.splice(i, 1);
+            if (gameState.hp <= 0) {
+              finishLevel(false);
+              return;
+            }
+          }
+        }
+
+        if (en.y > H + 60) gameState.entities.splice(i, 1);
+      }
+
+      // Particles
+      for (let i = gameState.particles.length - 1; i >= 0; i--) {
+        const p = gameState.particles[i];
+        p.x += p.vx * dt;
+        p.y += p.vy * dt;
+        p.life -= dt;
+        if (p.life <= 0) gameState.particles.splice(i, 1);
+      }
+
+      // Popups
+      for (let i = gameState.popups.length - 1; i >= 0; i--) {
+        const pop = gameState.popups[i];
+        pop.y -= 48 * dt;
+        pop.life -= dt;
+        if (pop.life <= 0) gameState.popups.splice(i, 1);
+      }
+
+      // Trail particle
+      const skin = SKINS.find(s => s.id === saveData.equippedSkin) || SKINS[0];
+      if (Math.random() < 0.65) {
+        gameState.particles.push({
+          x: px + (Math.random() - 0.5) * 14,
+          y: py + pr * 0.7,
+          vx: (Math.random() - 0.5) * 30,
+          vy: 120,
+          r: 3 + Math.random() * 4,
+          life: 0.25,
+          maxLife: 0.25,
+          color: skin.trail
+        });
+      }
+
+      updateHud();
+
+      if (gameState.progress >= gameState.level.goal && !gameState.boss) {
+        finishLevel(true);
+      }
+    }
+
+    function drawGame() {
+      ctx.save();
+      if (gameState.shake > 0) {
+        ctx.translate((Math.random() - 0.5) * gameState.shake, (Math.random() - 0.5) * gameState.shake);
+      }
+
+      // Draw entities
+      gameState.entities.forEach(en => {
+        ctx.save();
+        ctx.translate(en.x, en.y);
+        if (en.kind === 'coin') {
+          ctx.fillStyle = '#fbbf24';
+          ctx.strokeStyle = '#fef08a';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.arc(0, 0, en.r, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+          ctx.fillStyle = '#92400e';
+          ctx.font = 'bold 13px Cairo';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText('★', 0, 1);
+        } else if (en.kind === 'gem') {
+          ctx.fillStyle = '#22d3ee';
+          ctx.strokeStyle = '#ecfeff';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.moveTo(0, -en.r);
+          ctx.lineTo(en.r, 0);
+          ctx.lineTo(0, en.r);
+          ctx.lineTo(-en.r, 0);
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
+        } else if (en.kind === 'orb') {
+          ctx.fillStyle = '#38bdf8';
+          ctx.beginPath();
+          ctx.arc(0, 0, en.r, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.font = '18px Arial';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText('⚡', 0, 1);
+        } else if (en.kind === 'meteor') {
+          ctx.rotate(en.rot || 0);
+          ctx.fillStyle = '#7c2d12';
+          ctx.strokeStyle = '#fb923c';
+          ctx.lineWidth = 2.5;
+          ctx.beginPath();
+          for (let a = 0; a < 7; a++) {
+            const ang = (a / 7) * Math.PI * 2;
+            const rad = en.r * (a % 2 === 0 ? 1 : 0.78);
+            const mx = Math.cos(ang) * rad, my = Math.sin(ang) * rad;
+            if (a === 0) ctx.moveTo(mx, my); else ctx.lineTo(mx, my);
+          }
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
+        } else if (en.kind === 'enemy') {
+          ctx.fillStyle = '#991b1b';
+          ctx.strokeStyle = '#fca5a5';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.arc(0, 0, en.r, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+          ctx.font = `${Math.floor(en.r * 1.1)}px Arial`;
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText('👾', 0, 2);
+        }
+        ctx.restore();
+      });
+
+      // Draw Boss
+      if (gameState.boss) {
+        const b = gameState.boss;
+        ctx.save();
+        ctx.translate(b.x, b.y);
+        ctx.fillStyle = '#7f1d1d';
+        ctx.strokeStyle = '#fde047';
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.arc(0, 0, b.r, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.font = '48px Arial';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('👹', 0, 2);
+        // Boss HP bar
+        ctx.fillStyle = '#0f172a';
+        ctx.fillRect(-50, -b.r - 22, 100, 10);
+        ctx.fillStyle = '#ef4444';
+        ctx.fillRect(-50, -b.r - 22, 100 * Math.max(0, b.hp / b.maxHp), 10);
+        ctx.restore();
+      }
+
+      // Draw Player
+      const skin = SKINS.find(s => s.id === saveData.equippedSkin) || SKINS[0];
+      if (gameState.invuln <= 0 || Math.floor(gameState.time * 16) % 2 === 0) {
+        drawHero(
+          ctx,
+          gameState.player.x,
+          gameState.player.y,
+          gameState.player.r,
+          skin,
+          gameState.time,
+          gameState.activeEffects.shield > 0,
+          gameState.activeEffects.rocket > 0
+        );
+      }
+
+      // Particles
+      gameState.particles.forEach(p => {
+        ctx.globalAlpha = Math.max(0, p.life / p.maxLife);
+        ctx.fillStyle = p.color;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+        ctx.fill();
+      });
+      ctx.globalAlpha = 1;
+
+      // Popups
+      ctx.textAlign = 'center';
+      ctx.font = '900 18px Cairo';
+      gameState.popups.forEach(pop => {
+        ctx.globalAlpha = Math.max(0, pop.life);
+        ctx.fillStyle = pop.color;
+        ctx.fillText(pop.text, pop.x, pop.y);
+      });
+      ctx.globalAlpha = 1;
+
+      ctx.restore();
+    }
+
+    // Boot
+    loadSave();
+    updateGlobalDisplays();
+    renderMenuHeroPreview();
+    requestAnimationFrame(loop);
+  </script>
+</body>
+</html>
