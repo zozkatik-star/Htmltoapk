@@ -1,0 +1,786 @@
+```html
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>سباق النيون 3D | النسخة الأسطورية (1005 أدوار)</title>
+    <!-- خط عربي عصري -->
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Three.js عبر CDN -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <!-- أيقونات FontAwesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        * {
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-user-select: none;
+            touch-action: manipulation;
+        }
+        body, html {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            font-family: 'Cairo', sans-serif;
+            background-color: #050510;
+            color: #ffffff;
+        }
+        #game-canvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            z-index: 1;
+            display: block;
+            touch-action: none;
+        }
+        .neon-text {
+            text-shadow: 0 0 10px var(--accent-color, #00f3ff), 0 0 25px var(--accent-color, #00f3ff);
+        }
+        .glass-panel {
+            background: rgba(10, 14, 30, 0.82);
+            backdrop-filter: blur(18px);
+            -webkit-backdrop-filter: blur(18px);
+            border: 1px solid rgba(255, 255, 255, 0.16);
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.5);
+        }
+        .btn-neon {
+            background: linear-gradient(135deg, var(--accent-color, #00f3ff), var(--accent-secondary, #0066ff));
+            box-shadow: 0 0 20px var(--accent-glow, rgba(0, 243, 255, 0.55));
+            transition: all 0.2s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+        .btn-neon:hover {
+            transform: scale(1.03) translateY(-1px);
+            box-shadow: 0 0 30px var(--accent-glow, rgba(0, 243, 255, 0.85));
+        }
+        .btn-neon:active {
+            transform: scale(0.97);
+        }
+        .scanlines {
+            position: fixed;
+            inset: 0;
+            background: linear-gradient(to bottom, rgba(255,255,255,0), rgba(255,255,255,0) 50%, rgba(0,0,0,0.12) 50%, rgba(0,0,0,0.12));
+            background-size: 100% 4px;
+            z-index: 2;
+            pointer-events: none;
+            opacity: 0.28;
+        }
+        .custom-scroll::-webkit-scrollbar {
+            width: 6px;
+        }
+        .custom-scroll::-webkit-scrollbar-track {
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 10px;
+        }
+        .custom-scroll::-webkit-scrollbar-thumb {
+            background: var(--accent-color, #00f3ff);
+            border-radius: 10px;
+        }
+        @keyframes pulse-shield {
+            0%, 100% { box-shadow: 0 0 10px #38bdf8, inset 0 0 10px #38bdf8; }
+            50% { box-shadow: 0 0 24px #0ea5e9, inset 0 0 18px #0ea5e9; }
+        }
+        .shield-active { animation: pulse-shield 1.1s infinite; }
+        @keyframes pulse-magnet {
+            0%, 100% { box-shadow: 0 0 10px #f43f5e, inset 0 0 10px #f43f5e; }
+            50% { box-shadow: 0 0 24px #e11d48, inset 0 0 18px #e11d48; }
+        }
+        .magnet-active { animation: pulse-magnet 1.1s infinite; }
+        @keyframes shake {
+            0%, 100% { transform: translate(0, 0); }
+            20% { transform: translate(-8px, 6px); }
+            40% { transform: translate(8px, -6px); }
+            60% { transform: translate(-6px, -8px); }
+            80% { transform: translate(6px, 8px); }
+        }
+        .shake-screen { animation: shake 0.4s ease-in-out; }
+        .item-card {
+            transition: all 0.2s ease;
+            border: 2px solid rgba(255,255,255,0.12);
+        }
+        .item-card.selected {
+            border-color: var(--accent-color, #00f3ff);
+            background: rgba(0, 243, 255, 0.14);
+            box-shadow: 0 0 16px var(--accent-glow, rgba(0, 243, 255, 0.45));
+        }
+        .rainbow-swatch {
+            background: linear-gradient(45deg, #ff0000, #ff7f00, #ffff00, #00ff00, #00ffff, #0000ff, #8b00ff, #ff00aa);
+        }
+        @keyframes float-astro {
+            0%, 100% { transform: translateY(0px) rotate(-2deg); }
+            50% { transform: translateY(-10px) rotate(2deg); }
+        }
+        .astro-float { animation: float-astro 3s ease-in-out infinite; }
+    </style>
+</head>
+<body class="relative">
+
+    <!-- الكانفاس ثلاثي الأبعاد الرئيسي -->
+    <canvas id="game-canvas"></canvas>
+    <div class="scanlines"></div>
+
+    <!-- واجهة اللعب (HUD) -->
+    <div id="hud" class="fixed inset-0 z-10 pointer-events-none hidden flex-col justify-between p-3 sm:p-5">
+        <div class="flex flex-col gap-2 w-full max-w-6xl mx-auto">
+            <div class="flex items-center justify-between gap-2">
+                <!-- العملات والسرعة والقدرات -->
+                <div class="flex items-center gap-2 sm:gap-3 pointer-events-auto">
+                    <div class="glass-panel rounded-2xl px-3 sm:px-4 py-1.5 sm:py-2 flex items-center gap-2">
+                        <i class="fa-solid fa-coins text-yellow-400 text-lg"></i>
+                        <div>
+                            <div class="text-[10px] text-gray-300 leading-none">عملات الدور</div>
+                            <div id="hud-coins" class="text-lg sm:text-xl font-black text-yellow-300 leading-tight">0</div>
+                        </div>
+                    </div>
+                    <div class="glass-panel rounded-2xl px-3 sm:px-4 py-1.5 sm:py-2 hidden sm:flex items-center gap-2">
+                        <i class="fa-solid fa-gauge-high text-cyan-400 text-lg"></i>
+                        <div>
+                            <div class="text-[10px] text-gray-300 leading-none">السرعة</div>
+                            <div class="text-lg font-black text-white leading-tight"><span id="hud-speed">150</span> <span class="text-[10px] text-cyan-300">كم/س</span></div>
+                        </div>
+                    </div>
+                    <div id="hud-shield" class="glass-panel rounded-2xl px-2.5 py-2 flex items-center gap-1.5 opacity-30 transition-opacity">
+                        <i class="fa-solid fa-shield-halved text-sky-400 text-lg"></i>
+                    </div>
+                    <div id="hud-magnet" class="glass-panel rounded-2xl px-2.5 py-2 flex items-center gap-1.5 opacity-30 transition-opacity">
+                        <i class="fa-solid fa-magnet text-rose-400 text-lg"></i>
+                    </div>
+                </div>
+
+                <!-- المجموعة والدور + أزرار التحكم -->
+                <div class="flex items-center gap-2 pointer-events-auto">
+                    <div class="glass-panel rounded-2xl px-3 sm:px-4 py-1.5 text-center">
+                        <div id="hud-group" class="text-[10px] text-cyan-300 font-bold leading-none">المجموعة 1</div>
+                        <div id="hud-level" class="text-sm sm:text-base font-black text-white leading-tight">الدور 1 / 1005</div>
+                    </div>
+                    <button onclick="window.restartCurrentLevel()" class="glass-panel w-10 h-10 sm:w-11 sm:h-11 rounded-2xl flex items-center justify-center text-white hover:bg-white/20 transition cursor-pointer" title="إعادة الدور">
+                        <i class="fa-solid fa-rotate-right"></i>
+                    </button>
+                    <button onclick="window.toggleMute()" class="glass-panel w-10 h-10 sm:w-11 sm:h-11 rounded-2xl flex items-center justify-center text-white hover:bg-white/20 transition cursor-pointer" title="كتم/تشغيل الصوت">
+                        <i id="mute-icon" class="fa-solid fa-volume-high"></i>
+                    </button>
+                    <button onclick="window.pauseGame()" class="glass-panel w-10 h-10 sm:w-11 sm:h-11 rounded-2xl flex items-center justify-center text-white hover:bg-white/20 transition cursor-pointer" title="إيقاف مؤقت">
+                        <i class="fa-solid fa-pause"></i>
+                    </button>
+                </div>
+            </div>
+
+            <!-- شريط التقدم نحو نهاية الدور -->
+            <div class="w-full max-w-2xl mx-auto">
+                <div class="flex justify-between text-[11px] font-bold text-gray-200 mb-1 px-1">
+                    <span id="hud-theme-name">المجرة الزرقاء</span>
+                    <span id="hud-progress-text">0%</span>
+                    <span>خط النهاية <i class="fa-solid fa-flag-checkered mr-1"></i></span>
+                </div>
+                <div class="w-full h-3 bg-black/55 rounded-full overflow-hidden border border-white/20 p-0.5">
+                    <div id="hud-progress-bar" class="h-full rounded-full transition-all duration-75" style="width: 0%; background: linear-gradient(90deg, var(--accent-color, #00f3ff), #ffffff); box-shadow: 0 0 12px var(--accent-color, #00f3ff);"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- إشعارات سريعة وسط الشاشة -->
+        <div id="floating-alert" class="self-center text-3xl sm:text-5xl font-black neon-text opacity-0 transition-all duration-300 transform scale-75 text-center"></div>
+
+        <!-- شريط الأدوات القابلة للتفعيل (يظهر أول 10 ثوانٍ فقط عند بدء الدور) -->
+        <div id="consumable-bar" class="hidden flex-col items-center gap-1.5 pointer-events-auto mb-2">
+            <div class="text-[11px] font-black text-yellow-300 bg-black/70 px-3 py-0.5 rounded-full border border-yellow-400/40 flex items-center gap-2">
+                <i class="fa-solid fa-bolt"></i>
+                <span>اضغط لتفعيل الأدوات! متبقي <span id="consumable-timer">10</span> ثوانٍ</span>
+            </div>
+            <div class="w-48 h-1.5 bg-black/60 rounded-full overflow-hidden border border-white/20">
+                <div id="consumable-progress" class="h-full bg-gradient-to-r from-yellow-400 to-cyan-400 transition-all duration-100" style="width: 100%;"></div>
+            </div>
+            <div id="consumable-buttons" class="flex flex-wrap justify-center gap-2"></div>
+        </div>
+
+        <!-- أزرار التحكم السفلية للهواتف -->
+        <div class="flex items-center justify-between w-full max-w-4xl mx-auto pb-1 pointer-events-auto">
+            <div class="flex gap-2">
+                <button onclick="window.moveRight()" class="glass-panel w-12 h-12 sm:w-14 sm:h-14 rounded-2xl flex items-center justify-center text-xl text-white active:scale-90 transition cursor-pointer" title="يمين">
+                    <i class="fa-solid fa-chevron-right"></i>
+                </button>
+                <button onclick="window.moveLeft()" class="glass-panel w-12 h-12 sm:w-14 sm:h-14 rounded-2xl flex items-center justify-center text-xl text-white active:scale-90 transition cursor-pointer" title="يسار">
+                    <i class="fa-solid fa-chevron-left"></i>
+                </button>
+            </div>
+            <div class="flex gap-2">
+                <button onclick="window.jump()" class="glass-panel px-4 h-12 sm:h-14 rounded-2xl flex items-center justify-center gap-1.5 font-black text-sm text-cyan-300 active:scale-90 transition cursor-pointer">
+                    <i class="fa-solid fa-arrow-up"></i>
+                    <span class="hidden sm:inline">قفز</span>
+                </button>
+                <button id="btn-shoot" onclick="window.fireLaser()" class="px-4 sm:px-6 h-12 sm:h-14 rounded-2xl flex items-center justify-center gap-2 font-black text-sm sm:text-base text-white active:scale-90 transition cursor-pointer border-2 border-red-400/70" style="background: linear-gradient(135deg, #ef4444, #f97316); box-shadow: 0 0 18px rgba(239,68,68,0.65);">
+                    <i class="fa-solid fa-crosshairs"></i>
+                    <span>إطلاق 🚀</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 1. الصفحة الرئيسية (Main Menu) -->
+    <div id="screen-menu" class="fixed inset-0 z-20 flex flex-col items-center justify-between p-4 sm:p-6 pointer-events-none">
+        <!-- الشريط العلوي للرئيسية -->
+        <div class="w-full max-w-4xl flex items-center justify-between pointer-events-auto">
+            <div class="glass-panel rounded-2xl px-4 py-2 flex items-center gap-2.5 border border-yellow-400/40">
+                <i class="fa-solid fa-coins text-yellow-400 text-2xl"></i>
+                <div>
+                    <div class="text-[10px] text-yellow-200 leading-none">إجمالي العملات</div>
+                    <div id="menu-total-coins" class="text-xl sm:text-2xl font-black text-yellow-400 leading-tight">0</div>
+                </div>
+            </div>
+            <div class="flex items-center gap-2">
+                <div class="glass-panel rounded-2xl px-4 py-2 text-center border border-cyan-400/30">
+                    <div class="text-[10px] text-cyan-200 leading-none">أعلى دور مفتوح</div>
+                    <div id="menu-max-level" class="text-lg font-black text-white leading-tight">1 / 1005</div>
+                </div>
+                <button onclick="window.toggleMute()" class="glass-panel w-11 h-11 rounded-2xl flex items-center justify-center text-white hover:bg-white/20 transition cursor-pointer">
+                    <i id="menu-mute-icon" class="fa-solid fa-volume-high"></i>
+                </button>
+            </div>
+        </div>
+
+        <!-- عنوان اللعبة في المنتصف مع مساحة شفافة لرؤية الصاروخ 3D يدور -->
+        <div class="text-center my-auto pointer-events-none">
+            <div id="menu-group-badge" class="inline-flex items-center gap-2 bg-black/50 border border-white/20 rounded-full px-4 py-1 text-xs font-bold text-cyan-300 mb-2">
+                <i class="fa-solid fa-layer-group"></i>
+                <span id="menu-group-text">المجموعة 1 • المجرة الزرقاء</span>
+            </div>
+            <h1 class="text-4xl sm:text-6xl font-black neon-text tracking-tight">سباق النيون 3D</h1>
+            <p class="text-gray-200 text-xs sm:text-sm font-bold mt-1 bg-black/30 inline-block px-3 py-0.5 rounded-full">1005 أدوار • 201 مجموعة • 105 أشكال صواريخ</p>
+        </div>
+
+        <!-- لوحة الأزرار السفلية -->
+        <div class="glass-panel rounded-3xl p-4 sm:p-5 w-full max-w-2xl pointer-events-auto border border-white/20">
+            <button onclick="window.startLevel(window.currentLevel)" class="btn-neon w-full py-3.5 sm:py-4 rounded-2xl text-xl sm:text-2xl font-black text-white cursor-pointer flex items-center justify-center gap-3 mb-3">
+                <i class="fa-solid fa-play"></i>
+                <span>بدء الدور <span id="menu-play-num">1</span></span>
+            </button>
+
+            <div class="grid grid-cols-2 sm:grid-cols-5 gap-2">
+                <button onclick="window.restartCurrentLevel()" class="bg-white/10 hover:bg-white/20 border border-white/20 rounded-2xl py-2.5 px-1.5 flex flex-col items-center justify-center gap-1 transition cursor-pointer">
+                    <i class="fa-solid fa-rotate-right text-cyan-300 text-lg"></i>
+                    <span class="text-[11px] font-bold">إعادة الدور</span>
+                </button>
+                <button onclick="window.openLevelsModal()" class="bg-white/10 hover:bg-white/20 border border-white/20 rounded-2xl py-2.5 px-1.5 flex flex-col items-center justify-center gap-1 transition cursor-pointer">
+                    <i class="fa-solid fa-map text-purple-300 text-lg"></i>
+                    <span class="text-[11px] font-bold">الأدوار</span>
+                </button>
+                <button onclick="window.openShapesModal()" class="bg-white/10 hover:bg-white/20 border border-white/20 rounded-2xl py-2.5 px-1.5 flex flex-col items-center justify-center gap-1 transition cursor-pointer">
+                    <i class="fa-solid fa-rocket text-orange-300 text-lg"></i>
+                    <span class="text-[11px] font-bold">الأشكال (105)</span>
+                </button>
+                <button onclick="window.openColorsModal()" class="bg-white/10 hover:bg-white/20 border border-white/20 rounded-2xl py-2.5 px-1.5 flex flex-col items-center justify-center gap-1 transition cursor-pointer">
+                    <i class="fa-solid fa-palette text-pink-300 text-lg"></i>
+                    <span class="text-[11px] font-bold">الألوان (قزح)</span>
+                </button>
+                <button onclick="window.openToolsModal()" class="col-span-2 sm:col-span-1 bg-gradient-to-br from-emerald-500/25 to-cyan-500/25 hover:from-emerald-500/40 hover:to-cyan-500/40 border border-emerald-400/50 rounded-2xl py-2.5 px-1.5 flex flex-col items-center justify-center gap-1 transition cursor-pointer">
+                    <i class="fa-solid fa-screwdriver-wrench text-emerald-300 text-lg"></i>
+                    <span class="text-[11px] font-bold text-emerald-200">متجر الأدوات</span>
+                </button>
+            </div>
+
+            <a href="https://github.com/zozkatik-star/Htmltoapk/releases/download/bmxhs9xkd/app-mxhs9xkd.apk" target="_blank" rel="noopener noreferrer"
+               class="mt-3 w-full py-2.5 rounded-2xl font-black text-sm sm:text-base text-white flex items-center justify-center gap-2 border border-purple-400/50 transition transform hover:scale-[1.02]"
+               style="background: linear-gradient(135deg, #7c3aed, #2563eb); box-shadow: 0 0 18px rgba(124, 58, 237, 0.45);">
+                <span>حمل متجر التطبيقات من هنا 🎮</span>
+            </a>
+        </div>
+    </div>
+
+    <!-- 2. نافذة الأدوار (201 مجموعة × 5 أدوار = 1005) -->
+    <div id="modal-levels" class="fixed inset-0 z-30 hidden items-center justify-center p-3 sm:p-6 bg-black/75 backdrop-blur-md">
+        <div class="glass-panel rounded-3xl p-4 sm:p-6 w-full max-w-4xl max-h-[90vh] flex flex-col border border-white/20">
+            <div class="flex items-center justify-between mb-4">
+                <div>
+                    <h2 class="text-xl sm:text-2xl font-black neon-text">خريطة الأدوار (1005 دور)</h2>
+                    <p class="text-xs text-gray-300">201 مجموعة • كل 5 أدوار لها عالم خاص ومكافأة ضخمة</p>
+                </div>
+                <button onclick="window.closeModals()" class="w-10 h-10 rounded-xl bg-white/10 hover:bg-red-500/40 flex items-center justify-center transition cursor-pointer">
+                    <i class="fa-solid fa-xmark text-xl"></i>
+                </button>
+            </div>
+
+            <div class="flex items-center justify-between gap-2 mb-3 bg-black/40 p-2 rounded-2xl border border-white/10">
+                <button onclick="window.changeGroupsPage(-1)" class="px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-bold cursor-pointer">
+                    <i class="fa-solid fa-chevron-right ml-1"></i> السابق
+                </button>
+                <span id="levels-page-info" class="text-xs sm:text-sm font-black text-cyan-300">المجموعات 1 - 10</span>
+                <button onclick="window.changeGroupsPage(1)" class="px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-bold cursor-pointer">
+                    التالي <i class="fa-solid fa-chevron-left mr-1"></i>
+                </button>
+            </div>
+
+            <div id="groups-container" class="overflow-y-auto custom-scroll flex-1 pr-1 flex flex-col gap-3"></div>
+        </div>
+    </div>
+
+    <!-- 3. نافذة متجر أشكال الصاروخ (105 أشكال فريدة) -->
+    <div id="modal-shapes" class="fixed inset-0 z-30 hidden items-center justify-center p-3 sm:p-6 bg-black/75 backdrop-blur-md">
+        <div class="glass-panel rounded-3xl p-4 sm:p-6 w-full max-w-4xl max-h-[90vh] flex flex-col border border-white/20">
+            <div class="flex items-center justify-between mb-3">
+                <div>
+                    <h2 class="text-xl sm:text-2xl font-black neon-text">معرض أشكال الصاروخ (105 أشكال)</h2>
+                    <p class="text-xs text-gray-300">اضغط على أي شكل لمعاينته مباشرة ثلاثي الأبعاد في الخلفية</p>
+                </div>
+                <div class="flex items-center gap-3">
+                    <div class="bg-black/50 border border-yellow-400/40 rounded-xl px-3 py-1.5 flex items-center gap-1.5">
+                        <i class="fa-solid fa-coins text-yellow-400"></i>
+                        <span id="shapes-coins-display" class="font-black text-yellow-300 text-sm">0</span>
+                    </div>
+                    <button onclick="window.closeModals()" class="w-10 h-10 rounded-xl bg-white/10 hover:bg-red-500/40 flex items-center justify-center transition cursor-pointer">
+                        <i class="fa-solid fa-xmark text-xl"></i>
+                    </button>
+                </div>
+            </div>
+
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-3 bg-black/40 p-2 rounded-2xl border border-white/10">
+                <div class="flex gap-1.5">
+                    <button id="tab-shapes-all" onclick="window.setShapesFilter('all')" class="px-3 py-1 rounded-xl bg-cyan-500/30 border border-cyan-400/60 text-xs font-bold cursor-pointer">الكل (105)</button>
+                    <button id="tab-shapes-exclusive" onclick="window.setShapesFilter('exclusive')" class="px-3 py-1 rounded-xl bg-white/10 border border-yellow-400/40 text-yellow-300 text-xs font-bold cursor-pointer">بالعملات فقط <i class="fa-solid fa-crown ml-1"></i></button>
+                </div>
+                <div class="flex items-center gap-2">
+                    <button onclick="window.changeShapesPage(-1)" class="px-2.5 py-1 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-bold cursor-pointer">
+                        <i class="fa-solid fa-chevron-right"></i>
+                    </button>
+                    <span id="shapes-page-info" class="text-xs font-black text-orange-300">1 - 15</span>
+                    <button onclick="window.changeShapesPage(1)" class="px-2.5 py-1 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-bold cursor-pointer">
+                        <i class="fa-solid fa-chevron-left"></i>
+                    </button>
+                </div>
+            </div>
+
+            <div id="shapes-grid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-2.5 overflow-y-auto custom-scroll flex-1 pr-1"></div>
+        </div>
+    </div>
+
+    <!-- 4. نافذة متجر الأدوات والتطويرات -->
+    <div id="modal-tools" class="fixed inset-0 z-30 hidden items-center justify-center p-3 sm:p-6 bg-black/75 backdrop-blur-md">
+        <div class="glass-panel rounded-3xl p-4 sm:p-6 w-full max-w-4xl max-h-[90vh] flex flex-col border border-emerald-400/40">
+            <div class="flex items-center justify-between mb-3">
+                <div>
+                    <h2 class="text-xl sm:text-2xl font-black text-emerald-300">متجر الأدوات والتطويرات</h2>
+                    <p class="text-xs text-gray-300">طوّر قدراتك (7 مستويات بمضاعفة السعر) أو اشترِ أدوات فورية لأول 10 ثوانٍ من الدور</p>
+                </div>
+                <div class="flex items-center gap-3">
+                    <div class="bg-black/50 border border-yellow-400/40 rounded-xl px-3 py-1.5 flex items-center gap-1.5">
+                        <i class="fa-solid fa-coins text-yellow-400"></i>
+                        <span id="tools-coins-display" class="font-black text-yellow-300 text-sm">0</span>
+                    </div>
+                    <button onclick="window.closeModals()" class="w-10 h-10 rounded-xl bg-white/10 hover:bg-red-500/40 flex items-center justify-center transition cursor-pointer">
+                        <i class="fa-solid fa-xmark text-xl"></i>
+                    </button>
+                </div>
+            </div>
+
+            <div class="overflow-y-auto custom-scroll flex-1 pr-1 flex flex-col gap-4">
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                    <div class="bg-black/50 rounded-2xl p-4 border border-rose-400/40 flex flex-col justify-between">
+                        <div>
+                            <div class="flex items-center justify-between mb-1">
+                                <span class="font-black text-rose-300 text-base"><i class="fa-solid fa-magnet ml-2"></i>تطوير مدة المغناطيس</span>
+                                <span id="upg-mag-level" class="text-xs font-black bg-rose-500/20 text-rose-200 px-2 py-0.5 rounded-full">المستوى 0 / 7</span>
+                            </div>
+                            <p id="upg-mag-desc" class="text-xs text-gray-300 mb-3">يزيد مدة جذب العملات في كل دور.</p>
+                        </div>
+                        <button id="btn-upg-mag" onclick="window.buyUpgrade('magnet')" class="w-full py-2.5 rounded-xl font-black text-sm text-white transition cursor-pointer bg-gradient-to-r from-rose-500 to-pink-600 hover:brightness-110">
+                            ترقية (1500 عملة)
+                        </button>
+                    </div>
+                    <div class="bg-black/50 rounded-2xl p-4 border border-cyan-400/40 flex flex-col justify-between">
+                        <div>
+                            <div class="flex items-center justify-between mb-1">
+                                <span class="font-black text-cyan-300 text-base"><i class="fa-solid fa-gauge-high ml-2"></i>تطوير سرعة التيربو</span>
+                                <span id="upg-spd-level" class="text-xs font-black bg-cyan-500/20 text-cyan-200 px-2 py-0.5 rounded-full">المستوى 0 / 7</span>
+                            </div>
+                            <p id="upg-spd-desc" class="text-xs text-gray-300 mb-3">يزيد سرعة ومدة دفعة التيربو للصاروخ.</p>
+                        </div>
+                        <button id="btn-upg-spd" onclick="window.buyUpgrade('speed')" class="w-full py-2.5 rounded-xl font-black text-sm text-white transition cursor-pointer bg-gradient-to-r from-cyan-500 to-blue-600 hover:brightness-110">
+                            ترقية (1500 عملة)
+                        </button>
+                    </div>
+                </div>
+
+                <div>
+                    <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+                        <h3 class="font-black text-sm text-yellow-300"><i class="fa-solid fa-bag-shopping ml-1"></i>أدوات فورية (تُفعّل خلال أول 10 ثوانٍ من الدور)</h3>
+                        <button onclick="window.buyAllToolsBundle()" class="px-3 py-1.5 rounded-xl font-black text-xs text-black bg-gradient-to-r from-yellow-300 to-amber-500 hover:brightness-110 transition cursor-pointer">
+                            شراء جميع الأدوات (1200 <i class="fa-solid fa-coins"></i>)
+                        </button>
+                    </div>
+                    <div id="tools-consumables-grid" class="grid grid-cols-2 md:grid-cols-4 gap-2.5"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 5. نافذة متجر الألوان (قوس قزح) -->
+    <div id="modal-colors" class="fixed inset-0 z-30 hidden items-center justify-center p-3 sm:p-6 bg-black/75 backdrop-blur-md">
+        <div class="glass-panel rounded-3xl p-4 sm:p-6 w-full max-w-4xl max-h-[90vh] flex flex-col border border-white/20">
+            <div class="flex items-center justify-between mb-3">
+                <div>
+                    <h2 class="text-xl sm:text-2xl font-black neon-text">ألوان الصاروخ (قوس قزح والنيون)</h2>
+                    <p class="text-xs text-gray-300">اشترِ أو افتح الألوان بتقدمك في الأدوار</p>
+                </div>
+                <div class="flex items-center gap-3">
+                    <div class="bg-black/50 border border-yellow-400/40 rounded-xl px-3 py-1.5 flex items-center gap-1.5">
+                        <i class="fa-solid fa-coins text-yellow-400"></i>
+                        <span id="colors-coins-display" class="font-black text-yellow-300 text-sm">0</span>
+                    </div>
+                    <button onclick="window.closeModals()" class="w-10 h-10 rounded-xl bg-white/10 hover:bg-red-500/40 flex items-center justify-center transition cursor-pointer">
+                        <i class="fa-solid fa-xmark text-xl"></i>
+                    </button>
+                </div>
+            </div>
+            <div id="colors-grid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3 overflow-y-auto custom-scroll flex-1 pr-1"></div>
+        </div>
+    </div>
+
+    <!-- 6. نافذة رائد الفضاء المرشد -->
+    <div id="astronaut-overlay" class="fixed inset-0 z-40 hidden items-end sm:items-center justify-center p-4 bg-black/55 backdrop-blur-sm">
+        <div class="glass-panel rounded-3xl p-4 sm:p-6 w-full max-w-lg border-2 border-cyan-400/60 flex flex-col sm:flex-row items-center gap-4 shadow-2xl">
+            <div class="astro-float shrink-0 w-24 h-24 sm:w-28 sm:h-28 flex items-center justify-center">
+                <svg viewBox="0 0 120 120" class="w-full h-full drop-shadow-[0_0_15px_rgba(0,243,255,0.6)]">
+                    <rect x="30" y="58" width="60" height="44" rx="14" fill="#cbd5e1"/>
+                    <rect x="38" y="62" width="44" height="40" rx="12" fill="#f8fafc"/>
+                    <rect x="46" y="70" width="28" height="14" rx="4" fill="#0f172a"/>
+                    <circle cx="53" cy="77" r="2.5" fill="#00f3ff"/>
+                    <circle cx="60" cy="77" r="2.5" fill="#22c55e"/>
+                    <circle cx="67" cy="77" r="2.5" fill="#ef4444"/>
+                    <circle cx="60" cy="38" r="26" fill="#f8fafc" stroke="#94a3b8" stroke-width="3"/>
+                    <ellipse cx="60" cy="38" rx="18" ry="14" fill="#0ea5e9" stroke="#38bdf8" stroke-width="2"/>
+                    <path d="M48 31 Q55 26 65 29" stroke="#ffffff" stroke-width="3" stroke-linecap="round" fill="none" opacity="0.8"/>
+                    <rect x="20" y="64" width="18" height="12" rx="6" fill="#f8fafc" transform="rotate(-20 20 64)"/>
+                    <rect x="82" y="56" width="18" height="12" rx="6" fill="#f8fafc" transform="rotate(25 82 56)"/>
+                </svg>
+            </div>
+            <div class="flex-1 text-center sm:text-right">
+                <div id="astro-title" class="text-lg font-black text-cyan-300 mb-1">القائد نجم (مرشدك الفضائي)</div>
+                <p id="astro-message" class="text-sm text-gray-100 leading-relaxed mb-4 font-semibold"></p>
+                <button onclick="window.dismissAstronaut()" class="btn-neon px-6 py-2 rounded-xl font-black text-sm text-white cursor-pointer w-full sm:w-auto">
+                    فهمت، انطلق! <i class="fa-solid fa-rocket mr-1"></i>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 7. شاشة الإيقاف المؤقت -->
+    <div id="screen-pause" class="fixed inset-0 z-30 hidden items-center justify-center p-4 bg-black/65 backdrop-blur-sm">
+        <div class="glass-panel rounded-3xl p-7 w-full max-w-sm text-center border border-white/20">
+            <i class="fa-solid fa-pause-circle text-6xl text-cyan-400 mb-3 neon-text"></i>
+            <h2 class="text-3xl font-black mb-5">إيقاف مؤقت</h2>
+            <div class="flex flex-col gap-3">
+                <button onclick="window.resumeGame()" class="btn-neon w-full py-3.5 rounded-xl font-black text-lg cursor-pointer">
+                    <i class="fa-solid fa-play ml-2"></i> استئناف اللعب
+                </button>
+                <button onclick="window.restartCurrentLevel()" class="bg-white/10 hover:bg-white/20 border border-white/20 w-full py-3.5 rounded-xl font-bold text-lg transition cursor-pointer">
+                    <i class="fa-solid fa-rotate-right ml-2"></i> إعادة الدور
+                </button>
+                <button onclick="window.goToMenu()" class="bg-red-500/20 hover:bg-red-500/40 border border-red-500/40 w-full py-3 rounded-xl font-bold text-red-200 transition cursor-pointer">
+                    <i class="fa-solid fa-house ml-2"></i> الصفحة الرئيسية
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 8. شاشة الفوز بالدور -->
+    <div id="screen-win" class="fixed inset-0 z-30 hidden items-center justify-center p-4 bg-black/70 backdrop-blur-md">
+        <div class="glass-panel rounded-3xl p-7 w-full max-w-md text-center border-2 border-yellow-400/60 shadow-2xl">
+            <div class="text-yellow-400 text-4xl mb-2 flex justify-center gap-2">
+                <i class="fa-solid fa-star"></i>
+                <i class="fa-solid fa-crown text-5xl -mt-1"></i>
+                <i class="fa-solid fa-star"></i>
+            </div>
+            <h2 id="win-title" class="text-3xl sm:text-4xl font-black mb-1 neon-text text-yellow-300">فزت بالدور!</h2>
+            <p id="win-subtitle" class="text-gray-300 mb-4 text-sm font-semibold">أداء أسطوري وسرعة خارقة!</p>
+
+            <div id="group-reward-box" class="hidden bg-gradient-to-r from-yellow-500/20 via-orange-500/20 to-pink-500/20 border border-yellow-400/60 rounded-2xl p-3 mb-4">
+                <div class="text-xs font-bold text-yellow-200"><i class="fa-solid fa-gift ml-1"></i> مكافأة إتمام المجموعة!</div>
+                <div id="group-reward-text" class="text-lg font-black text-white mt-0.5">+500 عملة!</div>
+            </div>
+
+            <div class="grid grid-cols-2 gap-3 mb-5">
+                <div class="bg-black/40 rounded-2xl p-3 border border-white/10">
+                    <div class="text-xs text-gray-400">عملات الدور</div>
+                    <div id="win-coins" class="text-2xl font-black text-yellow-300">+0</div>
+                </div>
+                <div class="bg-black/40 rounded-2xl p-3 border border-white/10">
+                    <div class="text-xs text-gray-400">إجمالي العملات</div>
+                    <div id="win-total-coins" class="text-2xl font-black text-white">0</div>
+                </div>
+            </div>
+
+            <div class="flex flex-col gap-3">
+                <button id="btn-next-level" onclick="window.nextLevel()" class="btn-neon w-full py-4 rounded-2xl font-black text-xl cursor-pointer flex items-center justify-center gap-2">
+                    <span>الدور التالي</span>
+                    <i class="fa-solid fa-arrow-left"></i>
+                </button>
+                <div class="grid grid-cols-2 gap-3">
+                    <button onclick="window.restartCurrentLevel()" class="bg-white/10 hover:bg-white/20 border border-white/20 py-3 rounded-xl font-bold transition cursor-pointer">
+                        <i class="fa-solid fa-rotate-right ml-1"></i> إعادة الدور
+                    </button>
+                    <button onclick="window.goToMenu()" class="bg-white/10 hover:bg-white/20 border border-white/20 py-3 rounded-xl font-bold transition cursor-pointer">
+                        <i class="fa-solid fa-house ml-1"></i> الرئيسية
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 9. شاشة الخسارة -->
+    <div id="screen-gameover" class="fixed inset-0 z-30 hidden items-center justify-center p-4 bg-black/75 backdrop-blur-md">
+        <div class="glass-panel rounded-3xl p-7 w-full max-w-md text-center border-2 border-red-500/60 shadow-2xl">
+            <i class="fa-solid fa-burst text-6xl text-red-500 mb-3" style="filter: drop-shadow(0 0 15px #ef4444);"></i>
+            <h2 class="text-3xl sm:text-4xl font-black mb-1 text-red-400">انتهى الدور!</h2>
+            <p class="text-gray-300 mb-5 text-sm font-semibold">اصطدمت بعقبة.. لكن العملات التي جمعتها محفوظة!</p>
+
+            <div class="grid grid-cols-2 gap-3 mb-5">
+                <div class="bg-black/40 rounded-2xl p-3 border border-white/10">
+                    <div class="text-xs text-gray-400">عملات مجمعة</div>
+                    <div id="go-coins" class="text-2xl font-black text-yellow-300">+0</div>
+                </div>
+                <div class="bg-black/40 rounded-2xl p-3 border border-white/10">
+                    <div class="text-xs text-gray-400">التقدم</div>
+                    <div id="go-progress" class="text-2xl font-black text-red-300">0%</div>
+                </div>
+            </div>
+
+            <div class="flex flex-col gap-3">
+                <button onclick="window.restartCurrentLevel()" class="w-full py-4 rounded-2xl font-black text-xl cursor-pointer text-white transition transform hover:scale-105" style="background: linear-gradient(135deg, #ef4444, #b91c1c); box-shadow: 0 0 20px rgba(239, 68, 68, 0.6);">
+                    <i class="fa-solid fa-rotate-right ml-2"></i> إعادة الدور
+                </button>
+                <button onclick="window.goToMenu()" class="bg-white/10 hover:bg-white/20 border border-white/20 w-full py-3.5 rounded-xl font-bold text-lg transition cursor-pointer">
+                    <i class="fa-solid fa-house ml-2"></i> الصفحة الرئيسية
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        (function () {
+            "use strict";
+
+            // ============================================================
+            // 1. البيانات الأساسية: 1005 أدوار، 105 أشكال، ألوان قوس قزح
+            // ============================================================
+            const TOTAL_LEVELS = 1005;
+            const LEVELS_PER_GROUP = 5;
+            const TOTAL_GROUPS = TOTAL_LEVELS / LEVELS_PER_GROUP; // 201
+
+            const WORLD_PALETTES = [
+                { name: "المجرة الزرقاء", hex: "#00f3ff", hex2: "#0066ff", color: 0x00f3ff, bg: 0x050a1a, arch: "square" },
+                { name: "النفق البنفسجي", hex: "#c026d3", hex2: "#7e22ce", color: 0xc026d3, bg: 0x12051c, arch: "hex" },
+                { name: "اللهب البرتقالي", hex: "#ff6b00", hex2: "#ea580c", color: 0xff6b00, bg: 0x1c0b03, arch: "tall" },
+                { name: "المصفوفة الخضراء", hex: "#00ff88", hex2: "#059669", color: 0x00ff88, bg: 0x031a0e, arch: "square" },
+                { name: "الجحيم الأحمر", hex: "#ff1e42", hex2: "#991b1b", color: 0xff1e42, bg: 0x1a0308, arch: "hex" },
+                { name: "الذهب الشمسي", hex: "#ffd700", hex2: "#d97706", color: 0xffd700, bg: 0x181302, arch: "tall" },
+                { name: "سماء الياقوت", hex: "#38bdf8", hex2: "#0284c7", color: 0x38bdf8, bg: 0x03121e, arch: "square" },
+                { name: "السديم الوردي", hex: "#ff00aa", hex2: "#be185d", color: 0xff00aa, bg: 0x1b0313, arch: "hex" }
+            ];
+
+            function getLevelConfig(levelNum) {
+                const groupId = Math.ceil(levelNum / LEVELS_PER_GROUP);
+                const subLevel = ((levelNum - 1) % LEVELS_PER_GROUP) + 1;
+                const palette = WORLD_PALETTES[(groupId - 1) % WORLD_PALETTES.length];
+                const tier = Math.min(groupId / 25, 1.0);
+                return {
+                    id: levelNum,
+                    groupId: groupId,
+                    subLevel: subLevel,
+                    name: palette.name + " - مجموعة " + groupId,
+                    hex: palette.hex,
+                    hex2: palette.hex2,
+                    color: palette.color,
+                    bgHex: palette.bg,
+                    archType: palette.arch,
+                    baseSpeed: 0.72 + subLevel * 0.04 + tier * 0.50,
+                    distance: 820 + subLevel * 100 + Math.floor(groupId * 7),
+                    obstacleRate: Math.min(0.92, 0.60 + subLevel * 0.03 + tier * 0.2),
+                    movingObstacles: levelNum >= 4 && (subLevel >= 3 || groupId >= 3)
+                };
+            }
+
+            const ROCKET_COLORS = [
+                { id: 'cyan', name: 'سماوي نيون', hex: '#00f3ff', color: 0x00f3ff, price: 0, reqLevel: 1 },
+                { id: 'red', name: 'أحمر ناري', hex: '#ff2a4b', color: 0xff2a4b, price: 200, reqLevel: 1 },
+                { id: 'orange', name: 'برتقالي شمسي', hex: '#ff7b00', color: 0xff7b00, price: 350, reqLevel: 3 },
+                { id: 'yellow', name: 'أصفر صاعق', hex: '#ffee00', color: 0xffee00, price: 500, reqLevel: 5 },
+                { id: 'green', name: 'أخضر زمردي', hex: '#00ff7f', color: 0x00ff7f, price: 650, reqLevel: 8 },
+                { id: 'blue', name: 'أزرق ملكي', hex: '#2563eb', color: 0x2563eb, price: 800, reqLevel: 10 },
+                { id: 'indigo', name: 'نيلي كوني', hex: '#4f46e5', color: 0x4f46e5, price: 1000, reqLevel: 15 },
+                { id: 'violet', name: 'بنفسجي ليزري', hex: '#9333ea', color: 0x9333ea, price: 1200, reqLevel: 20 },
+                { id: 'pink', name: 'وردي بلازما', hex: '#ff00aa', color: 0xff00aa, price: 1500, reqLevel: 25 },
+                { id: 'white', name: 'أبيض نقي', hex: '#ffffff', color: 0xffffff, price: 1800, reqLevel: 30 },
+                { id: 'silver', name: 'فضي كروم', hex: '#cbd5e1', color: 0xcbd5e1, price: 2200, reqLevel: 40 },
+                { id: 'gold', name: 'ذهبي ملكي', hex: '#ffd700', color: 0xffd700, price: 3000, reqLevel: 50 },
+                { id: 'rainbow', name: 'قوس قزح متغير', hex: '#ff00ff', color: 0xff00ff, price: 5000, reqLevel: 100, isRainbow: true }
+            ];
+
+            const ROCKET_SHAPES = Array.from({ length: 105 }, function (_, i) {
+                const id = i + 1;
+                const coinOnly = id > 90;
+                const families = ['سهم', 'فانتوم', 'برق', 'نيزك', 'أوريون', 'شبح', 'نسر', 'تنين', 'كوزموس', 'تيتان'];
+                const name = id === 1 ? 'الصاروخ الكلاسيكي' : (coinOnly ? ('أسطوري ذهبي #' + id) : (families[i % families.length] + ' #' + id));
+                return {
+                    id: id,
+                    name: name,
+                    coinOnly: coinOnly,
+                    price: id === 1 ? 0 : (coinOnly ? 6000 + (id - 90) * 1500 : Math.floor(150 + i * 110 + (i > 50 ? 1500 : 0))),
+                    reqLevel: id === 1 ? 1 : (coinOnly ? 9999 : Math.floor(1 + i * 2.5)),
+                    noseType: i % 5,
+                    wingType: Math.floor(i / 5) % 5,
+                    hasRings: i % 3 === 0,
+                    hasTwinEngines: i % 2 === 1,
+                    hasTopFin: i % 4 === 0,
+                    scaleX: 0.9 + ((i % 7) * 0.04),
+                    scaleZ: 0.95 + ((i % 5) * 0.06)
+                };
+            });
+
+            const CONSUMABLES = [
+                { id: 'magnet', name: 'مغناطيس فوري', icon: 'fa-magnet', color: 'text-rose-400', price: 300 },
+                { id: 'shield', name: 'درع حماية', icon: 'fa-shield-halved', color: 'text-sky-400', price: 350 },
+                { id: 'turbo', name: 'تيربو خارق', icon: 'fa-bolt', color: 'text-cyan-300', price: 400 },
+                { id: 'laser', name: 'ليزر مضاعف', icon: 'fa-crosshairs', color: 'text-orange-400', price: 450 }
+            ];
+            const BUNDLE_PRICE = 1200;
+
+            function getUpgradeCost(currentLvl) {
+                return 1500 * Math.pow(2, currentLvl);
+            }
+
+            function getRocketSVG(sh) {
+                const fill = sh.coinOnly ? '#ffd700' : ['#00f3ff', '#38bdf8', '#a855f7', '#fb923c', '#22c55e'][sh.noseType];
+                const wing = sh.coinOnly ? '#f59e0b' : '#e2e8f0';
+                const wingW = sh.wingType % 2 === 0 ? 44 : 52;
+                const x1 = 30 - wingW / 2;
+                const x2 = 30 + wingW / 2;
+                return '<svg viewBox="0 0 60 60" class="w-12 h-12 mb-1">' +
+                    '<polygon points="' + x1 + ',44 30,28 ' + x2 + ',44" fill="' + wing + '" opacity="0.9"/>' +
+                    (sh.hasRings ? '<ellipse cx="30" cy="36" rx="18" ry="5" fill="none" stroke="' + fill + '" stroke-width="2"/>' : '') +
+                    '<path d="M30 8 C38 18 38 36 36 46 L24 46 C22 36 22 18 30 8 Z" fill="' + fill + '" stroke="#ffffff" stroke-width="1.5"/>' +
+                    '<circle cx="30" cy="24" r="3.5" fill="#0f172a" stroke="#fff" stroke-width="1"/>' +
+                    (sh.hasTwinEngines
+                        ? '<rect x="24" y="46" width="4" height="8" rx="2" fill="#ff7b00"/><rect x="32" y="46" width="4" height="8" rx="2" fill="#ff7b00"/>'
+                        : '<rect x="27" y="46" width="6" height="9" rx="3" fill="#ff7b00"/>') +
+                    '</svg>';
+            }
+
+            // ============================================================
+            // 2. الحفظ التلقائي الآمن (localStorage)
+            // ============================================================
+            let saveData;
+            try {
+                saveData = JSON.parse(localStorage.getItem('neon_race_legend_save') || 'null');
+            } catch (e) {
+                saveData = null;
+            }
+            if (!saveData) {
+                saveData = {
+                    totalCoins: 0,
+                    maxUnlockedLevel: 1,
+                    currentLevel: 1,
+                    ownedShapes: [1],
+                    selectedShape: 1,
+                    ownedColors: ['cyan'],
+                    selectedColor: 'cyan',
+                    upgrades: { magnet: 0, speed: 0 },
+                    inventory: { magnet: 0, shield: 0, turbo: 0, laser: 0 },
+                    flags: { seenTutorial: false, seenMonsters: false }
+                };
+            }
+            if (!saveData.upgrades) saveData.upgrades = { magnet: 0, speed: 0 };
+            if (!saveData.inventory) saveData.inventory = { magnet: 0, shield: 0, turbo: 0, laser: 0 };
+            if (!saveData.flags) saveData.flags = { seenTutorial: false, seenMonsters: false };
+            if (!Array.isArray(saveData.ownedShapes)) saveData.ownedShapes = [1];
+            if (!Array.isArray(saveData.ownedColors)) saveData.ownedColors = ['cyan'];
+
+            function persistSave() {
+                try {
+                    localStorage.setItem('neon_race_legend_save', JSON.stringify(saveData));
+                } catch (e) {}
+            }
+
+            window.currentLevel = saveData.currentLevel || 1;
+            let groupsPage = 0;
+            let shapesPage = 0;
+            let shapesFilter = 'all';
+
+            // ============================================================
+            // 3. نظام الصوتيات (Web Audio API)
+            // ============================================================
+            let audioCtx = null;
+            let isMuted = false;
+
+            function initAudio() {
+                try {
+                    if (!audioCtx) {
+                        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                        if (AudioCtx) audioCtx = new AudioCtx();
+                    }
+                    if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+                } catch (e) {}
+            }
+
+            window.toggleMute = function () {
+                isMuted = !isMuted;
+                const cls = isMuted ? 'fa-solid fa-volume-xmark text-red-400' : 'fa-solid fa-volume-high';
+                const i1 = document.getElementById('mute-icon');
+                const i2 = document.getElementById('menu-mute-icon');
+                if (i1) i1.className = cls;
+                if (i2) i2.className = cls;
+            };
+
+            function playTone(freq, type, duration, vol, slideFreq) {
+                if (isMuted || !audioCtx) return;
+                try {
+                    const osc = audioCtx.createOscillator();
+                    const gain = audioCtx.createGain();
+                    osc.type = type;
+                    osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+                    if (slideFreq) osc.frequency.exponentialRampToValueAtTime(slideFreq, audioCtx.currentTime + duration);
+                    gain.gain.setValueAtTime(vol || 0.14, audioCtx.currentTime);
+                    gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+                    osc.connect(gain);
+                    gain.connect(audioCtx.destination);
+                    osc.start();
+                    osc.stop(audioCtx.currentTime + duration);
+                } catch (e) {}
+            }
+
+            const SFX = {
+                coin: function () { playTone(880, 'sine', 0.1, 0.12, 1320); setTimeout(function () { playTone(1320, 'triangle', 0.12, 0.09, 1760); }, 50); },
+                jump: function () { playTone(220, 'sine', 0.18, 0.14, 560); },
+                boost: function () { playTone(180, 'sawtooth', 0.4, 0.12, 920); },
+                laser: function () { playTone(950, 'sawtooth', 0.14, 0.12, 180); },
+                boom: function () { playTone(180, 'square', 0.22, 0.18, 40); },
+                powerup: function () { playTone(523, 'sine', 0.12, 0.14); setTimeout(function () { playTone(784, 'triangle', 0.2, 0.14); }, 80); },
+                buy: function () { playTone(660, 'sine', 0.1, 0.15); setTimeout(function () { playTone(990, 'sine', 0.2, 0.15); }, 90); },
+                crash: function () { playTone(140, 'sawtooth', 0.4, 0.22, 35); playTone(80, 'square', 0.35, 0.18, 25); },
+                win: function () { [523, 659, 783, 1046].forEach(function (n, i) { setTimeout(function () { playTone(n, 'triangle', 0.28, 0.16); }, i * 100); }); },
+                groupWin: function () { [523, 659, 783, 987, 1046, 1318].forEach(function (n, i) { setTimeout(function () { playTone(n, 'sawtooth', 0.3, 0.12); }, i * 95); }); },
+                click: function () { playTone(600, 'sine', 0.07, 0.08, 820); }
+            };
+
+            // ============================================================
+            // 4. إعداد مشهد Three.js (مع حماية كاملة من أي خطأ)
+            // ============================================================
+            let hasThree = false;
+            let scene = null, camera = null, renderer = null, playerLight = null;
+            let playerGroup = null, shieldMesh = null;
+            let rocketMaterials = [];
+            let trackLines = [];
+            let sidePillars = [];
+            let objects = [];
+            let lasers = [];
+            let particles = [];
+            let starField = null;
+            let planets = [];
+            let finishGate = null;
+
+            const LANES = [-3.2, 0, 3.2];
+            const T
