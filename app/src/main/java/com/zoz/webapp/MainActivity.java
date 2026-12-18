@@ -20,7 +20,6 @@ import android.webkit.URLUtil;
 import android.webkit.ValueCallback;
 import android.webkit.WebChromeClient;
 import android.webkit.WebResourceRequest;
-import android.webkit.WebResourceResponse;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
@@ -33,6 +32,8 @@ import org.json.JSONObject;
 
 public class MainActivity extends Activity {
     WebView w;
+    boolean game;
+    long backAt;
     DownloadManager dm;
     ValueCallback<Uri[]> fcb;
     String pendingApp = "";
@@ -181,7 +182,7 @@ public class MainActivity extends Activity {
                             String res = ghCall("POST", "https://uploads.github.com/repos/" + repo + "/releases/" + rid + "/assets?name=" + name, token,
                                 "application/vnd.android.package-archive", data, code, true);
                             if (code[0] == 201) {
-                                out = "{\"content\":{\"download_url\":" + JSONObject.quote(new JSONObject(res).getString("browser_download_url")) + ",\"pkg\":" + JSONObject.quote(pkgName) + ",\"vname\":" + JSONObject.quote(vname) + ",\"size\":" + data.length + "}}";
+                                out = "{\"content\":{\"download_url\":" + JSONObject.quote(new JSONObject(res).getString("browser_download_url")) + ",\"pkg\":" + JSONObject.quote(pkgName) + ",\"vname\":" + JSONObject.quote(vname) + "}}";
                             } else {
                                 out = res;
                             }
@@ -265,12 +266,151 @@ public class MainActivity extends Activity {
         }
     }
 
+    boolean isGame() {
+        try {
+            java.io.InputStream in;
+            try { in = getAssets().open("index.html"); }
+            catch (java.io.IOException e) { in = getAssets().open("www/index.php"); }
+            java.io.ByteArrayOutputStream o = new java.io.ByteArrayOutputStream();
+            byte[] buf = new byte[8192];
+            int n;
+            while ((n = in.read(buf)) > 0) o.write(buf, 0, n);
+            in.close();
+            return java.util.regex.Pattern.compile("(?i)name=[\"']screen-orientation[\"'][^>]*content=[\"']landscape")
+                .matcher(o.toString("UTF-8")).find();
+        } catch (Exception e) { return false; }
+    }
+
+    Process php;
+    final StringBuffer phpLog = new StringBuffer();
+
+    String phpStatus() {
+        if (php == null) return "not started";
+        try { return "stopped, exit code " + php.exitValue(); }
+        catch (IllegalThreadStateException e) { return "still running"; }
+    }
+
+    String readAsset(String path) {
+        try {
+            java.io.InputStream in = getAssets().open(path);
+            java.io.ByteArrayOutputStream o = new java.io.ByteArrayOutputStream();
+            byte[] buf = new byte[8192];
+            int n;
+            while ((n = in.read(buf)) > 0) o.write(buf, 0, n);
+            in.close();
+            return o.toString("UTF-8");
+        } catch (Exception e) { return null; }
+    }
+
+    void loadApp() {
+        String url = readAsset("url.txt");
+        if (url != null) { w.loadUrl(url.trim()); return; }
+        if (readAsset("www/index.php") != null) { startPhp(); return; }
+        w.loadUrl("file:///android_asset/index.html");
+    }
+
+    void showError(final String msg) {
+        runOnUiThread(new Runnable() { public void run() {
+            w.loadDataWithBaseURL(null, "<meta charset=utf-8><pre style='white-space:pre-wrap' dir=ltr>"
+                + android.text.TextUtils.htmlEncode(msg) + "</pre>", "text/html", "UTF-8", null);
+        } });
+    }
+
+    void startPhp() {
+        final int port = 20000 + (getPackageName().hashCode() & 0x7fffffff) % 20000;
+        new Thread(new Runnable() { public void run() {
+            final StringBuffer log = phpLog;
+            log.setLength(0);
+            try {
+                java.io.File root = new java.io.File(getFilesDir(), "www");
+                java.io.File tmp = new java.io.File(getCacheDir(), "php");
+                root.mkdirs();
+                tmp.mkdirs();
+                java.io.FileOutputStream out = new java.io.FileOutputStream(new java.io.File(root, "index.php"));
+                out.write(readAsset("www/index.php").getBytes("UTF-8"));
+                out.close();
+                String t = tmp.getAbsolutePath();
+                ProcessBuilder pb = new ProcessBuilder(getApplicationInfo().nativeLibraryDir + "/libphp.so",
+                    "-d", "session.save_path=" + t, "-d", "upload_tmp_dir=" + t, "-d", "sys_temp_dir=" + t,
+                    "-d", "display_errors=1", "-S", "127.0.0.1:" + port, "-t", root.getAbsolutePath());
+                pb.directory(root);
+                pb.environment().put("HOME", getFilesDir().getAbsolutePath());
+                pb.environment().put("TMPDIR", t);
+                pb.redirectErrorStream(true);
+                php = pb.start();
+                final java.io.InputStream in = php.getInputStream();
+                new Thread(new Runnable() { public void run() {
+                    try {
+                        byte[] b = new byte[2048];
+                        int n;
+                        while ((n = in.read(b)) > 0) if (log.length() < 4000) log.append(new String(b, 0, n));
+                    } catch (Exception e) {}
+                } }).start();
+                for (int i = 0; i < 100; i++) {
+                    try {
+                        new java.net.Socket("127.0.0.1", port).close();
+                        runOnUiThread(new Runnable() { public void run() { w.loadUrl("http://127.0.0.1:" + port + "/index.php"); } });
+                        return;
+                    } catch (java.io.IOException e) { Thread.sleep(100); }
+                }
+                showError("PHP did not start.\n" + log);
+            } catch (Exception e) {
+                showError("PHP error: " + e + "\n" + log);
+            }
+        } }).start();
+    }
+
+    @Override
+    protected void onDestroy() {
+        if (php != null) php.destroy();
+        super.onDestroy();
+    }
+
+    void immersive() {
+        getWindow().getDecorView().setSystemUiVisibility(5894); // sticky immersive full screen
+    }
+
+    @Override
+    public void onWindowFocusChanged(boolean f) {
+        super.onWindowFocusChanged(f);
+        if (game && f) immersive();
+    }
+
+    @Override
+    protected void onPause() {
+        if (game && w != null) { w.onPause(); w.pauseTimers(); }
+        super.onPause();
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        if (game && w != null) { w.onResume(); w.resumeTimers(); immersive(); }
+    }
+
     @Override
     protected void onCreate(Bundle b) {
         super.onCreate(b);
         dm = (DownloadManager) getSystemService(Context.DOWNLOAD_SERVICE);
+        game = isGame();
+        if (game) {
+            setRequestedOrientation(android.content.pm.ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE);
+            getWindow().addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON
+                | android.view.WindowManager.LayoutParams.FLAG_FULLSCREEN);
+            if (Build.VERSION.SDK_INT >= 28) {
+                android.view.WindowManager.LayoutParams lp = getWindow().getAttributes();
+                lp.layoutInDisplayCutoutMode = android.view.WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES;
+                getWindow().setAttributes(lp);
+            }
+        }
         w = new WebView(this);
         setContentView(w);
+        if (game) {
+            w.setOverScrollMode(android.view.View.OVER_SCROLL_NEVER);
+            w.setBackgroundColor(0xFF000000);
+            w.getSettings().setTextZoom(100);
+            immersive();
+        }
         WebSettings s = w.getSettings();
         s.setJavaScriptEnabled(true);
         s.setDomStorageEnabled(true);
@@ -295,15 +435,11 @@ public class MainActivity extends Activity {
                 return true;
             }
         });
-        boolean zipApp = false;
-        try { getAssets().open("zipapp.flag").close(); zipApp = true; } catch (Exception e) {}
-        final androidx.webkit.WebViewAssetLoader loader = zipApp ? new androidx.webkit.WebViewAssetLoader.Builder()
-            .addPathHandler("/assets/", new androidx.webkit.WebViewAssetLoader.AssetsPathHandler(this)).build() : null;
         w.setWebViewClient(new WebViewClient() {
             @Override
-            public WebResourceResponse shouldInterceptRequest(WebView v, WebResourceRequest r) {
-                if (loader != null) return loader.shouldInterceptRequest(r.getUrl());
-                return null;
+            public void onReceivedError(WebView v, WebResourceRequest r, android.webkit.WebResourceError e) {
+                if (r.isForMainFrame() && "127.0.0.1".equals(r.getUrl().getHost()))
+                    showError("PHP " + phpStatus() + "\n" + e.getDescription() + "\n\n" + phpLog);
             }
             @Override
             public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) {
@@ -330,7 +466,7 @@ public class MainActivity extends Activity {
         IntentFilter f = new IntentFilter(DownloadManager.ACTION_DOWNLOAD_COMPLETE);
         if (Build.VERSION.SDK_INT >= 33) registerReceiver(rc, f, Context.RECEIVER_EXPORTED);
         else registerReceiver(rc, f);
-        w.loadUrl(zipApp ? "https://appassets.androidplatform.net/assets/index.html" : "file:///android_asset/index.html");
+        loadApp();
         OneSignal.getNotifications().requestPermission(false, Continue.none());
         OneSignal.getNotifications().addClickListener(new INotificationClickListener() {
             @Override
@@ -380,7 +516,11 @@ public class MainActivity extends Activity {
         w.evaluateJavascript("(window.onBack?onBack():false)", new ValueCallback<String>() {
             public void onReceiveValue(String v) {
                 if ("true".equals(v)) return;
-                if (w.canGoBack()) w.goBack(); else finish();
+                if (w.canGoBack()) w.goBack();
+                else if (game && System.currentTimeMillis() - backAt > 2000) {
+                    backAt = System.currentTimeMillis();
+                    android.widget.Toast.makeText(MainActivity.this, "اضغط رجوع تاني للخروج", android.widget.Toast.LENGTH_SHORT).show();
+                } else finish();
             }
         });
     }
