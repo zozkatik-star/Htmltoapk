@@ -12,9 +12,7 @@ public class App extends Application {
 
     String findId() {
         try {
-            InputStream in;
-            try { in = getAssets().open("index.html"); }
-            catch (java.io.IOException e) { in = getAssets().open("www/index.php"); }
+            InputStream in = getAssets().open("index.html");
             ByteArrayOutputStream o = new ByteArrayOutputStream();
             byte[] b = new byte[8192];
             int n;
