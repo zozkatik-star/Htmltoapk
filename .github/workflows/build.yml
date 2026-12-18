@@ -10,10 +10,71 @@ on:
         required: false
         default: '0'
         type: string
+      type:
+        required: false
+        default: 'html'
+        type: string
 permissions:
   contents: write
 jobs:
+  php:
+    if: ${{ inputs.type == 'php' }}
+    runs-on: ubuntu-24.04-arm
+    env:
+      EXT: bcmath,ctype,curl,dom,fileinfo,filter,iconv,mbstring,mysqlnd,openssl,pdo,pdo_mysql,pdo_sqlite,session,simplexml,sqlite3,tokenizer,xml,zlib
+    steps:
+      - uses: actions/cache@v4
+        id: cache
+        with:
+          path: php-out/libphp.so
+          key: php83-android-arm64-v2
+      - name: Compile PHP
+        if: steps.cache.outputs.cache-hit != 'true'
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          curl -fsSL -o spc https://dl.static-php.dev/static-php-cli/spc-bin/nightly/spc-linux-aarch64
+          chmod +x spc
+          ./spc doctor --auto-fix || { sleep 60; ./spc doctor --auto-fix; }
+          ./spc download --with-php=8.3 --for-extensions="$EXT"
+          # Android blocks the accept() system call for apps: build PHP to use accept4()
+          cat > android.php <<'EOF'
+          <?php
+          if (patch_point() === 'before-php-make') {
+              foreach (['sapi/cli/php_cli_server.c', 'main/network.c'] as $f) {
+                  $p = SOURCE_PATH . '/php-src/' . $f;
+                  $c = file_get_contents($p);
+                  if ($c === false) throw new RuntimeException('missing ' . $f);
+                  if (str_contains($c, 'accept4(s,a,l,SOCK_CLOEXEC)')) continue;
+                  file_put_contents($p, "#define _GNU_SOURCE 1\n#include <sys/socket.h>\n#define accept(s,a,l) accept4(s,a,l,SOCK_CLOEXEC)\n" . $c);
+              }
+          }
+          EOF
+          ./spc build "$EXT" --build-cli -P android.php || ./spc build "${EXT/sqlite3,/}" --build-cli -P android.php
+      - name: Test PHP server
+        if: steps.cache.outputs.cache-hit != 'true'
+        run: |
+          command -v strace || sudo apt-get install -y strace
+          echo '<?php echo "ok-" . PHP_VERSION;' > t.php
+          strace -f -e trace=accept,accept4 -o trace.txt buildroot/bin/php -S 127.0.0.1:8099 t.php &
+          sleep 3
+          curl -fsS http://127.0.0.1:8099/ | grep ok-
+          pkill -f 127.0.0.1:8099 || true
+          cat trace.txt
+          grep -q 'accept4(' trace.txt
+          if grep -qE '(^|[^_a-z0-9])accept\(' trace.txt; then echo '::error::PHP still uses accept()'; exit 1; fi
+      - name: Collect PHP
+        if: steps.cache.outputs.cache-hit != 'true'
+        run: |
+          mkdir -p php-out
+          cp buildroot/bin/php php-out/libphp.so
+      - uses: actions/upload-artifact@v4
+        with:
+          name: php
+          path: php-out/libphp.so
   apk:
+    needs: php
+    if: ${{ !cancelled() && needs.php.result != 'failure' }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -35,12 +96,24 @@ jobs:
             git pull --rebase origin "$GITHUB_REF_NAME"
             git push origin "HEAD:$GITHUB_REF_NAME"
           fi
+      - if: ${{ inputs.type == 'php' }}
+        uses: actions/download-artifact@v4
+        with:
+          name: php
+          path: app/src/main/jniLibs/arm64-v8a
       - name: Inject
         env:
           ID: ${{ inputs.id }}
         run: |
           mkdir -p app/src/main/assets app/src/main/res/values app/src/main/res/mipmap-xxhdpi
-          cp jobs/$ID/index.html app/src/main/assets/index.html
+          if [ -f jobs/$ID/url.txt ]; then
+            cp jobs/$ID/url.txt app/src/main/assets/url.txt
+          elif [ -f jobs/$ID/index.php ]; then
+            mkdir -p app/src/main/assets/www
+            cp jobs/$ID/index.php app/src/main/assets/www/index.php
+          else
+            cp jobs/$ID/index.html app/src/main/assets/index.html
+          fi
           cp jobs/$ID/icon.png app/src/main/res/mipmap-xxhdpi/ic_launcher.png
           cp jobs/$ID/strings.xml app/src/main/res/values/strings.xml
       - name: Build
