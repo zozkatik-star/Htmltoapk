@@ -8,19 +8,6 @@ android {
         targetSdk 34
         versionCode((project.findProperty('ver') ?: '1') as int)
         versionName '1.0'
-        def idx = file('src/main/assets/index.html')
-        def inst = idx.exists() && idx.getText('UTF-8').contains('name="codeline-installer"')
-        manifestPlaceholders = [
-            installPerm: inst ? 'android.permission.REQUEST_INSTALL_PACKAGES' : 'android.permission.ACCESS_NETWORK_STATE',
-            deletePerm : inst ? 'android.permission.REQUEST_DELETE_PACKAGES' : 'android.permission.VIBRATE'
-        ]
-    }
-    sourceSets {
-        main {
-            def jid = (project.findProperty('appId') ?: '').toString().replaceFirst('^com\\.zoz\\.a', '')
-            def wd = file("../jobs/${jid}/www")
-            if (wd.exists()) { assets.srcDir wd }
-        }
     }
     signingConfigs {
         k {
@@ -31,8 +18,4 @@ android {
         }
     }
     buildTypes { debug { signingConfig signingConfigs.k } }
-}
-dependencies {
-    implementation 'com.onesignal:OneSignal:[5.1.0, 5.1.99]'
-    implementation 'androidx.webkit:webkit:1.8.0'
 }
