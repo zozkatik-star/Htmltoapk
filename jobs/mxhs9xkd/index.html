@@ -117,6 +117,12 @@ textarea{min-height:90px}
 <input type="file" id="avf" accept="image/*" style="display:none">
 
 <script>
+(function(){function bn(t){try{var d=document.getElementById("errbn");if(!d){d=document.createElement("div");d.id="errbn";d.style.cssText="position:fixed;top:0;left:0;right:0;z-index:99999;background:#7f1d1d;color:#fff;font:12px/1.5 monospace;padding:6px 8px;direction:ltr;text-align:left;word-break:break-all";(document.body||document.documentElement).appendChild(d)}d.textContent=t}catch(e){}}
+window.addEventListener("error",function(e){window.__lastErr=(e.message||"error")+" @"+(e.lineno||"?")+":"+(e.colno||"?");bn("JS ERROR: "+window.__lastErr)});
+window.addEventListener("unhandledrejection",function(e){var m=e.reason&&e.reason.message?e.reason.message:String(e.reason);window.__lastErr=m;if(!/Failed to fetch|NetworkError|network/i.test(m))bn("PROMISE ERROR: "+m)});
+setTimeout(function(){if(!window.__loaded)bn("الصفحة ما كمّلتش تحميل: "+(window.__lastErr||"سبب غير معروف"))},3500)})();
+</script>
+<script>
 const OSID="49a42bda-59e4-4798-9e34-2f4ba9aa29b0";
 const CATS=["🎮 ألعاب","🧠 ألعاب ذكاء","🗺️ ألعاب مغامرات","🎬 ترفيه","💬 تواصل اجتماعي","🤖 ذكاء اصطناعي","📚 تعليم","📰 أخبار","🕌 إسلامي","🛠️ أدوات","🎨 تصميم وفيديو","🛒 تسوق","💼 أعمال","📷 تصوير","🎵 موسيقى","🏥 صحة"];
 const $=s=>document.querySelector(s),A=window.Android;
@@ -337,6 +343,4 @@ async function loadStats(force){const e=$("#adm-stats");if(!e||!isAdmin)return;i
 const _rend=render;render=function(){_rend();if(tab==="set"&&isAdmin&&$("#adm-stats"))loadStats()};
 const STORE_VER=1;
 let lbIcon=false,netErr=false;
-const statTop=a=>'<div class="tl"><b>⭐</b><strong>'+(a.count?avg(a).toFixed(1):"—")+'</strong><small>'+(a.count?a.count+" تقييم":"لسه مفيش تقييم")+'</small></div><div class="tl"><b>'+(a.net==="off"?"📴":"🌐")+'</b><strong>'+(a.net==="off"?"بدون إنترنت":a.net==="on"?"بإنترنت":"—")+'</strong><small>طريقة العمل</small></div>';
-function zoomIcon(){const a=apps.find(x=>x.id===cur);if(!a||!a.icon)return;lbIcon=true;lbOn=true;$("#zbox").className="on";$("#lbi").src=a.icon;$("#lbi").style.maxWidth="70%";$("#lbc").textContent=a.name}
-function pubSoon(){sheet('<h3 style="text-align:center">📣 انشر تطبيقك على المتجر</h3><p class="bigw" style="color:#7c3aed">هذا الزر سوف يفتح قريباً إن شاء الله ✨</p><div class="pbx">💡 يمكنك كتابة فكرتك وصنعها في تطبيق ونشرها على متجر التطبيقات فوراً، ووضع الأيقونة المناسبة له، وربح المال من عدد التثبيتات.</div><div class="pbx">🤖 أو يمكنك إضافة ملفات مصنوعة بواسطة الذكاء الاصطناعي ورفعها على التطبيق مباشرة.</div><p class="bigw">⏳ انتظر، 
+const statTop=a=>'<div class="tl"><b>⭐</b><strong>'+(a.co
