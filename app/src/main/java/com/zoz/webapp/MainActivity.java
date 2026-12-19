@@ -90,12 +90,6 @@ public class MainActivity extends Activity {
                 return v == null ? "installed" : v;
             } catch (Exception e) { return ""; }
         }
-        @JavascriptInterface public String pkgTime(String pkg) {
-            try {
-                if (pkg == null || !pkg.matches("[A-Za-z0-9_.]+")) return "0";
-                return String.valueOf(getPackageManager().getPackageInfo(pkg, 0).lastUpdateTime);
-            } catch (Exception e) { return "0"; }
-        }
         @JavascriptInterface public void uninstall(final String pkg) {
             if (pkg == null || !pkg.matches("[A-Za-z0-9_.]+")) return;
             runOnUiThread(new Runnable() { public void run() {
