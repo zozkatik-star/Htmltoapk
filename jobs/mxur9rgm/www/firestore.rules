@@ -1,0 +1,41 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() { return request.auth != null; }
+    function registered() { return signedIn() && request.auth.token.firebase.sign_in_provider != 'anonymous'; }
+    function isAdmin() {
+      return signedIn()
+        && exists(/databases/$(database)/documents/config/admin)
+        && get(/databases/$(database)/documents/config/admin).data.uid == request.auth.uid;
+    }
+
+    // حساب الأدمن (zozkatik@gmail.com) يُسجَّل هنا مرة واحدة فقط (لا تعديل ولا حذف بعدها)
+    match /config/admin {
+      allow read: if signedIn();
+      allow create: if registered() && request.auth.token.email == 'zozkatik@gmail.com' && request.resource.data.uid == request.auth.uid;
+      allow update, delete: if false;
+    }
+
+    // مفاتيح الـ API: لا يقرؤها ولا يكتبها إلا الأدمن (والخادم عبر Admin SDK الذي يتجاوز القواعد)
+    match /config/secrets {
+      allow read, write: if isAdmin();
+    }
+
+    // علامات "المفتاح محفوظ" فقط (بدون المفاتيح نفسها)
+    match /config/public {
+      allow read: if signedIn();
+      allow write: if isAdmin();
+    }
+
+    match /users/{userId} {
+      allow read: if registered() && (request.auth.uid == userId || isAdmin());
+      allow create, update: if registered() && request.auth.uid == userId;
+      allow delete: if registered() && (request.auth.uid == userId || isAdmin());
+
+      match /chats/{chatId} {
+        allow read, write: if registered() && request.auth.uid == userId;
+      }
+    }
+  }
+}
