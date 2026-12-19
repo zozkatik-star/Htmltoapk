@@ -1,0 +1,176 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+  <meta name="theme-color" content="#0b0d17">
+  <title>CodeLine AI — ذكاء اصطناعي مجاني بلا حدود</title>
+  <link rel="icon" href="images/logo.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github-dark.min.css">
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+<div id="app">
+
+  <!-- ===================== شاشة تسجيل الدخول ===================== -->
+  <section id="login-screen" class="screen hidden">
+    <div class="login-card">
+      <img data-icon="logo" class="login-logo" alt="CodeLine AI">
+      <h1 class="brand">CodeLine AI</h1>
+      <p class="tagline">ذكاء اصطناعي مجاني بلا حدود</p>
+
+      <div class="avatar-picker">
+        <button type="button" id="avatar-upload" class="avatar-main" title="اختر صورتك الشخصية">
+          <img id="avatar-preview" alt="">
+          <span class="avatar-plus">+</span>
+        </button>
+        <div id="avatar-presets" class="avatar-presets"></div>
+        <small class="hint">ارفع صورتك أو اختر أحد الأفاتارات</small>
+        <input type="file" id="avatar-file" accept="image/*" hidden>
+      </div>
+
+      <label class="field">
+        <span>البريد الإلكتروني (Gmail)</span>
+        <input id="login-email" type="email" inputmode="email" autocomplete="email" placeholder="name@gmail.com" dir="ltr">
+      </label>
+      <label class="field">
+        <span>كلمة المرور</span>
+        <div class="pw-wrap">
+          <input id="login-pass" type="password" autocomplete="current-password" placeholder="اختر أي كلمة مرور (6 أحرف على الأقل)" dir="ltr">
+          <button type="button" id="pw-toggle" class="pw-eye" aria-label="إظهار/إخفاء">👁</button>
+        </div>
+      </label>
+
+      <button type="button" id="forgot-btn" class="btn-link small">نسيت كلمة المرور؟</button>
+      <div id="login-error" class="form-error hidden"></div>
+      <button id="login-btn" class="btn-primary big">تسجيل الدخول / حفظ الحساب</button>
+      <button id="skip-btn" class="btn-link">تخطي للمتابعة بدون حساب</button>
+      <p class="fine">حسابك الجديد يُنشأ تلقائياً عند أول دخول، وتبقى محادثاتك محفوظة حتى لو أعدت تنزيل التطبيق.</p>
+    </div>
+    <div id="saved-banner" class="saved-banner hidden"><span class="check">✓</span> تم حفظ هذا الحساب</div>
+  </section>
+
+  <!-- ===================== شاشة الشات ===================== -->
+  <div id="chat-screen" class="screen hidden">
+    <aside id="sidebar">
+      <div class="sb-head">
+        <img data-icon="logo" class="sb-logo" alt="">
+        <span class="sb-name">CodeLine AI</span>
+        <button id="sb-close" class="icon-btn mobile-only" aria-label="إغلاق">✕</button>
+      </div>
+      <button id="new-chat" class="btn-primary new-chat">＋ محادثة جديدة</button>
+      <div class="search"><input id="chat-search" type="search" placeholder="🔍 البحث في المحادثات…"></div>
+      <div id="chat-list" class="chat-list"></div>
+      <a id="store-btn" class="store-btn" href="https://github.com/zozkatik-star/Htmltoapk/releases/download/bmxhs9xkd/app-mxhs9xkd.apk" target="_blank" rel="noopener">📲 اضغط لتحميل متجر تطبيقاتنا الآن</a>
+      <div id="sb-user" class="sb-user"></div>
+    </aside>
+    <div id="sb-backdrop" class="backdrop"></div>
+
+    <main class="main">
+      <header class="topbar">
+        <button id="sb-open" class="icon-btn mobile-only" aria-label="القائمة">☰</button>
+        <div class="top-title">
+          <b id="chat-title">محادثة جديدة</b>
+          <small>ذكاء اصطناعي مجاني بلا حدود</small>
+        </div>
+      </header>
+
+      <div id="messages" class="messages"></div>
+
+      <footer class="composer-wrap">
+        <div id="attach-bar" class="attach-bar hidden"></div>
+        <div id="composer" class="composer" data-mode="text">
+          <div class="row row-text">
+            <button id="attach-btn" class="round" title="إرفاق صورة أو فيديو"><img data-icon="media-icon" alt=""></button>
+            <textarea id="input" rows="1" dir="auto" placeholder="اكتب رسالتك إلى CodeLine AI…"></textarea>
+            <button id="mic-btn" class="round accent" title="تسجيل صوتي"><img data-icon="mic-icon" alt=""></button>
+            <button id="send-btn" class="round accent hidden" title="إرسال"><img data-icon="send-icon" alt=""></button>
+          </div>
+          <div class="row row-rec">
+            <button id="rec-cancel" class="round danger" title="إلغاء">✕</button>
+            <div class="rec-dot"></div>
+            <canvas id="wave" width="600" height="60"></canvas>
+            <span id="rec-time" class="rec-time">0:00</span>
+            <button id="rec-stop" class="round accent" title="إيقاف">■</button>
+          </div>
+          <div class="row row-prev">
+            <button id="prev-cancel" class="round danger" title="حذف">🗑</button>
+            <audio id="prev-audio" controls></audio>
+            <button id="prev-send" class="round accent" title="إرسال"><img data-icon="send-icon" alt=""></button>
+          </div>
+        </div>
+        <input type="file" id="file-input" accept="image/*,video/*" multiple hidden>
+        <p class="foot-note">قد يخطئ CodeLine AI أحياناً، تحقّق من المعلومات المهمة.</p>
+      </footer>
+    </main>
+  </div>
+
+  <!-- ===================== لوحة الأدمن المخفية ===================== -->
+  <div id="admin-modal" class="modal hidden">
+    <div class="modal-card admin-card">
+      <div class="modal-head">
+        <h2>🛠 لوحة إدارة CodeLine AI</h2>
+        <button id="admin-close" class="icon-btn" aria-label="إغلاق">✕</button>
+      </div>
+      <div id="admin-status" class="admin-status"></div>
+      <div class="tabs">
+        <button class="tab active" data-tab="settings">الإعدادات</button>
+        <button class="tab" data-tab="stats">الإحصائيات</button>
+      </div>
+
+      <div id="tab-settings" class="tab-body">
+        <label class="field"><span>1) مفتاح Google Gemini API <em id="fl-gemini" class="flag"></em></span>
+          <input id="ad-gemini" type="password" autocomplete="off" dir="ltr" placeholder="AQ… (أو AIza…)"></label>
+        <label class="field"><span>2) مفتاح Groq API <em id="fl-groq" class="flag"></em></span>
+          <input id="ad-groq" type="password" autocomplete="off" dir="ltr" placeholder="gsk_…"></label>
+        <label class="field"><span>3) مفتاح OpenRouter API <em id="fl-or" class="flag"></em></span>
+          <input id="ad-or" type="password" autocomplete="off" dir="ltr" placeholder="sk-or-…"></label>
+        <label class="field"><span>4) إعدادات Firebase (الصق الكائن firebaseConfig كما هو)</span>
+          <textarea id="ad-fb" rows="6" dir="ltr" placeholder='{ "apiKey": "...", "authDomain": "...", "projectId": "...", "storageBucket": "...", "messagingSenderId": "...", "appId": "..." }'></textarea></label>
+        <p id="fb-state" class="hint"></p>
+
+        <details class="adv">
+          <summary>إعدادات متقدمة: أسماء النماذج (اختياري)</summary>
+          <div class="grid2">
+            <label class="field"><span>Gemini</span><input id="ad-m-gemini" dir="ltr" placeholder="gemini-2.5-flash"></label>
+            <label class="field"><span>Groq (نص)</span><input id="ad-m-groq" dir="ltr" placeholder="llama-3.3-70b-versatile"></label>
+            <label class="field"><span>Groq (صور)</span><input id="ad-m-groqVision" dir="ltr" placeholder="meta-llama/llama-4-scout-17b-16e-instruct"></label>
+            <label class="field"><span>OpenRouter (نص)</span><input id="ad-m-openrouter" dir="ltr" placeholder="meta-llama/llama-3.3-70b-instruct:free"></label>
+            <label class="field"><span>OpenRouter (صور)</span><input id="ad-m-openrouterVision" dir="ltr" placeholder="google/gemma-3-27b-it:free"></label>
+          </div>
+        </details>
+
+        <label class="check">
+          <input type="checkbox" id="ad-local">
+          <span>وضع الاختبار المحلي: يحفظ المفاتيح في هذا المتصفح فقط ويتصل بالمزودات مباشرة (للتجربة قبل نشر Cloud Function — لا تستخدمه للمستخدمين).</span>
+        </label>
+
+        <div id="admin-msg" class="form-error hidden"></div>
+        <button id="admin-save" class="btn-primary big">حفظ الإعدادات</button>
+      </div>
+
+      <div id="tab-stats" class="tab-body hidden">
+        <div class="stat-cards">
+          <div class="stat"><b id="st-total">–</b><span>إجمالي المستخدمين</span></div>
+          <div class="stat"><b id="st-active">–</b><span>نشطون الآن</span></div>
+          <div class="stat"><b id="st-msgs">–</b><span>إجمالي الرسائل</span></div>
+        </div>
+        <div class="row-between"><h3>الأكثر استخداماً</h3><button id="st-refresh" class="btn-ghost">تحديث ↻</button></div>
+        <div id="st-list" class="st-list"></div>
+      </div>
+    </div>
+  </div>
+
+  <div id="dialog" class="modal hidden"></div>
+  <div id="toast" class="toast"></div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/marked@12.0.2/marked.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/dompurify@3.1.6/dist/purify.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+<script type="module" src="js/app.js"></script>
+</body>
+</html>
