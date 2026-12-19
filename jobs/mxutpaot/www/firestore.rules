@@ -1,0 +1,30 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() { return request.auth != null; }
+    function registered() { return signedIn() && request.auth.token.firebase.sign_in_provider != 'anonymous'; }
+    function isAdmin() { return registered() && request.auth.token.email == 'zozkatik@gmail.com'; }
+
+    // مفاتيح الـ API: لا يقرؤها ولا يكتبها إلا الأدمن (والخادم عبر Admin SDK الذي يتجاوز القواعد)
+    match /config/secrets {
+      allow read, write: if isAdmin();
+    }
+
+    // علامات "المفتاح محفوظ" فقط (بدون المفاتيح نفسها)
+    match /config/public {
+      allow read: if signedIn();
+      allow write: if isAdmin();
+    }
+
+    match /users/{userId} {
+      allow read: if registered() && (request.auth.uid == userId || isAdmin());
+      allow create, update: if registered() && request.auth.uid == userId;
+      allow delete: if registered() && (request.auth.uid == userId || isAdmin());
+
+      match /chats/{chatId} {
+        allow read, write: if registered() && request.auth.uid == userId;
+      }
+    }
+  }
+}
