@@ -194,7 +194,7 @@ public class MainActivity extends Activity {
             }).start();
         }
         @JavascriptInterface public void post(final String url, final String auth, final String body, final String cb) {
-            if (url == null || !url.startsWith|| cb == null || !cb.matches("[A-Za-z0-9_]+")) return;
+            if (url == null || !url.startsWith("https://api.onesignal.com/") || cb == null || !cb.matches("[A-Za-z0-9_]+")) return;
             new Thread(new Runnable() {
                 public void run() {
                     int code = -1;
@@ -249,4 +249,139 @@ public class MainActivity extends Activity {
                         if (c != null && c.moveToFirst()) {
                             miss = 0;
                             int s = c.getInt(c.getColumnIndexOrThrow(DownloadManager.COLUMN_STATUS));
-                            long done = c.getLong(c.getColumnIndexOrThrow(DownloadManager.COLUMN_BYTES_DOWNLOAD
+                            long done = c.getLong(c.getColumnIndexOrThrow(DownloadManager.COLUMN_BYTES_DOWNLOADED_SO_FAR));
+                            long tot = c.getLong(c.getColumnIndexOrThrow(DownloadManager.COLUMN_TOTAL_SIZE_BYTES));
+                            int pct = tot > 0 ? (int) (done * 100 / tot) : 0;
+                            if (s == DownloadManager.STATUS_SUCCESSFUL || s == DownloadManager.STATUS_FAILED) go = false;
+                            js("window.dlp&&dlp('" + id + "'," + pct + "," + s + ")");
+                        } else miss++;
+                        if (c != null) c.close();
+                        try { Thread.sleep(400); } catch (Exception e) {}
+                    }
+                }
+            }).start();
+        } catch (Exception e) {
+            js("window.dlp&&dlp('" + id + "',0,16)");
+        }
+    }
+
+    @Override
+    protected void onCreate(Bundle b) {
+        super.onCreate(b);
+        dm = (DownloadManager) getSystemService(Context.DOWNLOAD_SERVICE);
+        w = new WebView(this);
+        setContentView(w);
+        WebSettings s = w.getSettings();
+        s.setJavaScriptEnabled(true);
+        s.setDomStorageEnabled(true);
+        s.setDatabaseEnabled(true);
+        s.setAllowFileAccess(true);
+        s.setMediaPlaybackRequiresUserGesture(false);
+        w.addJavascriptInterface(new Bridge(), "Android");
+        w.setDownloadListener(new DownloadListener() {
+            @Override
+            public void onDownloadStart(String url, String ua, String cd, String mime, long len) {
+                boolean apk = url.toLowerCase().contains(".apk") || (mime != null && mime.contains("android.package-archive"));
+                startDl(url, URLUtil.guessFileName(url, cd, mime), apk ? "apk" : "file");
+            }
+        });
+        w.setWebChromeClient(new WebChromeClient() {
+            @Override
+            public boolean onShowFileChooser(WebView v, ValueCallback<Uri[]> cb, FileChooserParams p) {
+                if (fcb != null) fcb.onReceiveValue(null);
+                fcb = cb;
+                try { startActivityForResult(p.createIntent(), 77); }
+                catch (Exception e) { fcb = null; return false; }
+                return true;
+            }
+        });
+        boolean zipApp = false;
+        try { getAssets().open("zipapp.flag").close(); zipApp = true; } catch (Exception e) {}
+        final androidx.webkit.WebViewAssetLoader loader = zipApp ? new androidx.webkit.WebViewAssetLoader.Builder()
+            .addPathHandler("/assets/", new androidx.webkit.WebViewAssetLoader.AssetsPathHandler(this)).build() : null;
+        w.setWebViewClient(new WebViewClient() {
+            @Override
+            public WebResourceResponse shouldInterceptRequest(WebView v, WebResourceRequest r) {
+                if (loader != null) return loader.shouldInterceptRequest(r.getUrl());
+                return null;
+            }
+            @Override
+            public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) {
+                Uri u = r.getUrl();
+                String sc = u.getScheme();
+                if ("http".equals(sc) || "https".equals(sc) || "file".equals(sc)) return false;
+                try { startActivity(new Intent(Intent.ACTION_VIEW, u)); } catch (Exception e) {}
+                return true;
+            }
+        });
+        BroadcastReceiver rc = new BroadcastReceiver() {
+            @Override
+            public void onReceive(Context c, Intent i) {
+                long did = i.getLongExtra(DownloadManager.EXTRA_DOWNLOAD_ID, -1);
+                if (!ids.containsKey(did) || "file".equals(ids.get(did))) return;
+                Uri u = dm.getUriForDownloadedFile(did);
+                if (u == null) return;
+                Intent in = new Intent(Intent.ACTION_VIEW);
+                in.setDataAndType(u, "application/vnd.android.package-archive");
+                in.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_ACTIVITY_NEW_TASK);
+                try { startActivity(in); } catch (Exception e) {}
+            }
+        };
+        IntentFilter f = new IntentFilter(DownloadManager.ACTION_DOWNLOAD_COMPLETE);
+        if (Build.VERSION.SDK_INT >= 33) registerReceiver(rc, f, Context.RECEIVER_EXPORTED);
+        else registerReceiver(rc, f);
+        w.loadUrl(zipApp ? "https://appassets.androidplatform.net/assets/index.html" : "file:///android_asset/index.html");
+        OneSignal.getNotifications().requestPermission(false, Continue.none());
+        OneSignal.getNotifications().addClickListener(new INotificationClickListener() {
+            @Override
+            public void onClick(INotificationClickEvent e) {
+                JSONObject d = e.getNotification().getAdditionalData();
+                if (d != null) {
+                    String id = d.optString("appId", "");
+                    if (!id.isEmpty()) {
+                        pendingApp = id;
+                        js("window.openApp&&openApp('" + id + "')");
+                    }
+                }
+            }
+        });
+    }
+
+    @Override
+    protected void onActivityResult(int rq, int rs, Intent d) {
+        if (rq == 78) {
+            if (rs == RESULT_OK && d != null && d.getData() != null) {
+                Uri u = d.getData();
+                try { getContentResolver().takePersistableUriPermission(u, Intent.FLAG_GRANT_READ_URI_PERMISSION); } catch (Exception e) {}
+                String name = "app.apk";
+                long size = 0;
+                Cursor cu = getContentResolver().query(u, null, null, null, null);
+                try {
+                    if (cu != null && cu.moveToFirst()) {
+                        int ni = cu.getColumnIndex(OpenableColumns.DISPLAY_NAME);
+                        int si = cu.getColumnIndex(OpenableColumns.SIZE);
+                        if (ni >= 0 && !cu.isNull(ni)) name = cu.getString(ni);
+                        if (si >= 0 && !cu.isNull(si)) size = cu.getLong(si);
+                    }
+                } finally { if (cu != null) cu.close(); }
+                getSharedPreferences("st", MODE_PRIVATE).edit().putString("apkUri", u.toString()).putString("apkName", name).putLong("apkSize", size).apply();
+                js("window.apkPicked&&apkPicked(" + JSONObject.quote(name) + "," + size + ")");
+            }
+            return;
+        }
+        if (rq == 77 && fcb != null) {
+            fcb.onReceiveValue(WebChromeClient.FileChooserParams.parseResult(rs, d));
+            fcb = null;
+        } else super.onActivityResult(rq, rs, d);
+    }
+
+    @Override
+    public void onBackPressed() {
+        w.evaluateJavascript("(window.onBack?onBack():false)", new ValueCallback<String>() {
+            public void onReceiveValue(String v) {
+                if ("true".equals(v)) return;
+                if (w.canGoBack()) w.goBack(); else finish();
+            }
+        });
+    }
+}
