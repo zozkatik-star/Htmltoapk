@@ -24,10 +24,6 @@ import android.webkit.WebResourceResponse;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
-import com.onesignal.Continue;
-import com.onesignal.OneSignal;
-import com.onesignal.notifications.INotificationClickEvent;
-import com.onesignal.notifications.INotificationClickListener;
 import java.util.HashMap;
 import org.json.JSONObject;
 
@@ -53,11 +49,6 @@ public class MainActivity extends Activity {
             Intent c = Intent.createChooser(i, "مشاركة");
             c.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
             startActivity(c);
-        }
-        @JavascriptInterface public void tag(String k, String v) { OneSignal.getUser().addTag(k, v); }
-        @JavascriptInterface public void push(boolean on) {
-            if (on) OneSignal.getUser().getPushSubscription().optIn();
-            else OneSignal.getUser().getPushSubscription().optOut();
         }
         @JavascriptInterface public String pending() { String p = pendingApp; pendingApp = ""; return p; }
         @JavascriptInterface public void pickApk() {
@@ -89,6 +80,12 @@ public class MainActivity extends Activity {
                 String v = getPackageManager().getPackageInfo(pkg, 0).versionName;
                 return v == null ? "installed" : v;
             } catch (Exception e) { return ""; }
+        }
+        @JavascriptInterface public String pkgTime(String pkg) {
+            try {
+                if (pkg == null || !pkg.matches("[A-Za-z0-9_.]+")) return "0";
+                return String.valueOf(getPackageManager().getPackageInfo(pkg, 0).lastUpdateTime);
+            } catch (Exception e) { return "0"; }
         }
         @JavascriptInterface public void uninstall(final String pkg) {
             if (pkg == null || !pkg.matches("[A-Za-z0-9_.]+")) return;
@@ -331,20 +328,6 @@ public class MainActivity extends Activity {
         if (Build.VERSION.SDK_INT >= 33) registerReceiver(rc, f, Context.RECEIVER_EXPORTED);
         else registerReceiver(rc, f);
         w.loadUrl(zipApp ? "https://appassets.androidplatform.net/assets/index.html" : "file:///android_asset/index.html");
-        OneSignal.getNotifications().requestPermission(false, Continue.none());
-        OneSignal.getNotifications().addClickListener(new INotificationClickListener() {
-            @Override
-            public void onClick(INotificationClickEvent e) {
-                JSONObject d = e.getNotification().getAdditionalData();
-                if (d != null) {
-                    String id = d.optString("appId", "");
-                    if (!id.isEmpty()) {
-                        pendingApp = id;
-                        js("window.openApp&&openApp('" + id + "')");
-                    }
-                }
-            }
-        });
     }
 
     @Override
