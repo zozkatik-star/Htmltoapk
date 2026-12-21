@@ -202,6 +202,8 @@ header h1 em{font-style:normal;background:linear-gradient(135deg,var(--p1),var(-
 .note{margin-top:12px;font-size:12px;color:var(--mut);line-height:1.7}
 #toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:#000d;border:1px solid var(--line);padding:10px 16px;border-radius:14px;font-size:14px;z-index:60;opacity:0;pointer-events:none;transition:opacity .25s;max-width:88vw;text-align:center}
 #toast.on{opacity:1}
+#offl{position:fixed;inset:0;z-index:90;display:flex;align-items:center;justify-content:center;padding:26px;background:rgba(5,7,14,.78);backdrop-filter:blur(3px)}#offl.hidden{display:none}#offl .ob{text-align:center;max-width:340px}#offl .oi{font-size:64px}#offl h2{margin:10px 0 8px;font-size:27px;line-height:1.5;font-weight:900;background:linear-gradient(135deg,#ff8a8a,#ffd24a);-webkit-background-clip:text;background-clip:text;color:transparent}#offl p{margin:0 0 16px;color:var(--mut);font-size:16px;line-height:1.7}#offl button{padding:12px 26px;border-radius:14px;background:linear-gradient(135deg,var(--p1),var(--p2));color:#fff;font:inherit;font-weight:800}
+#lbBar{position:absolute;left:0;right:0;bottom:0;padding:12px 14px calc(14px + env(safe-area-inset-bottom));display:flex;gap:10px;justify-content:center;background:linear-gradient(transparent,#000c)}#lbBar.hidden{display:none}#lbBar a,#lbBar button{padding:11px 16px;border-radius:13px;background:#ffffff22;color:#fff;font:inherit;font-weight:700;font-size:14px;text-decoration:none;border:1px solid #ffffff33}
 @media(prefers-reduced-motion:reduce){*{animation-duration:.01s!important;animation-delay:0s!important;transition-duration:.01s!important}}
 
 /* ===== VIP / limits ===== */
@@ -297,6 +299,7 @@ header h1 em{font-style:normal;background:linear-gradient(135deg,var(--p1),var(-
 .gact{display:flex;gap:6px;margin-top:6px;flex-wrap:wrap}
 .gact button{padding:7px 12px;border-radius:12px;background:var(--card2);font-size:13px}
 .gact button:active{background:var(--line)}
+#guestBtn{margin-top:2px}.pi.ld{min-width:70px;display:flex;align-items:center;justify-content:center;color:var(--mut);font-size:12px}.pi.er{color:#f87171;font-size:12px;padding:6px;max-width:220px}
 </style>
 <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore-compat.js"></script>
@@ -314,6 +317,7 @@ header h1 em{font-style:normal;background:linear-gradient(135deg,var(--p1),var(-
     <input id="pwIn" type="password" maxlength="40" placeholder="كلمة المرور (4 أحرف على الأقل)" autocomplete="new-password" enterkeyhint="go">
     <div id="loginErr"></div>
     <button class="btn" type="submit" id="loginBtn">إنشاء الحساب</button>
+    <button class="lnk" type="button" id="guestBtn">المتابعة بدون حساب</button>
     <button class="lnk" type="button" id="modeLink">عندي حساب بالفعل</button>
   </form>
 </div>
@@ -341,7 +345,7 @@ header h1 em{font-style:normal;background:linear-gradient(135deg,var(--p1),var(-
       <button class="cb" id="send" aria-label="إرسال"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M2 21l21-9L2 3v7l15 2-15 2z"/></svg></button>
     </div>
     <div id="recBar"><i class="rd"></i><span class="t">جاري التسجيل… <b id="recTime">0:00</b></span><button id="recCancel">إلغاء</button><button id="recOk">إرسال</button></div>
-    <input type="file" id="file" class="hidden" multiple accept="image/*,video/*">
+    <input type="file" id="file" class="hidden" accept="image/*,video/*">
     <input type="file" id="audioIn" class="hidden" accept="audio/*" capture>
   </div>
 </div>
@@ -391,7 +395,7 @@ header h1 em{font-style:normal;background:linear-gradient(135deg,var(--p1),var(-
 </div>
 
 <div id="micAsk" class="hidden"><div class="mbx"><div class="mi">🎤</div><h3 id="maT"></h3><p id="maP"></p><div class="mrow"><button id="maOk" type="button"></button><button id="maAlt" type="button"></button><button id="maX" type="button">إغلاق</button></div></div></div>
-<div id="lightbox" class="hidden"><img id="lbImg" alt=""></div>
+<div id="lightbox" class="hidden"><img id="lbImg" alt=""><div id="lbBar" class="hidden"><a id="lbDl" download="codeline.jpg" href="#">⬇️ تنزيل الصورة</a><button id="lbCp" type="button">📋 نسخ الصورة</button></div></div>
 
 <div id="fbSend" class="mdl hidden">
   <div class="box">
@@ -429,6 +433,7 @@ header h1 em{font-style:normal;background:linear-gradient(135deg,var(--p1),var(-
   </div>
 </div>
 <div id="toast"></div>
+<div id="offl" class="hidden"><div class="ob"><div class="oi">📡</div><h2>لا يتوفر اتصال بالإنترنت الآن</h2><p>اتصل بالإنترنت وحاول مرة أخرى</p><button id="offOk" type="button">حاول مرة أخرى</button></div></div>
 
 <script>
 'use strict';
@@ -518,7 +523,7 @@ async function cloudAuth(mode,name,pw){
   }
 }
 async function beat(){
-  if(document.hidden||!USER||!DB)return;
+  if(document.hidden||!USER||!DB||USER.guest)return;
   try{await DB.collection(COL.u).doc(USER.id).update({lastSeen:Date.now()})}catch(e){}
 }
 
@@ -532,10 +537,15 @@ function setAuthMode(m){
   $('pwIn').autocomplete=m==='new'?'new-password':'current-password';
   $('loginErr').textContent='';
 }
+$('guestBtn').onclick=()=>{
+  let g=store.get('cl_guest',null);if(!g){g={id:'g_'+Math.random().toString(36).slice(2,10)+Date.now().toString(36)};store.set('cl_guest',g)}
+  USER={id:g.id,name:'ضيف',guest:true};store.set('cl_isg',1);enterApp();
+};
 $('modeLink').onclick=()=>setAuthMode(authMode==='new'?'login':'new');
 const RESUME=document.documentElement.classList.contains('resume');
 window.addEventListener('load',async()=>{
-  const sn=session();
+  const sn=session(),gst=store.get('cl_guest',null);
+  if(!sn&&gst&&store.get('cl_isg',0)){USER={id:gst.id,name:'ضيف',guest:true};if(RESUME)enterApp();else setTimeout(enterApp,1600);return}
   if(sn&&RESUME){
     USER={id:sn.id,name:sn.name};enterApp();
     if(DB)DB.collection(COL.u).doc(sn.id).get().then(d=>{if(!d.exists||d.data().pw!==sn.h){store.set('cl_sess',null);location.reload()}}).catch(()=>{});
@@ -570,7 +580,7 @@ const slim=c=>({uid:USER.id,id:c.id,title:c.title,updated:c.updated,messages:c.m
 })});
 let syncT=null;const dirty=new Set();
 function syncChat(c){
-  if(!DB||!USER||!c||!c.messages.length)return;
+  if(!DB||!USER||USER.guest||!c||!c.messages.length)return;
   dirty.add(c.id);clearTimeout(syncT);syncT=setTimeout(flushSync,1500);
 }
 async function flushSync(){
@@ -581,7 +591,7 @@ async function flushSync(){
   }
 }
 async function pullChats(){
-  if(!DB)return;
+  if(!DB||(USER&&USER.guest))return;
   try{
     const qs=await DB.collection(COL.c).where('uid','==',USER.id).get();
     const inCloud=new Set();let changed=false;
@@ -624,7 +634,7 @@ function openChat(id,np){
 function delChat(id){
   if(busy)return;
   if(!confirm('حذف هذه المحادثة؟'))return;
-  if(DB)DB.collection(COL.c).doc(USER.id+'_'+id).delete().catch(()=>{});
+  if(DB&&!USER.guest)DB.collection(COL.c).doc(USER.id+'_'+id).delete().catch(()=>{});
   chats=chats.filter(c=>c.id!==id);
   if(cur&&cur.id===id){cur=null;newChat()}
   saveChats();renderList();
@@ -681,10 +691,13 @@ const IC={
   down:'<svg viewBox="0 0 24 24" style="transform:scaleY(-1)">'+THUMB+'</svg>',
   fb:'<svg viewBox="0 0 24 24"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/><path d="M8.5 11h7M8.5 14h4"/></svg>'
 };
+IC.dl='<svg viewBox="0 0 24 24"><path d="M12 4v10"/><path d="M7.5 10.5L12 15l4.5-4.5"/><path d="M5 19h14"/></svg>';
+IC.share='<svg viewBox="0 0 24 24"><circle cx="18" cy="5.5" r="2.6"/><circle cx="6" cy="12" r="2.6"/><circle cx="18" cy="18.5" r="2.6"/><path d="M8.3 10.8l7.4-4M8.3 13.2l7.4 4"/></svg>';
 IC.edit='<svg viewBox="0 0 24 24"><path d="M4 20h4L19 9a2.1 2.1 0 0 0-3-3L5 17v3z"/><path d="M14.5 7.5l2 2"/></svg>';
 function actsHTML(m,i){
-  return '<div class="acts">'+
+  return '<div class="acts">'+(m.gen&&m.gen.url?'<button data-a="save" data-i="'+i+'" aria-label="تنزيل الصورة" title="تنزيل الصورة">'+IC.dl+'</button>':'')+
     '<button data-a="copy" data-i="'+i+'" aria-label="نسخ" title="نسخ">'+IC.copy+'</button>'+
+    '<button data-a="share" data-i="'+i+'" aria-label="مشاركة" title="مشاركة">'+IC.share+'</button>'+
     '<button data-a="up" data-i="'+i+'" class="'+(m.vote==='up'?'on':'')+'" aria-label="أعجبني" title="أعجبني">'+IC.up+'</button>'+
     '<button data-a="down" data-i="'+i+'" class="dn'+(m.vote==='down'?' on':'')+'" aria-label="لم يعجبني" title="لم يعجبني">'+IC.down+'</button>'+
     '<button data-a="fb" data-i="'+i+'" aria-label="إرسال ملاحظات" title="إرسال ملاحظات">'+IC.fb+'</button></div>';
@@ -753,12 +766,12 @@ $('msgs').addEventListener('click',e=>{
   const ab=e.target.closest('.acts button');if(ab){act(ab.dataset.a,+ab.dataset.i,ab);return}
   const gb=e.target.closest('.gact button');if(gb){genAct(gb.dataset.g,+gb.dataset.i);return}
   const gbad=e.target.closest('.gen.bad');if(gbad){genRetry(gbad.dataset.ts,false);return}
-  const zi=e.target.closest('.imgs img, .vp img, .gen.done .gimg');if(zi){$('lbImg').src=zi.src;$('lightbox').classList.remove('hidden');return}
+  const zi=e.target.closest('.imgs img, .vp img, .gen.done .gimg');if(zi){$('lbImg').src=zi.src;$('lbBar').classList.add('hidden');$('lightbox').classList.remove('hidden');return}
   const c=e.target.closest('.cp');
   if(c){const code=c.parentElement.querySelector('code').textContent;
     copyText(code).then(()=>{c.textContent='تم ✓';setTimeout(()=>c.textContent='نسخ',1500)}).catch(()=>toast('تعذّر النسخ'));}
 });
-$('lightbox').onclick=()=>$('lightbox').classList.add('hidden');
+$('lightbox').onclick=e=>{if(e.target.closest('#lbBar'))return;$('lightbox').classList.add('hidden')};
 let raf=0;
 function liveUpdate(am){
   if(raf)return;
@@ -793,7 +806,13 @@ function buildMsgs(chat){
 async function streamChat(msgs,model,onDelta,signal,o){
   o=o||{};const base=o.base||API,key=o.key||cfg().key;
   if(!key)throw new Error(NOKEY());
-  const r=await fetch(base+'/chat/completions',{method:'POST',signal,headers:Object.assign({'Content-Type':'application/json',Authorization:'Bearer '+key},o.hdr||{}),body:JSON.stringify({model,messages:msgs,stream:true,temperature:0.7})});
+  const ctl=new AbortController(),onAb=()=>ctl.abort();let timedOut=false;
+  if(signal){if(signal.aborted)ctl.abort();else signal.addEventListener('abort',onAb)}
+  const tmr=setTimeout(()=>{timedOut=true;ctl.abort()},30000);
+  let r;
+  try{r=await fetch(base+'/chat/completions',{method:'POST',signal:ctl.signal,headers:Object.assign({'Content-Type':'application/json',Authorization:'Bearer '+key},o.hdr||{}),body:JSON.stringify({model,messages:msgs,stream:true,temperature:0.7})})}
+  catch(e){if(timedOut)throw new Error('الاتصال بطيء جدًا، حاول مرة أخرى');throw e}
+  finally{clearTimeout(tmr)}
   if(!r.ok){let t='';try{const j=await r.json();t=(j.error&&j.error.message)||''}catch(e){}throw new Error(t||('خطأ '+r.status))}
   const rd=r.body.getReader(),dec=new TextDecoder();let buf='';
   while(true){
@@ -888,7 +907,10 @@ async function runAI(w){
     await aiStream(msgs,vision,d=>{am.content+=d;liveUpdate(am)},ctrl.signal);
     if(!am.content&&!myC.signal.aborted){am.err=true;am.content='⚠️ لم يصلني رد من الذكاء الاصطناعي، حاول مرة أخرى'}
   }catch(e){
-    if(e.name!=='AbortError'){am.err=true;am.content=(am.content?am.content+'\n\n':'')+'⚠️ '+(e.message==='Failed to fetch'?'تعذّر الاتصال بالإنترنت':e.message)}
+    if(e.name!=='AbortError'){
+      if(!am.content&&(NETERR.test(e.message||'')||navigator.onLine===false)){showOffline()}
+      else{am.err=true;am.content=(am.content?am.content+'\n\n':'')+'⚠️ '+(NETERR.test(e.message||'')?'انقطع الاتصال بالإنترنت':e.message)}
+    }
   }
   setBusy(false);ctrl=null;
   if(w&&(am.err||!am.content))refundQuota(w);
@@ -896,6 +918,17 @@ async function runAI(w){
   cur.updated=Date.now();saveChats();renderMsgs('keep');renderList();
 }
 let qBusy=false;
+const SHARE_TXT='\n\nحمل تطبيق ذكاء اصطناعي كود لاين الآن من الرابط👇\nhttps://github.com/zozkatik-star/Htmltoapk/releases/download/bmxwzedm0/app-mxwzedm0.apk';
+const withTO=(p,ms,fb)=>Promise.race([p,new Promise(r=>setTimeout(()=>r(fb),ms))]);
+const NETERR=/failed to fetch|networkerror|load failed|network request|network error|err_internet|err_name/i;
+let offT=null;
+function showOffline(){
+  $('offl').classList.remove('hidden');clearTimeout(offT);
+  offT=setTimeout(hideOffline,12000);
+}
+function hideOffline(){$('offl').classList.add('hidden');clearTimeout(offT)}
+$('offOk').onclick=hideOffline;
+window.addEventListener('online',()=>{if(!$('offl').classList.contains('hidden')){hideOffline();toast('رجع الاتصال ✓ حاول مرة أخرى')}});
 function msgWeight(text,imgs,files){
   let w=1;if((text||'').length>1500)w++;
   w+=2*(imgs?imgs.length:0)+(files?files.length:0);return Math.min(w,8);
@@ -903,22 +936,32 @@ function msgWeight(text,imgs,files){
 async function send(text){
   text=(text||'').trim();
   if(busy||qBusy)return;
-  if(!text&&!pend.images.length&&!pend.files.length&&!pend.vids.length){if(imgMode)toast('اكتب وصف الصورة التي تريدها');return}
+  if(!text&&!pend.images.length&&!pend.files.length&&!pend.vids.length)return;
+  if(navigator.onLine===false){showOffline();return}
   const hasAtt=pend.images.length||pend.files.length||pend.vids.length;
-  if(hasAtt&&imgMode){imgMode=false;renderImgChip()}
-  if(!hasAtt&&text&&(imgMode||isImgReq(text))){await genImage(text);return}
-  qBusy=true;const w=msgWeight(text,pend.images.concat(pendFrames()),pend.files);
-  const q=await takeQuota(w);qBusy=false;
-  if(!q.ok){showLimit(q.until);return}
+  if(!hasAtt&&text&&isImgReq(text)){await genImage(text);return}
   if(!cur)newChat();
+  const w=msgWeight(text,pend.images.concat(pendFrames()),pend.files);
   const um={role:'user',content:text,ts:Date.now()};
   if(pend.images.length)um.images=pend.images;
   if(pend.files.length)um.files=pend.files;
   if(pend.vids.length){um.vids=pend.vids.map(v=>({name:v.name,poster:v.poster}));um.vframes=pendFrames();pend.vids.forEach((v,j)=>{if(v.url)VIDURL[um.ts+':'+j]=v.url})}
+  const oldPend=pend,oldTitle=cur.title;
+  /* تظهر الرسالة فورًا، وفحص الحد يجري بعدها بمهلة قصيرة حتى لا يعلق الإرسال */
   pend=newPend();renderPend();store.set('cl_draft','');
   cur.messages.push(um);
   if(cur.title==='محادثة جديدة')cur.title=(text||(um.files&&um.files[0].name)||(um.vids&&um.vids[0].name)||'صورة').slice(0,32);
   $('ta').value='';autosize();
+  renderMsgs();renderList();anchorReply();
+  setBusy(true);
+  qBusy=true;const q=await withTO(takeQuota(w),1800,{ok:true});qBusy=false;
+  if(!q.ok){
+    setBusy(false);
+    const k=cur.messages.indexOf(um);if(k>=0)cur.messages.splice(k,1);
+    cur.title=oldTitle;pend=oldPend;renderPend();$('ta').value=text;autosize();
+    renderMsgs('keep');renderList();showLimit(q.until);return;
+  }
+  setBusy(false);
   await runAI(w);
 }
 $('send').onclick=()=>{if(busy&&ctrl)ctrl.abort();else send($('ta').value)};
@@ -935,14 +978,15 @@ const pendFrames=()=>pend.vids.reduce((a,v)=>a.concat(v.frames),[]);
 const capLeft=()=>5-pend.images.length-pendFrames().length;
 function loadImg(url){return new Promise((res,rej)=>{const im=new Image();im.onload=()=>res(im);im.onerror=()=>rej(new Error('img'));im.src=url})}
 async function readImage(file){
-  let url=URL.createObjectURL(file);
+  let url='',im;
   try{
-    let im;
-    try{im=await loadImg(url)}catch(e0){
-      URL.revokeObjectURL(url);
-      url=await new Promise((res,rej)=>{const fr=new FileReader();fr.onload=()=>res(fr.result);fr.onerror=()=>rej(new Error('read'));fr.readAsDataURL(file)});
-      im=await loadImg(url);
-    }
+    url=await new Promise((res,rej)=>{const fr=new FileReader();fr.onload=()=>res(fr.result);fr.onerror=()=>rej(new Error('read'));fr.readAsDataURL(file)});
+    im=await loadImg(url);
+  }catch(e0){
+    url=URL.createObjectURL(file);
+    im=await loadImg(url);
+  }
+  try{
     const W=im.naturalWidth,H=im.naturalHeight,sc=Math.min(1,1024/Math.max(W,H)),w=Math.max(1,Math.round(W*sc)),h=Math.max(1,Math.round(H*sc));
     let src=im;
     if(window.createImageBitmap&&sc<1){try{src=await createImageBitmap(file,{resizeWidth:w,resizeHeight:h,resizeQuality:'medium'})}catch(e){src=im}}
@@ -951,7 +995,7 @@ async function readImage(file){
     if(src!==im&&src.close)src.close();
     im.src='';
     return c.toDataURL('image/jpeg',.78);
-  }finally{URL.revokeObjectURL(url)}
+  }finally{if(url.indexOf('blob:')===0)URL.revokeObjectURL(url)}
 }
 async function readVideo(file,n){
   const url=URL.createObjectURL(file);
@@ -987,8 +1031,8 @@ $('clip').onclick=()=>{
 };
 $('file').addEventListener('change',async e=>{
   store.set('cl_pick',0);
-  const files=[...e.target.files];
-  if(files.length)toast('جاري تجهيز المرفقات…',6000);
+  const files=[...e.target.files].slice(0,1);
+  if(files.length){pend=newPend();$('pend').innerHTML='<div class="pi ld">⏳ جاري التجهيز…</div>'}
   const isImgF=f=>/^image\//.test(f.type)||/\.(jpe?g|png|webp|gif|bmp|heic|heif|avif)$/i.test(f.name||'');
   const isVidF=f=>/^video\//.test(f.type)||/\.(mp4|mov|webm|3gp|mkv|m4v)$/i.test(f.name||'');
   for(const f of files){
@@ -1003,7 +1047,7 @@ $('file').addEventListener('change',async e=>{
         pend.vids.push(await readVideo(f,Math.min(3,c)));
         $('toast').classList.remove('on');
       }else toast('اختر صورًا أو فيديوهات فقط');
-    }catch(err){toast('تعذّرت قراءة الملف'+(err&&err.message?' ('+err.message+')':''),4000)}
+    }catch(err){renderPend();$('pend').insertAdjacentHTML('beforeend','<div class="pi er">⚠️ تعذّر تجهيز الصورة، جرّب صورة أخرى</div>');toast('تعذّرت قراءة الملف'+(err&&err.message?' ('+err.message+')':''),4000);continue}
     renderPend();
   }
   e.target.value='';
@@ -1214,6 +1258,8 @@ function startEdit(i,btn){
 function act(k,i,btn){
   const m=cur.messages[i];if(!m)return;
   if(k==='edit'){if(!busy)startEdit(i,btn);return}
+  if(k==='save'){genSave(m);return}
+  if(k==='share'){shareMsg(m);return}
   if(k==='copy'){copyText(m.content).then(()=>toast('تم نسخ الرد ✓'),()=>toast('تعذّر النسخ'));return}
   if(k==='fb'){fbTarget=i;$('fbText').value='';$('fbSend').classList.remove('hidden');setTimeout(()=>$('fbText').focus(),150);return}
   m.vote=m.vote===k?null:k;
@@ -1293,7 +1339,7 @@ function openDrawer(){renderList();$('drawer').classList.add('on');$('shade').cl
 function closeDrawer(){$('drawer').classList.remove('on');$('shade').classList.remove('on')}
 $('menuBtn').onclick=openDrawer;$('shade').onclick=closeDrawer;
 $('newBtn').onclick=()=>{if(!busy)newChat()};$('newBtn2').onclick=()=>{if(!busy)newChat()};
-$('logout').onclick=()=>{if(confirm('تسجيل الخروج؟ محادثاتك ستبقى محفوظة على هذا الجهاز.')){store.set('cl_sess',null);location.reload()}};
+$('logout').onclick=()=>{if(confirm('تسجيل الخروج؟ محادثاتك ستبقى محفوظة على هذا الجهاز.')){store.set('cl_sess',null);store.set('cl_isg',0);location.reload()}};
 
 /* ---------- الأدمن ---------- */
 function ago(t){
@@ -1380,7 +1426,7 @@ function quotaInfo(){
   return{blocked:false,left:Math.max(0,L-used),L};
 }
 async function takeQuota(w){
-  if(!DB||!USER||isAdmin(USER)||isVip())return{ok:true};
+  if(!DB||!USER||USER.guest||isAdmin(USER)||isVip())return{ok:true};
   const L=limitOf(),ref=DB.collection(COL.u).doc(USER.id);
   try{
     return await DB.runTransaction(async tx=>{
@@ -1480,7 +1526,9 @@ function renderVip(){
   }
   b.innerHTML=h;
 }
-function openVip(){vipStep='plan';renderVip();$('vip').classList.remove('hidden');$('vip').scrollTop=0}
+function openVip(){
+  if(USER&&USER.guest){toast('سجّل حسابًا أولًا للاشتراك في VIP 👑',3500);return}
+ vipStep='plan';renderVip();$('vip').classList.remove('hidden');$('vip').scrollTop=0}
 function closeVip(){$('vip').classList.add('hidden')}
 $('vipBtn').innerHTML=crownSVG('#3a2300',false)+'VIP';
 $('vipBtn').onclick=openVip;
@@ -1507,7 +1555,7 @@ async function submitOrder(btn){
   }catch(e){toast(dbErr(e),4500);btn.disabled=false;btn.textContent='طلب الدفع'}
 }
 function startSelfListener(){
-  if(!DB||!USER||selfUnsub)return;
+  if(!DB||!USER||USER.guest||selfUnsub)return;
   selfUnsub=DB.collection(COL.u).doc(USER.id).onSnapshot(sn=>{
     UD=sn.exists?sn.data():null;
     const v=isVip();
@@ -1527,7 +1575,7 @@ function startSelfListener(){
 let ORD=[],ordUnsub=null,ordFilter='pending',ordFirst=true;
 const ORD_L={pending:'قيد المراجعة',approved:'تم التفعيل',rejected:'مرفوض',revoked:'تم سحب الباقة'};
 function startOrdersListener(){
-  if(!DB||!USER||!isAdmin(USER)||ordUnsub)return;
+  if(!DB||!USER||USER.guest||!isAdmin(USER)||ordUnsub)return;
   ordUnsub=DB.collection(COL.o).orderBy('ts','desc').limit(200).onSnapshot(sn=>{
     if(!ordFirst)sn.docChanges().forEach(c=>{if(c.type==='added'&&c.doc.data().status==='pending')toast('💳 طلب دفع جديد من '+(c.doc.data().user||''),4500)});
     ordFirst=false;ORD=sn.docs.map(d=>d.data());
@@ -1603,6 +1651,7 @@ function imgLeft(){
   const d=UD||{};return Math.max(0,IMG_LIMIT-(d.iDay===todayStr()?(d.iUsed||0):0));
 }
 async function takeImg(){
+  if(USER&&USER.guest){const t=todayStr(),g=store.get('cl_gimg',{d:'',n:0});const n=g.d===t?g.n:0;if(n>=IMG_LIMIT)return{ok:false};store.set('cl_gimg',{d:t,n:n+1});return{ok:true}}
   if(!DB||!USER||isAdmin(USER)||isVip())return{ok:true};
   const ref=DB.collection(COL.u).doc(USER.id);
   try{
@@ -1616,6 +1665,7 @@ async function takeImg(){
   }catch(e){return{ok:true}}
 }
 async function refundImg(){
+  if(USER&&USER.guest){const g=store.get('cl_gimg',null);if(g&&g.n>0)store.set('cl_gimg',{d:g.d,n:g.n-1});return}
   if(!DB||!USER||isAdmin(USER)||isVip())return;
   const ref=DB.collection(COL.u).doc(USER.id);
   try{
@@ -1644,7 +1694,8 @@ async function enhancePrompt(text,signal){
 }
 async function genImage(raw){
   const text=raw.replace(/^🎤\s*/,'').trim();
-  qBusy=true;const r=await takeImg();qBusy=false;
+  if(navigator.onLine===false){showOffline();return}
+  qBusy=true;const r=await withTO(takeImg(),1800,{ok:true});qBusy=false;
   if(!cur)newChat();
   cur.messages.push({role:'user',content:raw,ts:Date.now()});
   if(cur.title==='محادثة جديدة')cur.title=text.slice(0,32);
@@ -1673,7 +1724,7 @@ function genHTML(m){
 }
 function gactHTML(m,i){
   if(!m.gen||!m.gen.url)return '';
-  return '<div class="gact"><button data-g="save" data-i="'+i+'">💾 حفظ</button><button data-g="redo" data-i="'+i+'">🔄 صورة مختلفة</button></div>';
+  return '<div class="gact"><button data-g="redo" data-i="'+i+'">🔄 صورة مختلفة</button></div>';
 }
 const genEl=ts=>document.querySelector('#msgs .gen[data-ts="'+ts+'"]');
 const genMsg=ts=>cur&&cur.messages.find(x=>String(x.ts)===String(ts));
@@ -1712,9 +1763,51 @@ function genOk(g){
   g.classList.add('done');
   const m=genMsg(ts);if(m&&m.gen&&m.gen.fresh){m.gen.fresh=false;m.gen.tries=0;saveChats()}
 }
+const OR_IMG=['google/gemini-2.5-flash-image','google/gemini-2.5-flash-image-preview:free'];
+async function orImage(g,signal){
+  const c=cfg();if(!c.orKey)throw new Error('no key');
+  const ar=g.w===g.h?'1:1':(g.w>g.h?'4:3':'3:4');let last;
+  for(const model of OR_IMG){
+    try{
+      const r=await fetch(OR_API+'/chat/completions',{method:'POST',signal,headers:{'Content-Type':'application/json',Authorization:'Bearer '+c.orKey,'X-Title':'CodeLine AI'},body:JSON.stringify({model,messages:[{role:'user',content:'Generate an image: '+g.prompt}],modalities:['image','text'],image_config:{aspect_ratio:ar}})});
+      const j=await r.json();
+      if(!r.ok)throw new Error((j.error&&j.error.message)||r.status);
+      const m=j.choices&&j.choices[0]&&j.choices[0].message,im=m&&m.images&&m.images[0];
+      const u=im&&((im.image_url&&im.image_url.url)||im.url);
+      if(!u||u.indexOf('data:')!==0)throw new Error('no image');
+      return u;
+    }catch(e){last=e;if(e.name==='AbortError')throw e}
+  }
+  throw last||new Error('fail');
+}
+/* تحويل مؤقت إلى صانع صور OpenRouter عندما تتعطل الخدمة المجانية؛ الصورة التالية تبدأ بالمجانية من جديد */
+async function orGen(m){
+  const ts=String(m.ts);
+  genJobs[ts]={started:true};
+  const e0=genEl(ts);if(e0)e0.classList.remove('bad','done');
+  setGenText(ts,'الخدمة المجانية متوقفة، التحويل لصانع صور بديل… ✨');
+  const ctl=new AbortController(),to=setTimeout(()=>ctl.abort(),70000);
+  try{
+    const u=await orImage(m.gen,ctl.signal);clearTimeout(to);
+    const bm=await createImageBitmap(await (await fetch(u)).blob());
+    const c=document.createElement('canvas');c.width=m.gen.w;c.height=m.gen.h;const g=c.getContext('2d');
+    const sc=Math.max(c.width/bm.width,c.height/bm.height),dw=bm.width*sc,dh=bm.height*sc;
+    g.drawImage(bm,(c.width-dw)/2,(c.height-dh)/2,dw,dh);if(bm.close)bm.close();
+    drawWM(g,c.width,c.height);
+    const out=await new Promise(r=>c.toBlob(r,'image/jpeg',.8));
+    const e=genEl(ts),img=e&&e.querySelector('.gimg');
+    if(!out||!img)throw new Error('gone');
+    m.gen.data=c.toDataURL('image/jpeg',.75);m.gen.url='or:'+m.gen.seed;
+    GENBLOB[ts]=out;img.dataset.bu=URL.createObjectURL(out);img.src=img.dataset.bu;
+  }catch(er){
+    clearTimeout(to);delete genJobs[ts];
+    m.gen.orTried=true;genFail(m);
+  }
+}
 function genFail(m){
   const ts=m.ts,job=genJobs[ts];
   if(job){clearTimeout(job.t);delete genJobs[ts]}
+  if(m.gen.fresh&&!m.gen.orTried&&!m.gen.data&&cfg().orKey){m.gen.orTried=true;orGen(m);return}
   if(!m.gen.fresh){markBad(ts);return}
   if((m.gen.tries||0)<2){
     m.gen.tries=(m.gen.tries||0)+1;m.gen.seed=rndSeed();m.gen.url=polUrl(m.gen);saveChats();
@@ -1738,7 +1831,7 @@ async function genRetry(ts,fresh){
     m.gen.charged=true;
   }
   const job=genJobs[ts];if(job){clearTimeout(job.t);delete genJobs[ts]}
-  m.gen.seed=rndSeed();m.gen.url=polUrl(m.gen);m.gen.fresh=true;m.gen.tries=0;saveChats();
+  delete m.gen.data;m.gen.orTried=false;m.gen.seed=rndSeed();m.gen.url=polUrl(m.gen);m.gen.fresh=true;m.gen.tries=0;saveChats();
   e.classList.remove('bad','done');img.classList.remove('ok');img.removeAttribute('src');
   setGenText(ts,'جاري تجهيز الرسم…');scheduleLoad(m);
 }
@@ -1762,6 +1855,11 @@ function drawWM(g,W,H){
 }
 async function fetchGen(m){
   const ts=String(m.ts),url=m.gen.url;
+  if(m.gen.data){
+    const e0=genEl(ts),i0=e0&&e0.querySelector('.gimg');if(!i0)return;
+    try{const b=await (await fetch(m.gen.data)).blob();GENBLOB[ts]=b;i0.dataset.bu=URL.createObjectURL(b);i0.src=i0.dataset.bu}catch(x){i0.src=m.gen.data}
+    return;
+  }
   const alive=()=>m.gen&&m.gen.url===url&&genEl(ts);
   let blob;
   try{
@@ -1795,24 +1893,56 @@ async function fetchGen(m){
   if(img.dataset.bu)try{URL.revokeObjectURL(img.dataset.bu)}catch(x){}
   img.dataset.bu=URL.createObjectURL(out);img.src=img.dataset.bu;
 }
+let lbUrl=null;
+function openSaveView(blob,src){
+  $('lbImg').src=src;
+  const bar=$('lbBar');
+  if(lbUrl){try{URL.revokeObjectURL(lbUrl)}catch(e){}lbUrl=null}
+  if(blob){lbUrl=URL.createObjectURL(blob);$('lbDl').href=lbUrl;$('lbDl').style.display='';$('lbCp').onclick=async()=>{
+    try{await navigator.clipboard.write([new ClipboardItem({'image/png':await toPng(blob)})]);toast('تم نسخ الصورة ✓ الصقها في أي تطبيق')}
+    catch(e){toast('النسخ غير مدعوم هنا، جرّب زر التنزيل')}}}
+  else{$('lbDl').style.display='none';$('lbCp').style.display='none'}
+  bar.classList.remove('hidden');$('lightbox').classList.remove('hidden');
+}
+async function toPng(blob){
+  const bm=await createImageBitmap(blob),c=document.createElement('canvas');c.width=bm.width;c.height=bm.height;c.getContext('2d').drawImage(bm,0,0);
+  return new Promise(r=>c.toBlob(r,'image/png'));
+}
 async function genSave(m){
   const ts=String(m.ts);let blob=GENBLOB[ts];
-  if(!blob){
-    toast('جاري تجهيز الصورة…',5000);
-    try{const r=await fetch(m.gen.url);if(r.ok){const b=await r.blob();const bm=await createImageBitmap(b);
-      if(Math.abs(bm.width-m.gen.w)<=2){const c=document.createElement('canvas');c.width=bm.width;c.height=bm.height;const g=c.getContext('2d');g.drawImage(bm,0,0);drawWM(g,bm.width,bm.height);blob=await new Promise(res=>c.toBlob(res,'image/jpeg',.92))}}}catch(e){}
-  }
-  if(!blob){const e=genEl(ts),i=e&&e.querySelector('.gimg');if(i&&i.src){$('lbImg').src=i.src;$('lightbox').classList.remove('hidden')}toast('اضغط مطولًا على الصورة لحفظها',4000);return}
+  const ee=genEl(ts),ii=ee&&ee.querySelector('.gimg'),src=ii&&ii.src;
+  if(!blob&&src){try{blob=await (await fetch(src)).blob()}catch(e){}}
+  if(!blob){if(src)openSaveView(null,src);toast('تعذّر تجهيز الصورة للتنزيل، أعد المحاولة',4000);return}
   const name='codeline-'+Date.now()+'.jpg',file=new File([blob],name,{type:'image/jpeg'});
+  /* 1) قائمة المشاركة (تحتوي "حفظ الصورة") */
   if(navigator.canShare&&navigator.canShare({files:[file]})){
-    try{await navigator.share({files:[file],title:'Code Line AI'});toast('تم ✓ اختر "حفظ الصورة" أو المعرض');return}catch(e){if(e&&e.name==='AbortError')return}
+    try{await navigator.share({files:[file],title:'Code Line AI'});toast('تم ✓');return}catch(e){if(e&&e.name==='AbortError')return}
   }
+  /* 2) تنزيل مباشر */
+  let tried=false;
   try{
     const u=URL.createObjectURL(blob),a=document.createElement('a');
-    a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();
-    setTimeout(()=>URL.revokeObjectURL(u),8000);toast('جاري الحفظ… لو لم تظهر في المعرض اضغط مطولًا على الصورة المفتوحة',4500);
+    a.href=u;a.download=name;a.rel='noopener';document.body.appendChild(a);a.click();a.remove();
+    setTimeout(()=>URL.revokeObjectURL(u),20000);tried=true;
   }catch(e){}
-  const ee=genEl(ts),ii=ee&&ee.querySelector('.gimg');if(ii&&ii.src){setTimeout(()=>{$('lbImg').src=ii.src;$('lightbox').classList.remove('hidden')},900)}
+  /* 3) شاشة حفظ بديلة: زر تنزيل حقيقي + نسخ الصورة */
+  setTimeout(()=>{openSaveView(blob,src);toast(tried?'لو لم يظهر التنزيل اضغط "تنزيل الصورة" بالأسفل':'اضغط "تنزيل الصورة" بالأسفل',5000)},700);
+}
+async function shareMsg(m){
+  const txt=((m.gen?(m.gen.prompt?'':''):'')+(m.content||'')).trim()+SHARE_TXT;
+  try{
+    if(m.gen&&m.gen.url){
+      const ts=String(m.ts);let blob=GENBLOB[ts];
+      const e=genEl(ts),i=e&&e.querySelector('.gimg');
+      if(!blob&&i&&i.src){try{blob=await (await fetch(i.src)).blob()}catch(x){}}
+      if(blob){
+        const f=new File([blob],'codeline.jpg',{type:'image/jpeg'});
+        if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],text:txt,title:'Code Line AI'});return}
+      }
+    }
+    if(navigator.share){await navigator.share({text:txt,title:'Code Line AI'});return}
+  }catch(e){if(e&&e.name==='AbortError')return}
+  copyText(txt).then(()=>toast('تم نسخ النص مع رابط التطبيق ✓ الصقه في أي تطبيق'),()=>toast('المشاركة غير مدعومة على هذا الجهاز'));
 }
 function genAct(k,i){
   const m=cur&&cur.messages[i];if(!m||!m.gen)return;
