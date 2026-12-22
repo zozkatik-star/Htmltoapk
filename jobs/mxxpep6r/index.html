@@ -458,7 +458,15 @@ const store={
 };
 let REMOTE_CFG={};
 const cfg=()=>Object.assign({},CFG0,REMOTE_CFG);
-const NOKEY=()=>(USER&&USER.name.toLowerCase()==='codeline')?'أضف مفتاح Groq من إعدادات الأدمن ⚙️':'التطبيق غير مفعّل بعد: لم يضف الأدمن مفتاح الذكاء الاصطناعي';
+function waitTxt(ms){
+  if(!ms||ms<=0)return 'ساعة';
+  const m=Math.ceil(ms/60000);
+  if(m<=45)return m<=10?'دقائق قليلة':m+' دقيقة';
+  if(m<=75)return 'ساعة';if(m<=135)return 'ساعتين';return '3 ساعات';
+}
+const limitMsg=ms=>'تم استهلاك حدك المجاني لليوم، انتظر '+waitTxt(ms)+' كي يتم تجديد حدك';
+const isAdm=()=>!!(USER&&isAdmin(USER));
+const NOKEY=()=>(USER&&USER.name.toLowerCase()==='codeline')?'أضف مفتاح Groq من إعدادات الأدمن ⚙️':limitMsg();
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 let tt;function toast(t,ms=2600){const e=$('toast');e.textContent=t;e.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>e.classList.remove('on'),ms)}
 
@@ -868,7 +876,7 @@ async function streamChat(msgs,model,onDelta,signal,o){
   try{r=await fetch(base+'/chat/completions',{method:'POST',signal:ctl.signal,headers:Object.assign({'Content-Type':'application/json',Authorization:'Bearer '+key},o.hdr||{}),body:JSON.stringify({model,messages:msgs,stream:true,temperature:0.7})})}
   catch(e){if(timedOut)throw new Error('الاتصال بطيء جدًا، حاول مرة أخرى');throw e}
   finally{clearTimeout(tmr)}
-  if(!r.ok){let t='';try{const j=await r.json();t=(j.error&&j.error.message)||''}catch(e){}throw new Error(t||('خطأ '+r.status))}
+  if(!r.ok){let t='';try{let j=await r.json();if(Array.isArray(j))j=j[0]||{};t=(j.error&&(j.error.message||j.error))||j.message||''}catch(e){}throw new Error((typeof t==='string'?t:JSON.stringify(t))||('خطأ '+r.status))}
   const rd=r.body.getReader(),dec=new TextDecoder();let buf='';
   let th=false,tb='';
   const emit=c=>{tb+=c;for(;;){
@@ -891,6 +899,9 @@ async function streamChat(msgs,model,onDelta,signal,o){
   flush();
 }
 /* تجربة موديلات بديلة تلقائيًا لو الموديل غير متاح على الحساب */
+/* أخطاء تخص موديلًا بعينه (حد الدقيقة / حجم الطلب): ننتقل لموديل آخر بدل الفشل */
+const SKIPM=/request too large|tokens per minute|per minute|too many requests|over capacity|overloaded|rate limit|\b413\b|\b429\b/i;
+const mBad=new Map();
 const NOACC=/does not exist|do not have access|decommission|not found|no longer supported/i;
 const PREF_T=['llama-3.3-70b-versatile','qwen/qwen3.8-27b','openai/gpt-oss-120b','openai/gpt-oss-20b','llama-3.1-8b-instant','qwen/qwen3-32b','meta-llama/llama-4-scout-17b-16e-instruct'];
 const PREF_V=['qwen/qwen3.8-27b','qwen/qwen3.6-27b','meta-llama/llama-4-scout-17b-16e-instruct'];
@@ -905,14 +916,17 @@ async function liveModels(vision,kind){
 }
 async function smartStream(msgs,vision,onDelta,signal){
   const key=vision?'cl_ok_v':'cl_ok_t',c=cfg();
-  const list=[...new Set([store.get(key,null),vision?c.vision:c.model,...(vision?PREF_V:PREF_T)].filter(Boolean))];
+  const all0=[...new Set([store.get(key,null),vision?c.vision:c.model,...(vision?PREF_V:PREF_T)].filter(Boolean))];
+  const good0=all0.filter(m=>!(mBad.get(m)>Date.now()));
+  const list=good0.length?good0:all0;
   let got=false,last,fetched=false;
   const wrap=d=>{got=true;onDelta(d)};
   for(let i=0;i<list.length;i++){
     try{await streamChat(msgs,list[i],wrap,signal);if(!got){const z=new Error('الموديل لم يُرجع ردًا');z.empty=true;throw z}store.set(key,list[i]);return}
     catch(e){
       last=e;
-      if(e.name==='AbortError'||got||!(NOACC.test(e.message)||e.empty))throw e;
+      if(e.name==='AbortError'||got||!(NOACC.test(e.message)||SKIPM.test(e.message)||e.empty))throw e;
+      mBad.set(list[i],Date.now()+(SKIPM.test(e.message)?4*60000:30*60000));
       if(e.empty&&i>=2){break}
       if(i===list.length-1&&!fetched){fetched=true;(await liveModels(vision)).forEach(x=>{if(!list.includes(x))list.push(x)})}
     }
@@ -931,7 +945,7 @@ async function gemStream(msgs,vision,onDelta,signal){
   const list=[...new Set([c.gemModel,'gemini-2.5-flash','gemini-flash-latest','gemini-2.0-flash'].filter(Boolean))];
   for(const m of list){
     try{
-      await streamChat(msgs,m,wrap,signal,{base:GEM_API,key:c.gemKey});
+      await streamChat(msgs,m,wrap,signal,{base:GEM_API,key:c.gemKey,hdr:{'x-goog-api-key':c.gemKey}});
       if(got)return;
       throw new Error('الموديل لم يُرجع ردًا');
     }catch(e){
@@ -941,7 +955,7 @@ async function gemStream(msgs,vision,onDelta,signal){
   }
   throw new Error((last&&last.message||'خطأ')+' (Gemini)');
 }
-const friendlyErr=m=>{const a=USER&&isAdmin(USER);return a?m:'الخدمة مشغولة الآن، حاول بعد قليل 🙏'};
+const friendlyErr=m=>isAdm()?m:limitMsg();
 async function orStream(msgs,vision,onDelta,signal){
   const c=cfg();
   const all=[...new Set([vision?c.orVision:c.orModel,...(vision?OR_V:OR_T)].filter(Boolean))];
@@ -1000,7 +1014,7 @@ async function runAI(w){
   }catch(e){
     if(e.name!=='AbortError'){
       if(!am.content&&(NETERR.test(e.message||'')||navigator.onLine===false)){showOffline()}
-      else{am.err=true;am.content=(am.content?am.content+'\n\n':'')+'⚠️ '+(NETERR.test(e.message||'')?'انقطع الاتصال بالإنترنت':e.message)}
+      else{am.err=true;am.content=(am.content?am.content+'\n\n':'')+'⚠️ '+(NETERR.test(e.message||'')?'انقطع الاتصال بالإنترنت':(isAdm()?e.message:limitMsg()))}
     }
   }
   setBusy(false);ctrl=null;
@@ -1260,7 +1274,7 @@ async function transcribe(blob,type,fname){
     if(!t){toast('لم أسمع كلامًا واضحًا');return}
     $('toast').classList.remove('on');
     send('🎤 '+t);
-  }catch(e){toast('فشل تحويل الصوت: '+e.message,4000)}
+  }catch(e){toast(NETERR.test(e.message||'')?'تعذّر الاتصال بالإنترنت':(isAdm()?'فشل تحويل الصوت: '+e.message:limitMsg()),4500)}
 }
 
 /* ---------- معاينة الروابط ---------- */
@@ -1565,7 +1579,7 @@ async function refundQuota(w){
 }
 function showLimit(until){
   if(until)UD=Object.assign({},UD||{},{qBlock:until});
-  renderQuota();toast('الخدمة مشغولة الآن، جرّب بعد قليل 🙏',3500);
+  renderQuota();toast(limitMsg(until&&until>Date.now()?until-Date.now():0),5000);
 }
 function renderQuota(){
   try{renderImgChip()}catch(e){}
@@ -1811,7 +1825,7 @@ async function genImage(raw){
   $('ta').value='';autosize();store.set('cl_draft','');
   imgMode=false;renderImgChip();
   if(!r.ok){
-    cur.messages.push({role:'assistant',ts:Date.now()+1,err:true,content:'🎨 الرسم غير متاح لك الآن، جرّب مرة أخرى لاحقًا.'});
+    cur.messages.push({role:'assistant',ts:Date.now()+1,err:true,content:'🎨 '+limitMsg()});
     cur.updated=Date.now();saveChats();renderMsgs();renderList();return;
   }
   const [w,h]=pickSize(text);
@@ -1881,7 +1895,7 @@ function armGens(){
     if(m.gen.fresh)scheduleLoad(m);else fetchGen(m);
   });
 }
-function markBad(ts){const e=genEl(ts);if(!e)return;e.classList.add('bad');setGenText(ts,'تعذّر الرسم ⚠️ اضغط هنا لإعادة المحاولة')}
+function markBad(ts){const e=genEl(ts);if(!e)return;e.classList.add('bad');setGenText(ts,isAdm()?'تعذّر الرسم ⚠️ اضغط هنا لإعادة المحاولة':limitMsg()+' (اضغط للمحاولة)')}
 function genOk(g){
   const ts=g.dataset.ts,job=genJobs[ts];
   if(job){clearTimeout(job.t);delete genJobs[ts]}
@@ -1953,7 +1967,7 @@ async function genRetry(ts,fresh){
   }
   if(fresh||!m.gen.charged){
     const r=await takeImg();
-    if(!r.ok){toast('تعذّر الرسم الآن، جرّب بعد قليل 🙏',4000);return}
+    if(!r.ok){toast(limitMsg(),5000);return}
     m.gen.charged=true;
   }
   const job=genJobs[ts];if(job){clearTimeout(job.t);delete genJobs[ts]}
