@@ -127,7 +127,7 @@ header h1 em{font-style:normal;background:linear-gradient(135deg,var(--p1),var(-
 .vp i{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-style:normal;font-size:38px;color:#fff;text-shadow:0 2px 10px #000}
 .vp span{position:absolute;bottom:6px;left:6px;right:6px;font-size:12px;line-height:1.5;background:#000a;color:#fff;border-radius:8px;padding:2px 7px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;direction:ltr;text-align:left}
 #lightbox{position:fixed;inset:0;z-index:55;background:#000e;display:flex;align-items:center;justify-content:center;padding:8px}
-#lightbox img{max-width:100%;max-height:100%;object-fit:contain;border-radius:8px}
+#lightbox{touch-action:none;overflow:hidden}#lightbox img{max-width:100%;max-height:100%;object-fit:contain;border-radius:8px;transform-origin:center;will-change:transform;user-select:none;-webkit-user-drag:none}
 .chip{display:inline-flex;align-items:center;gap:4px;background:rgba(255,255,255,.12);padding:3px 9px;border-radius:10px;font-size:13px;margin:0 0 6px 4px}
 .dots i{display:inline-block;width:7px;height:7px;margin:0 2px;border-radius:50%;background:var(--mut);animation:blink 1.2s infinite}
 .dots i:nth-child(2){animation-delay:.2s}.dots i:nth-child(3){animation-delay:.4s}
@@ -776,7 +776,52 @@ $('msgs').addEventListener('click',e=>{
   if(c){const code=c.parentElement.querySelector('code').textContent;
     copyText(code).then(()=>{c.textContent='تم ✓';setTimeout(()=>c.textContent='نسخ',1500)}).catch(()=>toast('تعذّر النسخ'));}
 });
-$('lightbox').onclick=e=>{if(e.target.closest('#lbBar'))return;$('lightbox').classList.add('hidden')};
+(()=>{
+  const lb=$('lightbox'),im=$('lbImg'),pts=new Map();
+  let sc=1,tx=0,ty=0,d0=0,s0=1,sx=0,sy=0,tx0=0,ty0=0,moved=false,pinched=false,lastTap=0,closeT=0;
+  const apply=()=>{im.style.transform='translate('+tx+'px,'+ty+'px) scale('+sc+')'};
+  const clampT=()=>{const mx=Math.max(0,(im.clientWidth*sc-lb.clientWidth)/2)+30,my=Math.max(0,(im.clientHeight*sc-lb.clientHeight)/2)+30;tx=Math.max(-mx,Math.min(mx,tx));ty=Math.max(-my,Math.min(my,ty))};
+  const reset=()=>{sc=1;tx=ty=0;apply();clearTimeout(closeT)};
+  new MutationObserver(reset).observe(lb,{attributes:true,attributeFilter:['class']});
+  im.addEventListener('load',reset);
+  const dist=()=>{const a=[...pts.values()];return Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y)};
+  lb.addEventListener('pointerdown',e=>{
+    if(e.target.closest('#lbBar'))return;
+    pts.set(e.pointerId,{x:e.clientX,y:e.clientY});
+    if(pts.size===2){d0=dist();s0=sc;pinched=true}
+    else if(pts.size===1){sx=e.clientX;sy=e.clientY;tx0=tx;ty0=ty;moved=false;pinched=false}
+  });
+  lb.addEventListener('pointermove',e=>{
+    if(!pts.has(e.pointerId))return;
+    pts.set(e.pointerId,{x:e.clientX,y:e.clientY});
+    if(pts.size===2&&d0){sc=Math.max(1,Math.min(6,s0*dist()/d0));if(sc===1){tx=ty=0}clampT();apply();moved=true}
+    else if(pts.size===1){
+      if(Math.hypot(e.clientX-sx,e.clientY-sy)>8)moved=true;
+      if(sc>1){tx=tx0+(e.clientX-sx);ty=ty0+(e.clientY-sy);clampT();apply()}
+    }
+  });
+  const up=e=>{
+    if(!pts.has(e.pointerId))return;
+    pts.delete(e.pointerId);
+    if(pts.size===1){const a=[...pts.values()][0];sx=a.x;sy=a.y;tx0=tx;ty0=ty;d0=0}
+    if(pts.size===0){d0=0;if(sc<1.05){sc=1;tx=ty=0;apply()}}
+  };
+  lb.addEventListener('pointerup',up);lb.addEventListener('pointercancel',up);
+  lb.addEventListener('wheel',e=>{e.preventDefault();sc=Math.max(1,Math.min(6,sc*(e.deltaY<0?1.15:1/1.15)));if(sc===1){tx=ty=0}clampT();apply()},{passive:false});
+  lb.onclick=e=>{
+    if(e.target.closest('#lbBar'))return;
+    if(moved||pinched){moved=pinched=false;return}
+    const now=Date.now();
+    if(now-lastTap<320){ // ضغطتان: تكبير/تصغير
+      lastTap=0;clearTimeout(closeT);
+      if(sc>1){sc=1;tx=ty=0}else{sc=2.5;tx=(lb.clientWidth/2-e.clientX)*1.5;ty=(lb.clientHeight/2-e.clientY)*1.5;clampT()}
+      apply();return;
+    }
+    lastTap=now;
+    if(sc>1)return;
+    closeT=setTimeout(()=>lb.classList.add('hidden'),330);
+  };
+})();
 let raf=0;
 function liveUpdate(am){
   if(raf)return;
@@ -908,7 +953,7 @@ async function aiStream(msgs,vision,onDelta,signal){
   await orStream(msgs,vision,wrap,signal);
 }
 function setBusy(b){
-  busy=b;
+  busy=b;lastStop=null;
   $('send').innerHTML=b?'<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><rect x="5" y="5" width="14" height="14" rx="3"/></svg>':'<svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" style="transform:scaleX(-1)"><path d="M2 21l21-9L2 3v7l15 2-15 2z"/></svg>';
 }
 async function runAI(w){
@@ -979,7 +1024,23 @@ async function send(text){
   setBusy(false);
   await runAI(w);
 }
-$('send').onclick=()=>{if(busy&&ctrl)ctrl.abort();else send($('ta').value)};
+$('send').onclick=()=>{
+  const t=$('ta').value;
+  if(busy||genActive()){
+    const has=t.trim()||pend.images.length||pend.files.length||pend.vids.length;
+    if(busy&&ctrl)ctrl.abort();
+    stopGens();
+    if(has){let n=0;const go=()=>{if((busy||qBusy)&&n++<40){setTimeout(go,60);return}send(t)};go()}
+    return;
+  }
+  send(t);
+};
+/* الإرسال من أول لمسة والكيبورد مفتوح: الزر لا يسحب التركيز من خانة الكتابة */
+(()=>{const b=$('send');
+  b.addEventListener('mousedown',e=>e.preventDefault());
+  b.addEventListener('touchstart',e=>{e.preventDefault()},{passive:false});
+  b.addEventListener('touchend',e=>{e.preventDefault();b.click()},{passive:false});
+})();
 $('ta').addEventListener('keydown',e=>{
   if(e.key==='Enter'&&!e.shiftKey&&matchMedia('(pointer:fine)').matches){e.preventDefault();$('send').click()}
 });
@@ -1110,9 +1171,7 @@ $('mic').onclick=async()=>{
   if(rec||busy)return;
   {const q=quotaInfo();if(q&&q.blocked){showLimit();return}}
   if(!HAS_GUM()){toast('المتصفح لا يسمح بالتسجيل المباشر، هنفتح مسجّل الصوت بدلًا',3500);setTimeout(()=>$('audioIn').click(),600);return}
-  let st='prompt';try{st=(await navigator.permissions.query({name:'microphone'})).state}catch(e){}
-  if(st==='granted'){startRec();return}
-  micModal(st==='denied'?'denied':'ask');
+  startRec();
 };
 $('audioIn').addEventListener('change',async e=>{
   const f=e.target.files&&e.target.files[0];if(!f)return;
@@ -1643,7 +1702,7 @@ $('ordList').addEventListener('click',async e=>{
 
 /* ---------- رسم الصور (Pollinations المجاني) ---------- */
 const IMG_LIMIT=10;
-let GEN_GAP1=47000,GEN_GAP2=47000,GEN_WATCH=90000;
+let GEN_GAP1=0,GEN_GAP2=47000,GEN_WATCH=90000;
 let imgMode=false;const genJobs={};
 const IMG_V='ارسم|ارسمي|ارسملي|رسم|صمم|صمّم|صممي|اصنع|اصنعي|اعمل|اعملي|اعمللي|أعمل|انشئ|أنشئ|ولّد|ولد|سوي|سوّي|generate|draw|create|make|design|paint|imagine|render';
 const IMG_N='صورة|صوره|صور|لوجو|شعار|رسمة|رسمه|بوستر|ملصق|خلفية|خلفيه|بورتريه|ايقونة|أيقونة|كاريكاتير|image|picture|photo|logo|wallpaper|poster|illustration|portrait|artwork';
@@ -1726,7 +1785,7 @@ async function genImage(raw){
   renderMsgs();renderList();saveChats();anchorReply();
   setBusy(true);ctrl=new AbortController();
   let p=text;
-  try{p=await enhancePrompt(text,ctrl.signal)}catch(e){}
+  try{p=await Promise.race([enhancePrompt(text,ctrl.signal),new Promise(r=>setTimeout(()=>r(text),4500))])}catch(e){}
   const aborted=ctrl.signal.aborted;
   setBusy(false);ctrl=null;
   if(aborted){cur.messages.pop();refundImg();cur.updated=Date.now();saveChats();renderMsgs('keep');renderList();return}
@@ -1741,19 +1800,35 @@ function gactHTML(m,i){
   if(!m.gen||!m.gen.url)return '';
   return '<div class="gact"><button data-g="redo" data-i="'+i+'">🔄 صورة مختلفة</button></div>';
 }
+const genActive=()=>Object.keys(genJobs).length>0;
+function stopGens(){
+  if(!cur)return;
+  Object.keys(genJobs).forEach(ts=>{
+    const j=genJobs[ts];clearTimeout(j.t);if(j.ctl)j.ctl.abort();delete genJobs[ts];
+    const m=genMsg(ts);
+    if(m&&m.gen&&!m.gen.cancel){m.gen.cancel=true;const k=cur.messages.indexOf(m);if(k>=0)cur.messages.splice(k,1);if(m.gen.charged)refundImg()}
+    const e=genEl(ts),im=e&&e.querySelector('.gimg');if(im)im.removeAttribute('src');
+  });
+  cur.updated=Date.now();saveChats();renderMsgs('keep');renderList();
+}
+const STOP_SVG='<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><rect x="5" y="5" width="14" height="14" rx="3"/></svg>';
+const SEND_SVG='<svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" style="transform:scaleX(-1)"><path d="M2 21l21-9L2 3v7l15 2-15 2z"/></svg>';
+let lastStop=null;
+function syncSendBtn(){const st=!!(busy||genActive());if(st!==lastStop){lastStop=st;$('send').innerHTML=st?STOP_SVG:SEND_SVG}}
+setInterval(syncSendBtn,300);
 const genEl=ts=>document.querySelector('#msgs .gen[data-ts="'+ts+'"]');
 const genMsg=ts=>cur&&cur.messages.find(x=>String(x.ts)===String(ts));
 function setGenText(ts,t){const e=genEl(ts),b=e&&e.querySelector('.gph b');if(b)b.textContent=t}
 function keepGens(){const o={};Object.keys(genJobs).forEach(ts=>{const e=genEl(ts);if(e&&genJobs[ts].started&&!e.classList.contains('done'))o[ts]=e});return o}
 function restoreGens(o){Object.keys(o).forEach(ts=>{const n=genEl(ts);if(n)n.replaceWith(o[ts])})}
 function scheduleLoad(m){
-  const ts=m.ts;if(genJobs[ts])return;
+  const ts=m.ts;if(genJobs[ts]||m.gen.cancel)return;
   const job=genJobs[ts]={started:false};
   const go=()=>{
     if(genJobs[ts]!==job)return;
     const gap=m.gen.tries?GEN_GAP2:GEN_GAP1,wait=Math.max(0,store.get('cl_lastgen',0)+gap-Date.now());
     if(wait>0){
-      setGenText(ts,m.gen.tries?'الخدمة مشغولة، إعادة المحاولة بعد '+Math.ceil(wait/1000)+' ثانية ⏳':'في الدور… الخدمة المجانية ترسم صورة كل فترة قصيرة ⏳ '+Math.ceil(wait/1000)+'ث');
+      setGenText(ts,'جاري الرسم…');
       job.t=setTimeout(go,Math.min(wait,1000));return;
     }
     store.set('cl_lastgen',Date.now());
@@ -1798,10 +1873,10 @@ async function orImage(g,signal){
 /* تحويل مؤقت إلى صانع صور OpenRouter عندما تتعطل الخدمة المجانية؛ الصورة التالية تبدأ بالمجانية من جديد */
 async function orGen(m){
   const ts=String(m.ts);
-  genJobs[ts]={started:true};
+  const jb=genJobs[ts]={started:true};
   const e0=genEl(ts);if(e0)e0.classList.remove('bad','done');
   setGenText(ts,'الخدمة المجانية متوقفة، التحويل لصانع صور بديل… ✨');
-  const ctl=new AbortController(),to=setTimeout(()=>ctl.abort(),70000);
+  const ctl=new AbortController(),to=setTimeout(()=>ctl.abort(),70000);jb.ctl=ctl;
   try{
     const u=await orImage(m.gen,ctl.signal);clearTimeout(to);
     const bm=await createImageBitmap(await (await fetch(u)).blob());
@@ -1815,11 +1890,12 @@ async function orGen(m){
     m.gen.data=c.toDataURL('image/jpeg',.75);m.gen.url='or:'+m.gen.seed;
     GENBLOB[ts]=out;img.dataset.bu=URL.createObjectURL(out);img.src=img.dataset.bu;
   }catch(er){
-    clearTimeout(to);delete genJobs[ts];
+    clearTimeout(to);if(m.gen.cancel)return;delete genJobs[ts];
     m.gen.orTried=true;genFail(m);
   }
 }
 function genFail(m){
+  if(m.gen.cancel)return;
   const ts=m.ts,job=genJobs[ts];
   if(job){clearTimeout(job.t);delete genJobs[ts]}
   if(m.gen.fresh&&!m.gen.orTried&&!m.gen.data&&cfg().orKey){m.gen.orTried=true;orGen(m);return}
