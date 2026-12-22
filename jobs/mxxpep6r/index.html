@@ -377,6 +377,8 @@ header h1 em{font-style:normal;background:linear-gradient(135deg,var(--p1),var(-
     <label>مفتاح OpenRouter API (احتياطي تلقائي عند انتهاء حد Groq)</label><input id="cfOr" type="password" autocomplete="off" placeholder="sk-or-...">
     <label>موديل OpenRouter للنص</label><input id="cfOrModel" placeholder="openrouter/free">
     <label>موديل OpenRouter للصور</label><input id="cfOrVision">
+    <label>مفتاح Gemini API من Google AI Studio (يبدأ بـ AQ، احتياطي تلقائي عند أي خطأ في Groq أو OpenRouter)</label><input id="cfGem" type="password" autocomplete="off" placeholder="AQ...">
+    <label>موديل Gemini (اختياري)</label><input id="cfGemModel" placeholder="gemini-2.5-flash">
     <label>حد الرسائل لكل مستخدم (يتجدد بعد 1 إلى 3 ساعات حسب كثافة الاستخدام)</label><input id="cfLimit" type="number" min="3" max="500" inputmode="numeric">
     <button class="btn" id="cfSave">حفظ الإعدادات</button>
     <div class="note">☁️ الأرقام مباشرة من قاعدة بيانات Firebase وتشمل كل الأجهزة. "نشط" = فتح التطبيق خلال آخر دقيقتين ونصف.</div>
@@ -433,6 +435,8 @@ header h1 em{font-style:normal;background:linear-gradient(135deg,var(--p1),var(-
     <input id="ksKey" type="password" placeholder="gsk_..." autocomplete="off">
     <label>مفتاح OpenRouter (اختياري، احتياطي عند انتهاء حد Groq)</label>
     <input id="ksOr" type="password" placeholder="sk-or-..." autocomplete="off">
+    <label>مفتاح Gemini من Google AI Studio (اختياري، يبدأ بـ AQ)</label>
+    <input id="ksGem" type="password" placeholder="AQ..." autocomplete="off">
     <button class="btn" id="ksSave">حفظ المفتاح</button>
     <div class="note">يمكنك تغييره لاحقًا من ⚙️ إعدادات الأدمن. أنشئ مفتاحًا جديدًا من console.groq.com/keys</div>
   </div>
@@ -444,8 +448,8 @@ header h1 em{font-style:normal;background:linear-gradient(135deg,var(--p1),var(-
 'use strict';
 const $=id=>document.getElementById(id);
 const API='https://api.groq.com/openai/v1';
-const CFG0={key:'',model:'llama-3.3-70b-versatile',vision:'meta-llama/llama-4-scout-17b-16e-instruct',stt:'whisper-large-v3-turbo',limit:20,orKey:'',orModel:'openrouter/free',orVision:'google/gemma-3-27b-it:free'};
-const SYS='أنت CodeLine AI، مساعد ذكاء اصطناعي ودود ومفيد. أجب بنفس لغة المستخدم (العربية افتراضيًا) بوضوح وإيجاز. لا تكتب أي كود برمجي ولا سكريبتات ولا تقترح برمجة إلا إذا طلب المستخدم صراحة كتابة كود أو برمجة شيء، وفي هذه الحالة فقط استخدم كتل الكود. إذا طلب المستخدم رسم صورة أو تصميم شعار أو إنشاء صورة فالتطبيق يرسمها له تلقائيًا، فلا تكتب كود SVG أو HTML أو بايثون ولا تعتذر بأنك لا تستطيع الرسم، وإن وصلك الطلب بدون أن يُرسم فاطلب منه وصفًا أوضح للصورة مثل: ارسم لي قطة ترتدي نظارة.';
+const CFG0={key:'',model:'llama-3.3-70b-versatile',vision:'meta-llama/llama-4-scout-17b-16e-instruct',stt:'whisper-large-v3-turbo',limit:20,orKey:'',gemKey:'',gemModel:'',orModel:'openrouter/free',orVision:'google/gemma-3-27b-it:free'};
+const SYS='أنت CodeLine AI، مساعد ذكاء اصطناعي ودود ومفيد. أجب بنفس لغة المستخدم (العربية افتراضيًا) بوضوح وإيجاز. لا تكتب أي كود برمجي نهائيًا: لا سكريبتات ولا ملفات HTML أو CSS أو JavaScript أو بايثون أو أي لغة برمجة، حتى لو طلب المستخدم ذلك صراحة. اعتذر بلطف في جملة واحدة واعرض مساعدة بديلة. إذا طلب المستخدم رسم صورة أو تصميم شعار أو إنشاء صورة فالتطبيق يرسمها له تلقائيًا، فلا تكتب كود SVG أو HTML أو بايثون ولا تعتذر بأنك لا تستطيع الرسم، وإن وصلك الطلب بدون أن يُرسم فاطلب منه وصفًا أوضح للصورة مثل: ارسم لي قطة ترتدي نظارة.';
 const ACTIVE_MS=150000;
 
 const store={
@@ -920,7 +924,24 @@ async function smartStream(msgs,vision,onDelta,signal){
 const OR_API='https://openrouter.ai/api/v1';
 const OR_T=['meta-llama/llama-3.3-70b-instruct:free','deepseek/deepseek-chat-v3-0324:free'];
 const OR_V=['google/gemma-3-27b-it:free','meta-llama/llama-4-maverick:free'];
-const orBad=new Map();let groqCool=0;
+const orBad=new Map();let groqCool=0,orDead=0,gemDead=0;
+const GEM_API='https://generativelanguage.googleapis.com/v1beta/openai';
+async function gemStream(msgs,vision,onDelta,signal){
+  const c=cfg();let got=false,last;const wrap=d=>{got=true;onDelta(d)};
+  const list=[...new Set([c.gemModel,'gemini-2.5-flash','gemini-flash-latest','gemini-2.0-flash'].filter(Boolean))];
+  for(const m of list){
+    try{
+      await streamChat(msgs,m,wrap,signal,{base:GEM_API,key:c.gemKey});
+      if(got)return;
+      throw new Error('الموديل لم يُرجع ردًا');
+    }catch(e){
+      last=e;if(e.name==='AbortError'||got)throw e;
+      if(!(NOACC.test(e.message||'')||/not found|404|empty|لم يُرجع/i.test(e.message||'')))break;
+    }
+  }
+  throw new Error((last&&last.message||'خطأ')+' (Gemini)');
+}
+const friendlyErr=m=>{const a=USER&&isAdmin(USER);return a?m:'الخدمة مشغولة الآن، حاول بعد قليل 🙏'};
 async function orStream(msgs,vision,onDelta,signal){
   const c=cfg();
   const all=[...new Set([vision?c.orVision:c.orModel,...(vision?OR_V:OR_T)].filter(Boolean))];
@@ -941,16 +962,26 @@ async function orStream(msgs,vision,onDelta,signal){
 }
 async function aiStream(msgs,vision,onDelta,signal){
   const c=cfg();let got=false;const wrap=d=>{got=true;onDelta(d)};
-  const hasG=!!c.key,hasO=!!c.orKey;
-  if(hasG&&!(hasO&&Date.now()<groqCool)){
-    try{await smartStream(msgs,vision,wrap,signal);return}
+  const now=Date.now(),hasO=!!c.orKey&&now>=orDead,hasM=!!c.gemKey&&now>=gemDead,alt=hasO||hasM;
+  const steps=[];
+  if(c.key&&!(alt&&now<groqCool))steps.push(['Groq',()=>smartStream(msgs,vision,wrap,signal)]);
+  if(hasO)steps.push(['OpenRouter',()=>orStream(msgs,vision,wrap,signal)]);
+  if(hasM)steps.push(['Gemini',()=>gemStream(msgs,vision,wrap,signal)]);
+  if(!steps.length)throw new Error(NOKEY());
+  const errs=[];let lastE=null;
+  for(const [name,fn] of steps){
+    try{await fn();return}
     catch(e){
-      if(e.name==='AbortError'||got||!hasO)throw e;
-      if(/rate|limit|quota|429|capacity|overload/i.test(e.message))groqCool=Date.now()+90000;
+      if(e.name==='AbortError'||got)throw e;
+      lastE=e;errs.push(name+': '+e.message);
+      const m=e.message||'';
+      if(name==='Groq'&&/rate|limit|quota|429|capacity|overload/i.test(m))groqCool=Date.now()+30000;
+      if(name==='OpenRouter'&&/user not found|invalid api key|unauthorized|no auth|401/i.test(m))orDead=Date.now()+30*60000;
+      if(name==='Gemini'&&/api key|permission|unauthenticated|401|403|invalid/i.test(m))gemDead=Date.now()+10*60000;
     }
   }
-  if(!hasO)throw new Error(NOKEY());
-  await orStream(msgs,vision,wrap,signal);
+  if(NETERR.test((lastE&&lastE.message)||'')||(errs.length===1&&lastE.empty))throw lastE;
+  throw new Error(friendlyErr(errs.join(' | ')));
 }
 function setBusy(b){
   busy=b;lastStop=null;
@@ -964,7 +995,7 @@ async function runAI(w){
   setBusy(true);ctrl=new AbortController();const myC=ctrl;
   const {msgs,vision}=buildMsgs(cur);
   try{
-    await aiStream(msgs,vision,d=>{am.content+=d;liveUpdate(am)},ctrl.signal);
+    await aiStream(msgs,vision,d=>{if(am.nocode)return;am.content+=d;if(am.content.indexOf('```')>=0){am.nocode=true;am.content=NOCODE_MSG;myC.abort();return}liveUpdate(am)},ctrl.signal);
     if(!am.content&&!myC.signal.aborted){am.err=true;am.content='⚠️ لم يصلني رد من الذكاء الاصطناعي، حاول مرة أخرى'}
   }catch(e){
     if(e.name!=='AbortError'){
@@ -1000,6 +1031,14 @@ async function send(text){
   if(navigator.onLine===false){showOffline();return}
   const hasAtt=pend.images.length||pend.files.length||pend.vids.length;
   if(!hasAtt&&text&&isImgReq(text)){await genImage(text);return}
+  if(!hasAtt&&text&&isCodeReq(text)){
+    if(!cur)newChat();
+    const t0=Date.now();
+    cur.messages.push({role:'user',content:text,ts:t0},{role:'assistant',content:NOCODE_MSG,ts:t0+1});
+    if(cur.title==='محادثة جديدة')cur.title=text.slice(0,32);
+    $('ta').value='';autosize();store.set('cl_draft','');
+    cur.updated=Date.now();saveChats();renderMsgs();renderList();anchorReply();return;
+  }
   if(!cur)newChat();
   const w=msgWeight(text,pend.images.concat(pendFrames()),pend.files);
   const um={role:'user',content:text,ts:Date.now()};
@@ -1432,7 +1471,7 @@ function renderAdmin(){
 }
 $('gearBtn').onclick=()=>{
   if(!isAdmin(USER))return;
-  const c=cfg();$('cfKey').value=c.key||'';$('cfModel').value=c.model;$('cfVision').value=c.vision;$('cfOr').value=c.orKey||'';$('cfOrModel').value=c.orModel||'';$('cfOrVision').value=c.orVision||'';$('cfLimit').value=c.limit||20;
+  const c=cfg();$('cfKey').value=c.key||'';$('cfModel').value=c.model;$('cfVision').value=c.vision;$('cfOr').value=c.orKey||'';$('cfOrModel').value=c.orModel||'';$('cfOrVision').value=c.orVision||'';$('cfGem').value=c.gemKey||'';$('cfGemModel').value=c.gemModel||'';$('cfLimit').value=c.limit||20;
   renderAdmin();$('admin').classList.remove('hidden');
   if(DB&&!usersUnsub)usersUnsub=DB.collection(COL.u).onSnapshot(sn=>{usersCache=sn.docs.map(d=>d.data());renderAdmin()},e=>toast(dbErr(e),4000));
   clearInterval(admIv);admIv=setInterval(renderAdmin,5000);
@@ -1451,13 +1490,15 @@ async function saveRemoteCfg(o){
   }catch(e){toast(dbErr(e),4500);return false}
 }
 $('cfSave').onclick=async()=>{
-  const k=$('cfKey').value.trim(),ok=$('cfOr').value.trim();
-  if(!k&&!ok&&!cfg().key&&!cfg().orKey){toast('أدخل مفتاحًا واحدًا على الأقل');return}
+  const cl=v=>String(v||'').replace(/^\s*bearer\s+/i,'').replace(/\s+/g,'');
+  const k=cl($('cfKey').value),ok=cl($('cfOr').value),gm=cl($('cfGem').value);
+  if(!k&&!ok&&!gm&&!cfg().key&&!cfg().orKey&&!cfg().gemKey){toast('أدخل مفتاحًا واحدًا على الأقل');return}
   if(k&&!/^gsk_/.test(k)){toast('مفتاح Groq يبدأ بـ gsk_');return}
   if(ok&&!/^sk-or-/.test(ok)){toast('مفتاح OpenRouter يبدأ بـ sk-or-');return}
+  if(gm&&!/^(AQ|AIza)/.test(gm)){toast('مفتاح Gemini يبدأ بـ AQ');return}
   const lim=Math.min(500,Math.max(3,parseInt($('cfLimit').value,10)||20));
   const o={model:$('cfModel').value.trim()||CFG0.model,vision:$('cfVision').value.trim()||CFG0.vision,orModel:$('cfOrModel').value.trim()||CFG0.orModel,orVision:$('cfOrVision').value.trim()||CFG0.orVision,limit:lim};
-  if(k)o.key=k;if(ok)o.orKey=ok;
+  if(k)o.key=k;if(ok)o.orKey=ok;if(gm)o.gemKey=gm;o.gemModel=$('cfGemModel').value.trim();orDead=0;gemDead=0;
   await saveRemoteCfg(o);
 };
 let cfgUnsub=null,keyPrompted=false;
@@ -1466,23 +1507,25 @@ function startCfgListener(){
   cfgUnsub=DB.collection('cl_config').doc('main').onSnapshot(sn=>{
     REMOTE_CFG=sn.exists?sn.data():{};
     try{renderQuota()}catch(e){}
-    if(isAdmin(USER)&&!REMOTE_CFG.key&&!REMOTE_CFG.orKey&&!keyPrompted){keyPrompted=true;setTimeout(()=>$('keySetup').classList.remove('hidden'),700)}
+    if(isAdmin(USER)&&!REMOTE_CFG.key&&!REMOTE_CFG.orKey&&!REMOTE_CFG.gemKey&&!keyPrompted){keyPrompted=true;setTimeout(()=>$('keySetup').classList.remove('hidden'),700)}
   },e=>{if(isAdmin(USER))toast(dbErr(e),4500)});
 }
 $('ksClose').onclick=()=>$('keySetup').classList.add('hidden');
 $('ksSave').onclick=async()=>{
-  const k=$('ksKey').value.trim(),ok=$('ksOr').value.trim();
-  if(!k&&!ok){toast('الصق مفتاحًا واحدًا على الأقل');return}
+  const cl=v=>String(v||'').replace(/^\s*bearer\s+/i,'').replace(/\s+/g,'');
+  const k=cl($('ksKey').value),ok=cl($('ksOr').value),gm=cl($('ksGem').value);
+  if(!k&&!ok&&!gm){toast('الصق مفتاحًا واحدًا على الأقل');return}
+  if(gm&&!/^(AQ|AIza)/.test(gm)){toast('مفتاح Gemini يبدأ بـ AQ');return}
   if(k&&(!/^gsk_/.test(k)||k.length<20)){toast('مفتاح Groq يبدأ بـ gsk_ — تأكد من نسخه كاملًا');return}
   if(ok&&!/^sk-or-/.test(ok)){toast('مفتاح OpenRouter يبدأ بـ sk-or-');return}
   const btn=$('ksSave');btn.disabled=true;btn.textContent='جاري التحقق…';
   let bad=false;
   if(k){try{const r=await fetch(API+'/models',{headers:{Authorization:'Bearer '+k}});if(r.status===401)bad=true}catch(e){}}
   if(bad){toast('مفتاح Groq غير صالح، تأكد منه');btn.disabled=false;btn.textContent='حفظ المفتاح';return}
-  const o={};if(k)o.key=k;if(ok)o.orKey=ok;
+  const o={};if(k)o.key=k;if(ok)o.orKey=ok;if(gm)o.gemKey=gm;orDead=0;gemDead=0;
   const done=await saveRemoteCfg(o);
   btn.disabled=false;btn.textContent='حفظ المفتاح';
-  if(done){$('ksKey').value='';$('ksOr').value='';$('keySetup').classList.add('hidden')}
+  if(done){$('ksKey').value='';$('ksOr').value='';$('ksGem').value='';$('keySetup').classList.add('hidden')}
 };
 
 /* ---------- حد الرسائل ---------- */
@@ -1709,6 +1752,9 @@ const IMG_N='صورة|صوره|صور|لوجو|شعار|رسمة|رسمه|بوس
 const IMG_NO=/(كود|برمج|سكريبت|html|css|javascript|python|svg|canvas|code|script|program|دالة|function|موقع|تطبيق|\bapi\b|ملخص|لخص|ترجم|قارن|مقال|بحث|تقرير|خطة|اشرح|حلل|describe|analy[sz]e|explain|summar)/i;
 const IMG_RE=new RegExp('(?:^|[\\s،,.؟!])(?:'+IMG_V+')(?=\\s|$)[^\\n]{0,30}?(?:'+IMG_N+')','i');
 const IMG_START=/^(?:ارسم|ارسمي|ارسملي|imagine|draw|paint)(?:\s|$)/i;
+const NOCODE_MSG='عذرًا، أنا مش بكتب أكواد برمجية 🙏 اسألني في أي موضوع تاني، أو اطلب مني أرسم لك صورة 🎨';
+const CODE_RE=/(اكتب|اصنع|اعمل|صمم|برمج|انشئ|أنشئ|ابن[يى]|سوي|هات|عاوز|عايز|اريد|أريد|اطلب|ولد|صنع|اعطني|أعطني|write|make|create|build|generate|give me)[^\n]{0,60}(كود|اكواد|أكواد|برمج|سكربت|سكريبت|لعب[ةه]|موقع|صفح[ةه]\s*(ويب|html)|html|css|javascript|\bjs\b|python|بايثون|جافا|react|php|sql|دالة|\bcode\b|script|program|website|web ?app|\bapp\b|bot\b|بوت)/i;
+const isCodeReq=t=>{t=(t||'').replace(/^🎤\s*/,'').trim();return t.length>=6&&CODE_RE.test(t)};
 function isImgReq(t){
   t=(t||'').replace(/^🎤\s*/,'').trim();
   if(t.length<6||t.length>400||IMG_NO.test(t))return false;
