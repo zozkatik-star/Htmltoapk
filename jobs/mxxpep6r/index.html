@@ -449,7 +449,7 @@ header h1 em{font-style:normal;background:linear-gradient(135deg,var(--p1),var(-
 const $=id=>document.getElementById(id);
 const API='https://api.groq.com/openai/v1';
 const CFG0={key:'',model:'llama-3.3-70b-versatile',vision:'meta-llama/llama-4-scout-17b-16e-instruct',stt:'whisper-large-v3-turbo',limit:20,orKey:'',gemKey:'',gemModel:'',orModel:'openrouter/free',orVision:'google/gemma-3-27b-it:free'};
-const SYS='أنت CodeLine AI، مساعد ذكاء اصطناعي ودود ومفيد. أجب بنفس لغة المستخدم (العربية افتراضيًا) بوضوح وإيجاز. لا تكتب أي كود برمجي نهائيًا: لا سكريبتات ولا ملفات HTML أو CSS أو JavaScript أو بايثون أو أي لغة برمجة، حتى لو طلب المستخدم ذلك صراحة. اعتذر بلطف في جملة واحدة واعرض مساعدة بديلة. إذا طلب المستخدم رسم صورة أو تصميم شعار أو إنشاء صورة فالتطبيق يرسمها له تلقائيًا، فلا تكتب كود SVG أو HTML أو بايثون ولا تعتذر بأنك لا تستطيع الرسم، وإن وصلك الطلب بدون أن يُرسم فاطلب منه وصفًا أوضح للصورة مثل: ارسم لي قطة ترتدي نظارة.';
+const SYS='أنت CodeLine AI، مساعد ذكاء اصطناعي ودود ومفيد. أجب بنفس لغة المستخدم (العربية افتراضيًا) بوضوح وإيجاز. لا تكتب كودًا برمجيًا ولا تقترح برمجة إلا إذا طلب المستخدم ذلك صراحة، وعندما يطلبه اكتب الكود كاملًا وبجودة عالية داخل كتل الكود. إذا طلب المستخدم رسم صورة أو تصميم شعار أو إنشاء صورة فالتطبيق يرسمها له تلقائيًا، فلا تكتب كود SVG أو HTML أو بايثون ولا تعتذر بأنك لا تستطيع الرسم، وإن وصلك الطلب بدون أن يُرسم فاطلب منه وصفًا أوضح للصورة مثل: ارسم لي قطة ترتدي نظارة.';
 const ACTIVE_MS=150000;
 
 const store={
@@ -995,7 +995,7 @@ async function runAI(w){
   setBusy(true);ctrl=new AbortController();const myC=ctrl;
   const {msgs,vision}=buildMsgs(cur);
   try{
-    await aiStream(msgs,vision,d=>{if(am.nocode)return;am.content+=d;if(am.content.indexOf('```')>=0){am.nocode=true;am.content=NOCODE_MSG;myC.abort();return}liveUpdate(am)},ctrl.signal);
+    await aiStream(msgs,vision,d=>{am.content+=d;liveUpdate(am)},ctrl.signal);
     if(!am.content&&!myC.signal.aborted){am.err=true;am.content='⚠️ لم يصلني رد من الذكاء الاصطناعي، حاول مرة أخرى'}
   }catch(e){
     if(e.name!=='AbortError'){
@@ -1031,14 +1031,6 @@ async function send(text){
   if(navigator.onLine===false){showOffline();return}
   const hasAtt=pend.images.length||pend.files.length||pend.vids.length;
   if(!hasAtt&&text&&isImgReq(text)){await genImage(text);return}
-  if(!hasAtt&&text&&isCodeReq(text)){
-    if(!cur)newChat();
-    const t0=Date.now();
-    cur.messages.push({role:'user',content:text,ts:t0},{role:'assistant',content:NOCODE_MSG,ts:t0+1});
-    if(cur.title==='محادثة جديدة')cur.title=text.slice(0,32);
-    $('ta').value='';autosize();store.set('cl_draft','');
-    cur.updated=Date.now();saveChats();renderMsgs();renderList();anchorReply();return;
-  }
   if(!cur)newChat();
   const w=msgWeight(text,pend.images.concat(pendFrames()),pend.files);
   const um={role:'user',content:text,ts:Date.now()};
@@ -1752,9 +1744,6 @@ const IMG_N='صورة|صوره|صور|لوجو|شعار|رسمة|رسمه|بوس
 const IMG_NO=/(كود|برمج|سكريبت|html|css|javascript|python|svg|canvas|code|script|program|دالة|function|موقع|تطبيق|\bapi\b|ملخص|لخص|ترجم|قارن|مقال|بحث|تقرير|خطة|اشرح|حلل|describe|analy[sz]e|explain|summar)/i;
 const IMG_RE=new RegExp('(?:^|[\\s،,.؟!])(?:'+IMG_V+')(?=\\s|$)[^\\n]{0,30}?(?:'+IMG_N+')','i');
 const IMG_START=/^(?:ارسم|ارسمي|ارسملي|imagine|draw|paint)(?:\s|$)/i;
-const NOCODE_MSG='عذرًا، أنا مش بكتب أكواد برمجية 🙏 اسألني في أي موضوع تاني، أو اطلب مني أرسم لك صورة 🎨';
-const CODE_RE=/(اكتب|اصنع|اعمل|صمم|برمج|انشئ|أنشئ|ابن[يى]|سوي|هات|عاوز|عايز|اريد|أريد|اطلب|ولد|صنع|اعطني|أعطني|write|make|create|build|generate|give me)[^\n]{0,60}(كود|اكواد|أكواد|برمج|سكربت|سكريبت|لعب[ةه]|موقع|صفح[ةه]\s*(ويب|html)|html|css|javascript|\bjs\b|python|بايثون|جافا|react|php|sql|دالة|\bcode\b|script|program|website|web ?app|\bapp\b|bot\b|بوت)/i;
-const isCodeReq=t=>{t=(t||'').replace(/^🎤\s*/,'').trim();return t.length>=6&&CODE_RE.test(t)};
 function isImgReq(t){
   t=(t||'').replace(/^🎤\s*/,'').trim();
   if(t.length<6||t.length>400||IMG_NO.test(t))return false;
