@@ -1,0 +1,9 @@
+1) pip install -r requirements.txt
+2) Linux/Mac:
+   export BOT_TOKEN="your_new_token"
+   export OWNER_ID="your_telegram_id"
+   Windows PowerShell:
+   $env:BOT_TOKEN="your_new_token"
+   $env:OWNER_ID="your_telegram_id"
+3) python sim_bot.py
+4) /start
