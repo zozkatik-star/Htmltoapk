@@ -20,12 +20,12 @@ jobs:
         run: |
           python -m pip install --upgrade pip
           pip install -r bots/sim_bot/requirements.txt
-      - name: Run bot (auto-stop before 6h)
+      - name: Run bot
         run: |
-          timeout 20700 python bots/sim_bot/bot.py || true
+          python bots/sim_bot/bot.py || true
       - name: Restart workflow
         if: always()
         env:
           GH_TOKEN: ${{ secrets.PAT_TOKEN }}
         run: |
-          gh workflow run "run_sim_bot.yml" --ref main -f nonce="$(date +%s)"
+          gh workflow run "run_sim_bot.yml" --ref main -f nonce="${{ inputs.nonce }}"
