@@ -1,0 +1,427 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>مساعد الذكاء الاصطناعي</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --surface: #1e293b;
+      --surface-light: #334155;
+      --primary: #3b82f6;
+      --primary-hover: #2563eb;
+      --text: #f8fafc;
+      --text-muted: #94a3b8;
+      --user-msg: #2563eb;
+      --bot-msg: #1e293b;
+      --border: #334155;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: system-ui, -apple-system, "Segoe UI", Tahoma, sans-serif;
+    }
+
+    body {
+      background-color: var(--bg);
+      color: var(--text);
+      height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    /* الهيدر */
+    header {
+      background-color: var(--surface);
+      padding: 12px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid var(--border);
+      flex-shrink: 0;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 700;
+      font-size: 1.05rem;
+    }
+
+    .brand-dot {
+      width: 10px;
+      height: 10px;
+      background: #22c55e;
+      border-radius: 50%;
+      box-shadow: 0 0 8px #22c55e;
+    }
+
+    .header-actions {
+      display: flex;
+      gap: 8px;
+    }
+
+    .btn-icon {
+      background: var(--surface-light);
+      color: var(--text);
+      border: none;
+      padding: 7px 12px;
+      border-radius: 8px;
+      font-size: 0.85rem;
+      cursor: pointer;
+      transition: 0.2s;
+    }
+
+    .btn-icon:active {
+      transform: scale(0.96);
+    }
+
+    /* منطقة الرسائل */
+    #chat-container {
+      flex: 1;
+      overflow-y: auto;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      scroll-behavior: smooth;
+    }
+
+    .welcome-box {
+      margin: auto;
+      text-align: center;
+      max-width: 340px;
+      color: var(--text-muted);
+    }
+
+    .welcome-box h2 {
+      color: var(--text);
+      margin-bottom: 8px;
+      font-size: 1.25rem;
+    }
+
+    .suggestions {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-top: 16px;
+    }
+
+    .suggestion-btn {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 10px 14px;
+      border-radius: 12px;
+      text-align: right;
+      font-size: 0.9rem;
+      cursor: pointer;
+    }
+
+    .message {
+      max-width: 86%;
+      padding: 12px 15px;
+      border-radius: 16px;
+      line-height: 1.6;
+      font-size: 0.95rem;
+      word-wrap: break-word;
+      position: relative;
+      animation: fadeIn 0.2s ease;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .message.user {
+      align-self: flex-start;
+      background-color: var(--user-msg);
+      color: #fff;
+      border-bottom-right-radius: 4px;
+    }
+
+    .message.bot {
+      align-self: flex-end;
+      background-color: var(--bot-msg);
+      border: 1px solid var(--border);
+      border-bottom-left-radius: 4px;
+    }
+
+    /* تنسيق الأكواد داخل الردود */
+    .message pre {
+      background: #0b1120;
+      padding: 10px;
+      border-radius: 8px;
+      overflow-x: auto;
+      margin: 8px 0;
+      direction: ltr;
+      text-align: left;
+      font-size: 0.85rem;
+      border: 1px solid #334155;
+    }
+
+    .message code {
+      font-family: monospace;
+      background: rgba(255, 255, 255, 0.1);
+      padding: 2px 5px;
+      border-radius: 4px;
+    }
+
+    .message pre code {
+      background: transparent;
+      padding: 0;
+    }
+
+    /* مؤشر الكتابة */
+    .typing {
+      display: inline-flex;
+      gap: 5px;
+      padding: 4px 2px;
+    }
+
+    .typing span {
+      width: 7px;
+      height: 7px;
+      background: var(--text-muted);
+      border-radius: 50%;
+      animation: bounce 1.2s infinite ease-in-out;
+    }
+
+    .typing span:nth-child(2) { animation-delay: 0.2s; }
+    .typing span:nth-child(3) { animation-delay: 0.4s; }
+
+    @keyframes bounce {
+      0%, 80%, 100% { transform: scale(0.6); opacity: 0.5; }
+      40% { transform: scale(1); opacity: 1; }
+    }
+
+    /* شريط الإدخال */
+    .input-area {
+      background-color: var(--surface);
+      padding: 10px 12px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      align-items: flex-end;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    textarea {
+      flex: 1;
+      background: var(--bg);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 11px 14px;
+      font-size: 0.95rem;
+      resize: none;
+      max-height: 120px;
+      min-height: 44px;
+      outline: none;
+      line-height: 1.4;
+    }
+
+    textarea:focus {
+      border-color: var(--primary);
+    }
+
+    #send-btn {
+      background: var(--primary);
+      color: white;
+      border: none;
+      width: 44px;
+      height: 44px;
+      border-radius: 12px;
+      font-size: 1.1rem;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      transition: 0.2s;
+    }
+
+    #send-btn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div class="brand">
+      <span class="brand-dot"></span>
+      <span>مساعد الذكاء الاصطناعي</span>
+    </div>
+    <div class="header-actions">
+      <button class="btn-icon" onclick="clearChat()">محادثة جديدة</button>
+    </div>
+  </header>
+
+  <main id="chat-container"></main>
+
+  <div class="input-area">
+    <textarea id="prompt-input" rows="1" placeholder="اكتب سؤالك هنا..."></textarea>
+    <button id="send-btn" onclick="sendMessage()" title="إرسال">➤</button>
+  </div>
+
+  <script>
+    const chatContainer = document.getElementById('chat-container');
+    const promptInput = document.getElementById('prompt-input');
+    const sendBtn = document.getElementById('send-btn');
+
+    // استرجاع المحادثة المحفوظة
+    let messages = JSON.parse(localStorage.getItem('ai_chat_history') || '[]');
+    let isGenerating = false;
+
+    // ضبط ارتفاع مربع الكتابة تلقائياً
+    promptInput.addEventListener('input', () => {
+      promptInput.style.height = 'auto';
+      promptInput.style.height = Math.min(promptInput.scrollHeight, 120) + 'px';
+    });
+
+    // الإرسال بزر Enter (مع السماح بسطر جديد عبر Shift+Enter)
+    promptInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' && !e.shiftKey) {
+        e.preventDefault();
+        sendMessage();
+      }
+    });
+
+    function saveHistory() {
+      // حفظ آخر 30 رسالة فقط للحفاظ على سرعة التخزين
+      localStorage.setItem('ai_chat_history', JSON.stringify(messages.slice(-30)));
+    }
+
+    function formatText(text) {
+      // حماية النص من أكواد HTML الضارة
+      let safe = text
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;");
+
+      // تنسيق كتل الكود ```code```
+      safe = safe.replace(/```([\s\S]*?)```/g, '<pre><code>$1</code></pre>');
+      // تنسيق الكود المضمن `code`
+      safe = safe.replace(/`([^`]+)`/g, '<code>$1</code>');
+      // تنسيق النص العريض **text**
+      safe = safe.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
+      // تحويل الأسطر الجديدة
+      safe = safe.replace(/\n/g, '<br>');
+      return safe;
+    }
+
+    function renderMessages() {
+      chatContainer.innerHTML = '';
+
+      if (messages.length === 0) {
+        chatContainer.innerHTML = `
+          <div class="welcome-box">
+            <h2>أهلاً بك 👋</h2>
+            <p>اسألني أي سؤال في البرمجة، الدراسة، أو الأفكار وسأساعدك فوراً.</p>
+            <div class="suggestions">
+              <button class="suggestion-btn" onclick="useSuggestion('اشرح لي أساسيات الكهرباء ببساطة')">⚡ اشرح لي أساسيات الكهرباء ببساطة</button>
+              <button class="suggestion-btn" onclick="useSuggestion('اكتب لي كود بايثون لعمل آلة حاسبة بسيطة')">💻 اكتب لي كود بايثون لعمل آلة حاسبة بسيطة</button>
+              <button class="suggestion-btn" onclick="useSuggestion('اعطني 5 أفكار لمشاريع تطبيقات أندرويد مفيدة')">📱 اعطني 5 أفكار لمشاريع تطبيقات أندرويد</button>
+            </div>
+          </div>
+        `;
+        return;
+      }
+
+      messages.forEach(msg => {
+        const div = document.createElement('div');
+        div.className = `message ${msg.role === 'user' ? 'user' : 'bot'}`;
+        div.innerHTML = formatText(msg.content);
+        chatContainer.appendChild(div);
+      });
+
+      chatContainer.scrollTop = chatContainer.scrollHeight;
+    }
+
+    function useSuggestion(text) {
+      promptInput.value = text;
+      sendMessage();
+    }
+
+    function clearChat() {
+      if (isGenerating) return;
+      messages = [];
+      localStorage.removeItem('ai_chat_history');
+      renderMessages();
+    }
+
+    async function sendMessage() {
+      const text = promptInput.value.trim();
+      if (!text || isGenerating) return;
+
+      // إضافة رسالة المستخدم
+      messages.push({ role: 'user', content: text });
+      promptInput.value = '';
+      promptInput.style.height = '44px';
+      saveHistory();
+      renderMessages();
+
+      // إظهار مؤشر الكتابة
+      isGenerating = true;
+      sendBtn.disabled = true;
+      const typingDiv = document.createElement('div');
+      typingDiv.className = 'message bot';
+      typingDiv.innerHTML = '<div class="typing"><span></span><span></span><span></span></div>';
+      chatContainer.appendChild(typingDiv);
+      chatContainer.scrollTop = chatContainer.scrollHeight;
+
+      try {
+        // إرسال آخر 8 رسائل للحفاظ على سياق المحادثة
+        const contextMessages = [
+          { role: 'system', content: 'أنت مساعد ذكاء اصطناعي ذكي ومفيد تتحدث باللغة العربية بوضوح واختصار.' },
+          ...messages.slice(-8)
+        ];
+
+        const response = await fetch('https://text.pollinations.ai/', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            messages: contextMessages,
+            model: 'openai',
+            private: true
+          })
+        });
+
+        if (!response.ok) {
+          throw new Error('تعذر الاتصال بالخادم حالياً');
+        }
+
+        const reply = await response.text();
+        typingDiv.remove();
+
+        messages.push({ role: 'assistant', content: reply.trim() || 'لم يصل رد، حاول مرة أخرى.' });
+        saveHistory();
+        renderMessages();
+
+      } catch (error) {
+        typingDiv.remove();
+        messages.push({
+          role: 'assistant',
+          content: '⚠️ حدث خطأ في الاتصال بالإنترنت أو الخدمة مزدحمة حالياً. تأكد من الاتصال وحاول مرة أخرى.'
+        });
+        renderMessages();
+      } finally {
+        isGenerating = false;
+        sendBtn.disabled = false;
+        promptInput.focus();
+      }
+    }
+
+    // تشغيل الواجهة عند الفتح
+    renderMessages();
+  </script>
+</body>
+</html>
