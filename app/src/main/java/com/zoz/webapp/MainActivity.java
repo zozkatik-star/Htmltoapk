@@ -15,14 +15,6 @@ import android.os.Build;
 import android.os.Bundle;
 import android.os.Environment;
 import android.webkit.JavascriptInterface;
-import android.webkit.PermissionRequest;
-import android.content.ClipData;
-import android.content.ContentValues;
-import android.content.pm.PackageManager;
-import android.media.MediaScannerConnection;
-import android.provider.MediaStore;
-import android.widget.Toast;
-import androidx.core.content.FileProvider;
 import android.webkit.DownloadListener;
 import android.webkit.URLUtil;
 import android.webkit.ValueCallback;
@@ -32,6 +24,10 @@ import android.webkit.WebResourceResponse;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
+import com.onesignal.Continue;
+import com.onesignal.OneSignal;
+import com.onesignal.notifications.INotificationClickEvent;
+import com.onesignal.notifications.INotificationClickListener;
 import java.util.HashMap;
 import org.json.JSONObject;
 
@@ -41,8 +37,6 @@ public class MainActivity extends Activity {
     ValueCallback<Uri[]> fcb;
     String pendingApp = "";
     final HashMap<Long, String> ids = new HashMap<>();
-    PermissionRequest pendingPerm;
-    String pendData = "", pendName = "";
 
     void js(final String code) {
         runOnUiThread(new Runnable() { public void run() { w.evaluateJavascript(code, null); } });
@@ -60,34 +54,10 @@ public class MainActivity extends Activity {
             c.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
             startActivity(c);
         }
-        @JavascriptInterface public void saveImage(final String dataUrl, final String name) {
-            runOnUiThread(new Runnable() { public void run() { saveImg(dataUrl, name); } });
-        }
-        @JavascriptInterface public void shareImg(final String text, final String dataUrl) {
-            runOnUiThread(new Runnable() { public void run() {
-                try {
-                    Intent i = new Intent(Intent.ACTION_SEND);
-                    if (dataUrl != null && dataUrl.length() > 40) {
-                        java.io.File dir = new java.io.File(getCacheDir(), "shared");
-                        dir.mkdirs();
-                        java.io.File f = new java.io.File(dir, "codeline-share.jpg");
-                        java.io.FileOutputStream fo = new java.io.FileOutputStream(f);
-                        fo.write(imgBytes(dataUrl));
-                        fo.close();
-                        Uri u = FileProvider.getUriForFile(MainActivity.this, getPackageName() + ".fp", f);
-                        i.setType("image/jpeg");
-                        i.putExtra(Intent.EXTRA_STREAM, u);
-                        i.setClipData(ClipData.newRawUri("", u));
-                        i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
-                    } else i.setType("text/plain");
-                    i.putExtra(Intent.EXTRA_TEXT, text);
-                    Intent c = Intent.createChooser(i, "مشاركة");
-                    c.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_GRANT_READ_URI_PERMISSION);
-                    startActivity(c);
-                } catch (Exception e) {
-                    Toast.makeText(MainActivity.this, "تعذّرت المشاركة", Toast.LENGTH_SHORT).show();
-                }
-            } });
+        @JavascriptInterface public void tag(String k, String v) { OneSignal.getUser().addTag(k, v); }
+        @JavascriptInterface public void push(boolean on) {
+            if (on) OneSignal.getUser().getPushSubscription().optIn();
+            else OneSignal.getUser().getPushSubscription().optOut();
         }
         @JavascriptInterface public String pending() { String p = pendingApp; pendingApp = ""; return p; }
         @JavascriptInterface public void pickApk() {
@@ -125,6 +95,40 @@ public class MainActivity extends Activity {
                 if (pkg == null || !pkg.matches("[A-Za-z0-9_.]+")) return "0";
                 return String.valueOf(getPackageManager().getPackageInfo(pkg, 0).lastUpdateTime);
             } catch (Exception e) { return "0"; }
+        }
+        @JavascriptInterface public String readApkChunk(int idx, int size) {
+            try {
+                String us = getSharedPreferences("st", MODE_PRIVATE).getString("apkUri", "");
+                if (us.isEmpty() || size <= 0) return "";
+                java.io.InputStream in = getContentResolver().openInputStream(Uri.parse(us));
+                long skip = (long) idx * size;
+                long done = 0;
+                while (done < skip) {
+                    long k = in.skip(skip - done);
+                    if (k <= 0) break;
+                    done += k;
+                }
+                byte[] buf = new byte[size];
+                int n = 0;
+                int r;
+                while (n < size && (r = in.read(buf, n, size - n)) > 0) n += r;
+                in.close();
+                if (n <= 0) return "";
+                return Base64.encodeToString(buf, 0, n, Base64.NO_WRAP);
+            } catch (Throwable e) { return ""; }
+        }
+        @JavascriptInterface public void stageAppend(String key, String b64, boolean reset) {
+            try {
+                java.io.File f = new java.io.File(getCacheDir(), "stage_" + String.valueOf(key).replaceAll("[^A-Za-z0-9_]", "") + ".apk");
+                if (reset && f.exists()) f.delete();
+                java.io.FileOutputStream fo = new java.io.FileOutputStream(f, true);
+                fo.write(Base64.decode(b64, Base64.NO_WRAP));
+                fo.close();
+            } catch (Throwable e) {}
+        }
+        @JavascriptInterface public void stageUse(String key) {
+            java.io.File f = new java.io.File(getCacheDir(), "stage_" + String.valueOf(key).replaceAll("[^A-Za-z0-9_]", "") + ".apk");
+            getSharedPreferences("st", MODE_PRIVATE).edit().putString("apkUri", Uri.fromFile(f).toString()).putString("apkName", f.getName()).putLong("apkSize", f.length()).apply();
         }
         @JavascriptInterface public void uninstall(final String pkg) {
             if (pkg == null || !pkg.matches("[A-Za-z0-9_.]+")) return;
@@ -265,57 +269,6 @@ public class MainActivity extends Activity {
         }
     }
 
-    byte[] imgBytes(String dataUrl) {
-        int k = dataUrl.indexOf(',');
-        return Base64.decode(k >= 0 ? dataUrl.substring(k + 1) : dataUrl, Base64.DEFAULT);
-    }
-
-    void saveImg(String dataUrl, String name) {
-        try {
-            byte[] b = imgBytes(dataUrl);
-            if (name == null || !name.matches("[A-Za-z0-9_.-]+")) name = "codeline-" + System.currentTimeMillis() + ".jpg";
-            if (Build.VERSION.SDK_INT >= 29) {
-                ContentValues v = new ContentValues();
-                v.put(MediaStore.Images.Media.DISPLAY_NAME, name);
-                v.put(MediaStore.Images.Media.MIME_TYPE, "image/jpeg");
-                v.put(MediaStore.Images.Media.RELATIVE_PATH, Environment.DIRECTORY_PICTURES + "/CodeLine");
-                Uri u = getContentResolver().insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, v);
-                java.io.OutputStream os = getContentResolver().openOutputStream(u);
-                os.write(b);
-                os.close();
-            } else {
-                if (Build.VERSION.SDK_INT >= 23 && checkSelfPermission(android.Manifest.permission.WRITE_EXTERNAL_STORAGE) != PackageManager.PERMISSION_GRANTED) {
-                    pendData = dataUrl; pendName = name;
-                    requestPermissions(new String[] { android.Manifest.permission.WRITE_EXTERNAL_STORAGE }, 80);
-                    return;
-                }
-                java.io.File d = new java.io.File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_PICTURES), "CodeLine");
-                d.mkdirs();
-                java.io.File f = new java.io.File(d, name);
-                java.io.FileOutputStream fo = new java.io.FileOutputStream(f);
-                fo.write(b);
-                fo.close();
-                MediaScannerConnection.scanFile(this, new String[] { f.getAbsolutePath() }, null, null);
-            }
-            Toast.makeText(this, "تم حفظ الصورة في المعرض ✓", Toast.LENGTH_LONG).show();
-        } catch (Exception e) {
-            Toast.makeText(this, "تعذّر حفظ الصورة", Toast.LENGTH_LONG).show();
-        }
-    }
-
-    @Override
-    public void onRequestPermissionsResult(int rq, String[] perms, int[] res) {
-        boolean ok = res.length > 0 && res[0] == PackageManager.PERMISSION_GRANTED;
-        if (rq == 79 && pendingPerm != null) {
-            if (ok) pendingPerm.grant(new String[] { PermissionRequest.RESOURCE_AUDIO_CAPTURE }); else pendingPerm.deny();
-            pendingPerm = null;
-        } else if (rq == 80) {
-            if (ok && !pendData.isEmpty()) saveImg(pendData, pendName);
-            else Toast.makeText(this, "لازم تسمح بالتخزين عشان نحفظ الصورة", Toast.LENGTH_LONG).show();
-            pendData = ""; pendName = "";
-        } else super.onRequestPermissionsResult(rq, perms, res);
-    }
-
     void startDl(String url, final String name, final String id) {
         try {
             DownloadManager.Request r = new DownloadManager.Request(Uri.parse(url));
@@ -374,21 +327,6 @@ public class MainActivity extends Activity {
         });
         w.setWebChromeClient(new WebChromeClient() {
             @Override
-            public void onPermissionRequest(final PermissionRequest req) {
-                runOnUiThread(new Runnable() { public void run() {
-                    boolean aud = false;
-                    for (String r : req.getResources()) if (PermissionRequest.RESOURCE_AUDIO_CAPTURE.equals(r)) aud = true;
-                    if (!aud) { req.deny(); return; }
-                    if (Build.VERSION.SDK_INT < 23 || checkSelfPermission(android.Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) {
-                        req.grant(new String[] { PermissionRequest.RESOURCE_AUDIO_CAPTURE });
-                    } else {
-                        if (pendingPerm != null) pendingPerm.deny();
-                        pendingPerm = req;
-                        requestPermissions(new String[] { android.Manifest.permission.RECORD_AUDIO }, 79);
-                    }
-                } });
-            }
-            @Override
             public boolean onShowFileChooser(WebView v, ValueCallback<Uri[]> cb, FileChooserParams p) {
                 if (fcb != null) fcb.onReceiveValue(null);
                 fcb = cb;
@@ -411,15 +349,7 @@ public class MainActivity extends Activity {
             public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) {
                 Uri u = r.getUrl();
                 String sc = u.getScheme();
-                if ("file".equals(sc)) return false;
-                if ("http".equals(sc) || "https".equals(sc)) {
-                    String h = u.getHost() == null ? "" : u.getHost();
-                    if (!r.isForMainFrame() || "appassets.androidplatform.net".equals(h)) return false;
-                    String cu = v.getUrl() == null ? "" : v.getUrl();
-                    if (!(cu.startsWith("file:") || cu.contains("appassets.androidplatform.net"))) return false;
-                    try { Intent ei = new Intent(Intent.ACTION_VIEW, u); ei.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK); startActivity(ei); } catch (Exception e) {}
-                    return true;
-                }
+                if ("http".equals(sc) || "https".equals(sc) || "file".equals(sc)) return false;
                 try { startActivity(new Intent(Intent.ACTION_VIEW, u)); } catch (Exception e) {}
                 return true;
             }
@@ -441,6 +371,20 @@ public class MainActivity extends Activity {
         if (Build.VERSION.SDK_INT >= 33) registerReceiver(rc, f, Context.RECEIVER_EXPORTED);
         else registerReceiver(rc, f);
         w.loadUrl(zipApp ? "https://appassets.androidplatform.net/assets/index.html" : "file:///android_asset/index.html");
+        OneSignal.getNotifications().requestPermission(false, Continue.none());
+        OneSignal.getNotifications().addClickListener(new INotificationClickListener() {
+            @Override
+            public void onClick(INotificationClickEvent e) {
+                JSONObject d = e.getNotification().getAdditionalData();
+                if (d != null) {
+                    String id = d.optString("appId", "");
+                    if (!id.isEmpty()) {
+                        pendingApp = id;
+                        js("window.openApp&&openApp('" + id + "')");
+                    }
+                }
+            }
+        });
     }
 
     @Override
