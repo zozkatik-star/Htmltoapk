@@ -1,0 +1,622 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>آلة حاسبة خرافية</title>
+<style>
+  :root {
+    --bg: #07070c;
+    --card-bg: rgba(18, 18, 28, 0.85);
+    --btn-bg: rgba(255, 255, 255, 0.06);
+    --btn-border: rgba(255, 255, 255, 0.1);
+    --accent-1: #00f2fe;
+    --accent-2: #4facfe;
+    --accent-op: #ff007a;
+    --accent-eq: #00ff87;
+    --text: #ffffff;
+    --text-dim: #8a8a9e;
+    --glow: 0 0 20px rgba(0, 242, 254, 0.45);
+  }
+
+  /* ثيم الغروب */
+  [data-theme="sunset"] {
+    --bg: #0f070c;
+    --accent-1: #ff9a44;
+    --accent-2: #fc6076;
+    --accent-op: #ffde59;
+    --accent-eq: #00e5ff;
+    --glow: 0 0 20px rgba(255, 154, 68, 0.45);
+  }
+
+  /* ثيم ماتريكس */
+  [data-theme="matrix"] {
+    --bg: #020804;
+    --accent-1: #00ff41;
+    --accent-2: #008f11;
+    --accent-op: #39ff14;
+    --accent-eq: #ccff00;
+    --glow: 0 0 20px rgba(0, 255, 65, 0.45);
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    -webkit-tap-highlight-color: transparent;
+    user-select: none;
+    touch-action: manipulation;
+  }
+
+  body {
+    background-color: var(--bg);
+    color: var(--text);
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    min-height: 100vh;
+    min-height: 100dvh;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    overflow: hidden;
+    position: relative;
+    transition: background-color 0.5s ease;
+  }
+
+  /* خلفية نيون متحركة */
+  .bg-orb {
+    position: fixed;
+    border-radius: 50%;
+    filter: blur(80px);
+    z-index: 0;
+    opacity: 0.35;
+    animation: float 10s infinite ease-in-out alternate;
+  }
+  .orb-1 {
+    width: 260px; height: 260px;
+    background: var(--accent-1);
+    top: -60px; left: -60px;
+  }
+  .orb-2 {
+    width: 300px; height: 300px;
+    background: var(--accent-op);
+    bottom: -80px; right: -80px;
+    animation-delay: -5s;
+  }
+  @keyframes float {
+    0% { transform: translate(0, 0) scale(1); }
+    100% { transform: translate(40px, 50px) scale(1.15); }
+  }
+
+  /* حاوية الآلة الحاسبة */
+  .calculator {
+    position: relative;
+    z-index: 2;
+    width: 100%;
+    max-width: 400px;
+    height: 100dvh;
+    max-height: 820px;
+    background: var(--card-bg);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    display: flex;
+    flex-direction: column;
+    padding: 20px 18px 28px;
+    border-radius: 0;
+    box-shadow: 0 25px 60px rgba(0, 0, 0, 0.7);
+    transition: transform 0.1s ease;
+  }
+
+  @media (min-width: 420px) {
+    .calculator {
+      height: auto;
+      border-radius: 32px;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+    }
+  }
+
+  /* اهتزاز خفيف عند النتيجة أو الخطأ */
+  .shake {
+    animation: shakeAnim 0.3s cubic-bezier(.36,.07,.19,.97) both;
+  }
+  @keyframes shakeAnim {
+    10%, 90% { transform: translate3d(-2px, 0, 0); }
+    20%, 80% { transform: translate3d(3px, 0, 0); }
+    30%, 50%, 70% { transform: translate3d(-4px, 0, 0); }
+    40%, 60% { transform: translate3d(4px, 0, 0); }
+  }
+
+  /* الشريط العلوي */
+  .top-bar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 15px;
+    padding: 0 4px;
+  }
+  .brand {
+    font-size: 13px;
+    font-weight: 800;
+    letter-spacing: 2px;
+    background: linear-gradient(90deg, var(--accent-1), var(--accent-op));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+  .controls {
+    display: flex;
+    gap: 10px;
+  }
+  .icon-btn {
+    background: var(--btn-bg);
+    border: 1px solid var(--btn-border);
+    color: var(--text);
+    width: 36px;
+    height: 36px;
+    border-radius: 12px;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    font-size: 16px;
+    cursor: pointer;
+    transition: transform 0.15s, background 0.2s;
+  }
+  .icon-btn:active {
+    transform: scale(0.85) rotate(15deg);
+    background: rgba(255,255,255,0.18);
+  }
+
+  /* شاشة العرض */
+  .display {
+    flex: 1;
+    min-height: 150px;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    align-items: flex-start;
+    padding: 16px 14px;
+    margin-bottom: 18px;
+    background: rgba(0, 0, 0, 0.35);
+    border-radius: 22px;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    overflow: hidden;
+    position: relative;
+    direction: ltr;
+  }
+  .display::after {
+    content: '';
+    position: absolute;
+    bottom: 0; left: 0; right: 0;
+    height: 2px;
+    background: linear-gradient(90deg, transparent, var(--accent-1), transparent);
+    opacity: 0.7;
+  }
+
+  .history {
+    width: 100%;
+    text-align: right;
+    font-size: 18px;
+    color: var(--text-dim);
+    min-height: 26px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    margin-bottom: 6px;
+    transition: all 0.25s ease;
+  }
+
+  .current {
+    width: 100%;
+    text-align: right;
+    font-size: 48px;
+    font-weight: 700;
+    color: var(--text);
+    word-break: break-all;
+    line-height: 1.1;
+    text-shadow: 0 0 15px rgba(255, 255, 255, 0.15);
+    transition: font-size 0.15s ease, color 0.25s ease;
+  }
+
+  .pop-result {
+    animation: popResult 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+    color: var(--accent-eq) !important;
+    text-shadow: 0 0 25px var(--accent-eq) !important;
+  }
+  @keyframes popResult {
+    0% { transform: scale(0.8); opacity: 0.6; }
+    50% { transform: scale(1.12); }
+    100% { transform: scale(1); opacity: 1; }
+  }
+
+  /* شبكة الأزرار */
+  .buttons {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 12px;
+  }
+
+  .btn {
+    position: relative;
+    overflow: hidden;
+    height: 68px;
+    border-radius: 20px;
+    border: 1px solid var(--btn-border);
+    background: var(--btn-bg);
+    color: var(--text);
+    font-size: 24px;
+    font-weight: 600;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    cursor: pointer;
+    transition: transform 0.12s cubic-bezier(0.22, 1, 0.36, 1), background 0.15s, box-shadow 0.15s;
+  }
+
+  .btn:active, .btn.pressed {
+    transform: scale(0.88);
+    background: rgba(255, 255, 255, 0.16);
+    box-shadow: var(--glow);
+    border-color: var(--accent-1);
+  }
+
+  /* أزرار العمليات */
+  .btn.op {
+    color: var(--accent-op);
+    font-size: 26px;
+    background: rgba(255, 0, 122, 0.08);
+    border-color: rgba(255, 0, 122, 0.2);
+  }
+  .btn.op:active, .btn.op.pressed {
+    background: rgba(255, 0, 122, 0.28);
+    box-shadow: 0 0 20px rgba(255, 0, 122, 0.5);
+    border-color: var(--accent-op);
+  }
+
+  /* أزرار المسح */
+  .btn.clear {
+    color: #ff4b5c;
+    background: rgba(255, 75, 92, 0.08);
+    border-color: rgba(255, 75, 92, 0.2);
+  }
+  .btn.clear:active, .btn.clear.pressed {
+    background: rgba(255, 75, 92, 0.28);
+    box-shadow: 0 0 20px rgba(255, 75, 92, 0.5);
+  }
+
+  /* زر يساوي */
+  .btn.equal {
+    grid-column: span 2;
+    background: linear-gradient(135deg, var(--accent-1), var(--accent-2));
+    color: #05050a;
+    font-size: 30px;
+    font-weight: 800;
+    border: none;
+    box-shadow: 0 8px 25px rgba(0, 242, 254, 0.35);
+  }
+  .btn.equal:active, .btn.equal.pressed {
+    transform: scale(0.92);
+    box-shadow: 0 0 35px var(--accent-eq);
+    background: linear-gradient(135deg, var(--accent-eq), var(--accent-1));
+  }
+
+  /* موجة الضغط داخل الزر (Ripple) */
+  .ripple {
+    position: absolute;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(255,255,255,0.8) 0%, transparent 70%);
+    transform: scale(0);
+    animation: rippleAnim 0.5s ease-out forwards;
+    pointer-events: none;
+  }
+  @keyframes rippleAnim {
+    to {
+      transform: scale(4);
+      opacity: 0;
+    }
+  }
+
+  /* جزيئات الانفجار (Particles) */
+  .particle {
+    position: fixed;
+    pointer-events: none;
+    border-radius: 50%;
+    z-index: 999;
+    animation: particleFly var(--dur) cubic-bezier(0.1, 0.8, 0.3, 1) forwards;
+  }
+  @keyframes particleFly {
+    0% {
+      transform: translate(0, 0) scale(1);
+      opacity: 1;
+    }
+    100% {
+      transform: translate(var(--tx), var(--ty)) scale(0);
+      opacity: 0;
+    }
+  }
+
+  /* نص طائر مسلي */
+  .floating-symbol {
+    position: fixed;
+    pointer-events: none;
+    font-weight: 900;
+    font-size: 22px;
+    z-index: 1000;
+    animation: floatUp 0.65s ease-out forwards;
+    text-shadow: 0 0 12px currentColor;
+  }
+  @keyframes floatUp {
+    0% { transform: translate(-50%, -50%) scale(0.8); opacity: 1; }
+    100% { transform: translate(-50%, -120px) scale(1.6) rotate(var(--rot)); opacity: 0; }
+  }
+</style>
+</head>
+<body>
+
+  <div class="bg-orb orb-1"></div>
+  <div class="bg-orb orb-2"></div>
+
+  <div class="calculator" id="calc">
+    <div class="top-bar">
+      <div class="brand">NEON CALC ⚡</div>
+      <div class="controls">
+        <button class="icon-btn" id="soundBtn" title="الصوت">🔊</button>
+        <button class="icon-btn" id="themeBtn" title="تغيير الثيم">🎨</button>
+      </div>
+    </div>
+
+    <div class="display">
+      <div class="history" id="history"></div>
+      <div class="current" id="current">0</div>
+    </div>
+
+    <div class="buttons" id="buttons">
+      <button class="btn clear" data-action="clear">AC</button>
+      <button class="btn clear" data-action="delete">⌫</button>
+      <button class="btn op" data-val="%">%</button>
+      <button class="btn op" data-val="/">÷</button>
+
+      <button class="btn" data-val="7">7</button>
+      <button class="btn" data-val="8">8</button>
+      <button class="btn" data-val="9">9</button>
+      <button class="btn op" data-val="*">×</button>
+
+      <button class="btn" data-val="4">4</button>
+      <button class="btn" data-val="5">5</button>
+      <button class="btn" data-val="6">6</button>
+      <button class="btn op" data-val="-">−</button>
+
+      <button class="btn" data-val="1">1</button>
+      <button class="btn" data-val="2">2</button>
+      <button class="btn" data-val="3">3</button>
+      <button class="btn op" data-val="+">+</button>
+
+      <button class="btn" data-val="0">0</button>
+      <button class="btn" data-val=".">.</button>
+      <button class="btn equal" data-action="equal">=</button>
+    </div>
+  </div>
+
+<script>
+  const currentEl = document.getElementById('current');
+  const historyEl = document.getElementById('history');
+  const calcEl = document.getElementById('calc');
+  const soundBtn = document.getElementById('soundBtn');
+  const themeBtn = document.getElementById('themeBtn');
+
+  let expr = '';
+  let justCalculated = false;
+  let soundEnabled = true;
+  const themes = ['cyber', 'sunset', 'matrix'];
+  let themeIndex = 0;
+
+  // توليد صوت خفيف بدون ملفات خارجية
+  const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  function playBeep(freq = 500, type = 'sine', duration = 0.06) {
+    if (!soundEnabled) return;
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+    osc.frequency.exponentialRampToValueAtTime(freq * 0.6, audioCtx.currentTime + duration);
+    gain.gain.setValueAtTime(0.08, audioCtx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+    osc.connect(gain);
+    gain.connect(audioCtx.destination);
+    osc.start();
+    osc.stop(audioCtx.currentTime + duration);
+  }
+
+  // زر الصوت
+  soundBtn.addEventListener('click', () => {
+    soundEnabled = !soundEnabled;
+    soundBtn.textContent = soundEnabled ? '🔊' : '🔇';
+    vibrate(15);
+  });
+
+  // زر تغيير الثيم
+  themeBtn.addEventListener('click', () => {
+    themeIndex = (themeIndex + 1) % themes.length;
+    document.documentElement.setAttribute('data-theme', themes[themeIndex]);
+    vibrate(20);
+    playBeep(700, 'triangle', 0.09);
+  });
+
+  function vibrate(ms = 12) {
+    if (navigator.vibrate) navigator.vibrate(ms);
+  }
+
+  // ألوان الجزيئات حسب الثيم
+  function getAccentColors() {
+    const styles = getComputedStyle(document.documentElement);
+    return [
+      styles.getPropertyValue('--accent-1').trim(),
+      styles.getPropertyValue('--accent-op').trim(),
+      styles.getPropertyValue('--accent-eq').trim(),
+      '#ffffff'
+    ];
+  }
+
+  // انيميشن انفجار الشرارات
+  function spawnParticles(x, y, count = 12, spread = 75) {
+    const colors = getAccentColors();
+    for (let i = 0; i < count; i++) {
+      const p = document.createElement('div');
+      p.className = 'particle';
+      const size = Math.random() * 6 + 4;
+      const angle = Math.random() * Math.PI * 2;
+      const dist = Math.random() * spread + 25;
+      const tx = Math.cos(angle) * dist + 'px';
+      const ty = Math.sin(angle) * dist + 'px';
+      const dur = (Math.random() * 0.35 + 0.35) + 's';
+
+      p.style.width = size + 'px';
+      p.style.height = size + 'px';
+      p.style.left = x + 'px';
+      p.style.top = y + 'px';
+      p.style.background = colors[Math.floor(Math.random() * colors.length)];
+      p.style.boxShadow = `0 0 8px ${p.style.background}`;
+      p.style.setProperty('--tx', tx);
+      p.style.setProperty('--ty', ty);
+      p.style.setProperty('--dur', dur);
+
+      document.body.appendChild(p);
+      setTimeout(() => p.remove(), 750);
+    }
+  }
+
+  // رمز طائر مسلّي عند الضغط
+  function spawnFloatingSymbol(x, y, text, color) {
+    const el = document.createElement('div');
+    el.className = 'floating-symbol';
+    el.textContent = text;
+    el.style.left = x + 'px';
+    el.style.top = y + 'px';
+    el.style.color = color;
+    el.style.setProperty('--rot', (Math.random() * 40 - 20) + 'deg');
+    document.body.appendChild(el);
+    setTimeout(() => el.remove(), 650);
+  }
+
+  // موجة Ripple جوا الزر
+  function createRipple(btn, clientX, clientY) {
+    const rect = btn.getBoundingClientRect();
+    const ripple = document.createElement('span');
+    ripple.className = 'ripple';
+    const size = Math.max(rect.width, rect.height);
+    ripple.style.width = ripple.style.height = size + 'px';
+    ripple.style.left = (clientX - rect.left - size / 2) + 'px';
+    ripple.style.top = (clientY - rect.top - size / 2) + 'px';
+    btn.appendChild(ripple);
+    setTimeout(() => ripple.remove(), 500);
+  }
+
+  // تحديث حجم الخط تلقائياً
+  function updateDisplay() {
+    const text = expr
+      .replace(/\*/g, '×')
+      .replace(/\//g, '÷')
+      .replace(/-/g, '−');
+    currentEl.textContent = text || '0';
+
+    const len = currentEl.textContent.length;
+    if (len > 14) currentEl.style.fontSize = '26px';
+    else if (len > 10) currentEl.style.fontSize = '34px';
+    else if (len > 7) currentEl.style.fontSize = '42px';
+    else currentEl.style.fontSize = '48px';
+  }
+
+  function triggerShake() {
+    calcEl.classList.remove('shake');
+    void calcEl.offsetWidth;
+    calcEl.classList.add('shake');
+  }
+
+  // التعامل مع الضغط على الأزرار
+  document.getElementById('buttons').addEventListener('pointerdown', (e) => {
+    const btn = e.target.closest('.btn');
+    if (!btn) return;
+
+    const val = btn.dataset.val;
+    const action = btn.dataset.action;
+    const x = e.clientX;
+    const y = e.clientY;
+    const colors = getAccentColors();
+
+    // انيميشن الزر + الموجة
+    btn.classList.add('pressed');
+    setTimeout(() => btn.classList.remove('pressed'), 130);
+    createRipple(btn, x, y);
+    vibrate(14);
+
+    if (action === 'clear') {
+      expr = '';
+      historyEl.textContent = '';
+      justCalculated = false;
+      currentEl.classList.remove('pop-result');
+      playBeep(260, 'sawtooth', 0.1);
+      spawnParticles(x, y, 16, 90);
+      spawnFloatingSymbol(x, y, 'BOOM!', '#ff4b5c');
+      triggerShake();
+    } else if (action === 'delete') {
+      expr = expr.slice(0, -1);
+      justCalculated = false;
+      currentEl.classList.remove('pop-result');
+      playBeep(380, 'triangle', 0.05);
+      spawnParticles(x, y, 6, 45);
+    } else if (action === 'equal') {
+      if (!expr) return;
+      try {
+        // استبدال النسبة المئوية
+        let safeExpr = expr.replace(/%/g, '/100');
+        let result = Function('"use strict";return (' + safeExpr + ')')();
+        if (!isFinite(result) || isNaN(result)) throw new Error('Math Error');
+
+        result = Math.round(result * 1e10) / 1e10;
+        historyEl.textContent = currentEl.textContent + ' =';
+        expr = String(result);
+        justCalculated = true;
+
+        updateDisplay();
+        currentEl.classList.remove('pop-result');
+        void currentEl.offsetWidth;
+        currentEl.classList.add('pop-result');
+
+        // احتفال عند النتيجة
+        playBeep(880, 'sine', 0.12);
+        setTimeout(() => playBeep(1174, 'sine', 0.16), 70);
+        spawnParticles(x, y, 28, 150);
+        spawnFloatingSymbol(x, y, '✨', colors[2]);
+        triggerShake();
+        return;
+      } catch {
+        historyEl.textContent = 'خطأ رياضي!';
+        expr = '';
+        playBeep(150, 'sawtooth', 0.2);
+        triggerShake();
+      }
+    } else if (val !== undefined) {
+      const isOp = ['+', '-', '*', '/', '%'].includes(val);
+      if (justCalculated && !isOp) {
+        expr = '';
+        historyEl.textContent = '';
+      }
+      justCalculated = false;
+      currentEl.classList.remove('pop-result');
+
+      // منع تكرار العمليات ورا بعض
+      const lastChar = expr.slice(-1);
+      if (isOp && ['+', '-', '*', '/', '%'].includes(lastChar)) {
+        expr = expr.slice(0, -1) + val;
+      } else {
+        expr += val;
+      }
+
+      playBeep(isOp ? 620 : 480 + Math.random() * 140, 'sine', 0.05);
+      spawnParticles(x, y, isOp ? 14 : 9, isOp ? 80 : 55);
+      spawnFloatingSymbol(x, y, btn.textContent, isOp ? colors[1] : colors[0]);
+    }
+
+    updateDisplay();
+  });
+</script>
+</body>
+</html>
